@@ -1,0 +1,389 @@
+# Fynd: Product Requirements Document
+
+**Status:** v1.0, complete (21 Nov 2026). Next: system design.
+**Owner:** Deshan
+**Last updated:** 21 Nov 2026
+
+**One-line summary:** A browsable, auto-updating catalog of research-backed final-year project proposals, so a computer science student with no idea can pick a well-researched, defensible project before their first supervisor meeting.
+
+**How this doc is written:** every decision is made by the owner. Each section is drafted first by the owner, critiqued, then decided and locked. Each decision records a one-line "why" so it can be defended later.
+
+---
+
+## 1. Problem and evidence
+
+### Problem
+
+Most university final-year students don't have an idea about what to build, and they need one within the first few weeks to progress. If they don't get the idea right, they end up with a generic project such as a weather app, a to-do app or another generic full-stack application.
+
+Many supervisors expect a solution to a real-world problem, backed by academic research. But reading and understanding research papers is not easy, and neither is spotting a gap or limitation and turning it into a software solution.
+
+### Why existing options fail
+
+| Option | Where it falls short |
+|---|---|
+| Supervisor project list | Rarely updated, the same projects again and again. Only titles (e.g. "recipe app with Flutter"), no full story, so students end up building a generic app. |
+| ChatGPT and other LLMs | Can hallucinate, confidently give false information and fabricated ("ghost") links. Output can be inaccurate or irrelevant. |
+| Google Scholar / Semantic Scholar | You need to know the exact keywords. Even when you find papers, the terminology and writing style are hard to understand. |
+| Copying a friend's project | No ownership: the student can't explain why they built it, and supervisors may see duplicates. |
+
+### Evidence
+
+**Known (observed in own and friends' experience, small sample):**
+- Students often have no idea within the first few weeks.
+- Research papers are hard to understand (owner and friends).
+- Students who pick a weak idea end up with generic CRUD apps (e.g. a close friend built a recipe app with nothing new, not even a custom algorithm).
+- Supervisor project lists rarely change.
+- LLMs gave a friend fabricated links and inaccurate or irrelevant output.
+
+**Nuance:** some supervisors expect a research-backed problem, some accept a generic application.
+
+**Assumed (not yet verified):**
+- The product would help any computer science bachelor student, not only at Westminster.
+
+**To verify:**
+- Ask 3 to 5 more students (or a lecturer): "How did you find your final-year idea, and what went wrong?"
+- Test ChatGPT and Claude with web search on: 5 paper-backed final-year ideas. Check every link and every gap claim. Note: modern LLMs with search give fabricated links less often, so the more durable failures to test are whether the gap is real, still open, and buildable by one student.
+
+### Cost of not solving it
+
+If a student can't find an idea, they either do something similar to their friends or take what the supervisor recommends. Under time pressure, they may end up with a project outside their interest, using technologies they're not comfortable with. They may blindly use AI just to complete it, then get stuck in interviews when asked to defend their design decisions.
+
+### Student motivation
+
+A well-thought, well-researched idea satisfies the supervisor and gives the student a project they're proud of and can defend when applying for jobs.
+
+---
+
+## 2. Users
+
+| Type | Status | Notes |
+|---|---|---|
+| No idea at all | **Primary (v1)** | Needs to browse and discover. |
+| Vague interest (e.g. "something in cyber security") | **Secondary** | Served by search and categories. No features built only for them. |
+| Already has an idea or gap | **Out of scope** | No reason to use a catalog. |
+| Supervisors / lecturers | **Stakeholders, not users** | Don't use the app, but their expectations define a good proposal. |
+
+**Scope:** Westminster computer science final-year students for v1. Other CS bachelor students later. Students are CS, but project domains vary (healthcare, energy, education, sports, etc.).
+
+### Constraints
+
+- **Timeline:** the final-year project runs from September to around May. Students have roughly 3 to 4 weeks to get an idea approved before they can start building.
+- **Buildability:** every proposal must be buildable by one student in roughly six months, alongside other modules.
+- **Usage spike:** first two weeks of September. The catalog must be fresh before then.
+- **Skill varies:** some students can comfortably build full-stack apps, some can't. Some can read papers, some can't. Design decision: every entry has a plain-English summary next to the exact quote; objective signals let students self-evaluate.
+- **Device:** desktop first, mobile later.
+
+---
+
+## 3. Goals and non-goals
+
+### Goals
+
+| # | Goal | How it's checked |
+|---|---|---|
+| G1 | Correct links | Every link opens the right paper with the matching title, and the quoted sentence appears in it. No ghost links. |
+| G2 | Specific evidence | Every cited passage directly states the problem, gap or limitation. Not the broad field (e.g. a machine learning security project cites ML security papers, not general ML papers). No references added just for the sake of having references. |
+| G3 | Accurate plain-English summaries | The summary says only what the quoted passage says, nothing more. |
+| G4 | Defensible proposals | Every entry shows: the problem or gap from the research; existing solutions and where they fall short; how the proposed software addresses the gap (a feature, a workflow or an algorithm). |
+| G5 | Fast to a shortlist | A student with no idea can shortlist a few proposals worth taking to their supervisor in under 20 minutes. |
+
+### Non-goals
+
+- Writing the full code for students
+- Designing their user interfaces
+- Writing their final-year report
+- Full build plans: the blueprint gives starting points, not a complete plan. The student still makes the real decisions.
+- Replacing the supervisor: a proposal is a starting point for the supervisor discussion; supervisors help adjust scope and difficulty.
+- Preventing plagiarism or duplicate project choices
+- Students who already have an idea
+- Mobile-first design (desktop first)
+- Monetisation in v1 (audience is mostly students with little money; revisit later)
+- User accounts and sign-in: no authentication in v1. Shortlists are saved in the student's browser.
+- Subjective difficulty labels (easy/medium/hard): there's no standard metric, so objective signals are used instead
+
+---
+
+## 4. Core user journeys
+
+### Primary: no-idea student (rough)
+
+1. Lands on homepage.
+2. Sees broad categories (energy, healthcare, education, technology...).
+3. Clicks a category, sees proposals.
+4. Narrows down using filters (objective signals: skills needed, public dataset available, needs model training).
+5. Opens a proposal detail page.
+6. Shortlists a few proposals (saved in their browser, no account needed).
+7. Exports a PDF to take to the supervisor meeting.
+
+### Secondary: vague-interest student
+
+Same as primary, but jumps straight to a category by scrolling or searching (e.g. "education").
+
+### Operator (owner)
+
+1. Opens the admin page (owner-only access).
+2. Sees the review queue: each proposal with judge scores and uncertain checks.
+3. Compares the quote against the paper.
+4. Approves, edits or rejects, with a short reason.
+5. Reasons are stored and feed the evaluation set.
+6. Checks pipeline health: runs today, cost today, failed runs, funnel numbers.
+
+Launch phase: the first 20 proposals are all reviewed. After that, only borderline ones.
+
+### Proposal entry and PDF contents
+
+- The problem, in plain English
+- Links to the research papers
+- Exact quoted sentences from the papers describing the gap, results or limitations, with a plain-English summary of each
+- Existing solutions and where they fall short
+- How the proposed software addresses the gap
+- Objective signals: skills and technologies needed, whether a public dataset exists, whether it needs model training
+- A getting-started guide (starting points, not a full plan)
+
+---
+
+## 5. Functional requirements
+
+**Status:** draft for owner review. Items marked *(proposed)* were not explicitly decided yet; accept, change or remove them.
+
+There are two kinds of discovery run:
+- **Scheduled runs** happen behind the scenes and keep the catalog growing.
+- **Requested runs** are triggered by a student for a thin topic, and they watch progress on the page.
+
+### 5.1 Catalog browsing
+
+- **FR1.** The system shall show broad categories (e.g. healthcare, energy, education) on the homepage.
+- **FR2.** The system shall let a student open a category and see the proposals in it.
+- **FR3.** The system shall let a student search categories and proposals by keyword.
+- **FR4.** The system shall let a student filter proposals within a category by additional technology (e.g. machine learning, computer vision, NLP, IoT).
+
+### 5.2 Proposal detail page
+
+- **FR5.** The system shall show, for each proposal:
+  - the problem in plain English
+  - the research papers, each with a working link
+  - exact quoted sentences from each paper describing the gap, results or limitations, each with a plain-English summary
+  - existing solutions and where they fall short
+  - how the proposed software addresses the gap (a feature, workflow or algorithm)
+  - objective signals: additional technology, dataset availability, model training, platform, special access needed
+  - a getting-started guide with starting points, not a full plan
+
+### 5.3 Shortlist and export
+
+- **FR6.** The system shall let a student add a proposal to, or remove it from, a shortlist, saved in their browser without an account.
+- **FR7.** The system shall let a student view their shortlist.
+- **FR8.** The system shall let a student export a proposal as a PDF containing everything in FR5, one PDF per proposal.
+
+### 5.4 Discovery request
+
+- **FR9.** The system shall offer a "request ideas for this topic" button when a category or search has 10 or fewer proposals.
+- **FR10.** The system shall protect requests with per-IP rate limiting, a CAPTCHA, and a global daily cost cap, and show a clear message when a limit is reached.
+- **FR11.** The system shall show live progress on the page while a requested run executes (e.g. papers found, checks running).
+- **FR12.** The system shall show newly validated proposals on the page when the run finishes, and add them to the catalog.
+- **FR13.** The system shall tell the student if a run produced no proposals that passed validation. *(proposed)*
+
+### 5.5 Pipeline (behind the scenes)
+
+- **FR14.** The system shall run scheduled discovery per category.
+- **FR15.** The system shall find relevant open-access papers with full text available, using academic search APIs, published within the last 5 years (rolling, e.g. 2021 onwards in 2026).
+- **FR16.** The system shall extract candidate gaps, each tied to an exact passage from a paper.
+- **FR17.** The system shall generate a proposal from each candidate gap.
+- **FR18.** The system shall validate every proposal before publishing:
+  - the link opens the right paper, the title matches, and the quote appears in it (G1)
+  - every cited research paper was published within the last 5 years (existing apps and GitHub projects are exempt)
+  - the quoted passage directly states the gap, not just the broad field (G2)
+  - the plain-English summary says no more than the quote (G3)
+  - existing solutions (apps, GitHub projects, newer papers) and their shortcomings are found (G4)
+  - the proposal is clearly different from those existing solutions: a missing feature, a different platform (e.g. mobile where only desktop exists), an outcome users want but don't get, or a better approach (e.g. a faster or more accurate algorithm). Existing solutions are allowed; no difference is not.
+  - the project meets the minimum scope: a full-stack application plus at least one additional technology (e.g. machine learning classification)
+  - the project is buildable by one student in about six months
+- **FR19.** The system shall merge duplicate gaps found in different papers into one proposal.
+- **FR20.** The system shall publish only proposals that pass validation, and record why each rejected one failed.
+- **FR22.** The system shall hold the first 20 proposals in a review queue (launch phase), then switch to queueing only borderline ones (passed all hard checks, middling judge scores). High scores publish, low scores are rejected.
+- **FR23.** The system shall give the operator an admin page to see queued proposals with their judge scores, approve, edit or reject them with a reason, and see pipeline health (runs, cost, failures, funnel numbers).
+- **FR24.** The system shall store operator decisions so they can be used to evaluate how often the judge agrees with a human.
+- **FR25.** The system shall group papers within each category into topics (clustering), forecast whether each topic is emerging or saturated from its publication trend, and show that label on topics in the category page and on each proposal belonging to that topic.
+- **FR26.** The system shall use a fine-tuned small model to identify gap and limitation sentences in papers.
+- **FR21.** The system shall record pipeline numbers (candidates found, passed, rejected by reason). *(proposed: supports showing the pipeline's quality and the "why trust this over ChatGPT" answer)*
+
+## 6. Non-functional requirements
+
+**Status:** draft. Owner's direction: follow standard practices of popular software; show a banner when something is broken or unavailable; use free services wherever possible, with a stronger paid model only where quality needs it (e.g. turning citations into plain English). Specific numbers below are proposed defaults for owner review.
+
+### Trust and accuracy
+
+- **NFR1.** G1 to G3 are hard rules: a proposal that fails any of them is never published.
+- **NFR2.** Each proposal shows a "report a problem" button (broken link, wrong quote, misleading summary). Reports send the proposal back to the review queue.
+- **NFR3.** Each proposal shows a "last verified" date. Links are re-checked on a schedule, since papers move and links break over time.
+
+### Performance
+
+- **NFR4.** Category and proposal pages load in under 2.5 seconds on a normal connection (Google's "good" Core Web Vitals threshold). *(proposed)*
+- **NFR5.** Search results appear in under 1 second. *(proposed)*
+- **NFR6.** A requested discovery run shows its first progress update within 5 seconds. If it takes longer than about 5 minutes, the page tells the student it's still running. *(proposed)*
+
+### Accessibility
+
+- **NFR7.** Meet WCAG 2.2 AA: full keyboard navigation, screen reader labels, sufficient colour contrast, visible focus states. *(proposed)*
+- **NFR8.** Animations respect the user's "reduce motion" setting. *(proposed)*
+
+### Availability and reliability
+
+- **NFR9.** The catalog is served as cached or static pages, so students can still browse even if the backend or pipeline fails. *(proposed)*
+- **NFR10.** When part of the system is unavailable (e.g. discovery requests), the site shows a banner explaining what's affected.
+- **NFR11.** A failed pipeline run never publishes a partial proposal; failed steps retry safely without creating duplicates. *(proposed)*
+- **NFR12.** The catalog is refreshed and checked before September, ahead of the first-two-weeks usage spike. *(proposed)*
+
+### Cost
+
+- **NFR13.** Use free tiers wherever possible: hosting, database, CAPTCHA, academic search APIs, GitHub API.
+- **NFR14.** Use a stronger paid model only where quality needs it: plain-English summaries and the LLM judge. Cheaper or free models handle the other steps. Cheap hard checks (link, title, quote present, paper age) run first, so the stronger model is only called on candidates that already passed them.
+- **NFR15.** A hard monthly spending cap of £10 on AI calls. When reached, discovery requests are paused and a banner explains why.
+
+### Security and privacy
+
+- **NFR16.** No personal data is stored about students.
+- **NFR17.** The admin page is accessible only to the owner. API keys stay on the server, never in the browser. *(proposed)*
+- **NFR18.** Analytics, if used, are cookieless, or a consent banner is shown (UK cookie rules). *(proposed)*
+
+### Observability
+
+- **NFR19.** Every pipeline run and every AI call is logged with its cost, duration and outcome, so failures and spending can be traced. *(proposed)*
+- **NFR20.** Use Sentry for error monitoring and user bug reports (crashes and broken features). Content problems (wrong quote, broken paper link) go through the report button in NFR2, into the review queue.
+
+**Parked question for this section:** why would a student trust Fynd's catalog more than ChatGPT?
+
+**Owner's draft answer:** unlike ChatGPT, the collection provides a variety of proposals with research papers, explains the identified gaps in simpler language, and gives a head start on how to build the solution. Finding an idea is easy. With ChatGPT, you either come up with an idea yourself or spend hours brainstorming, with no guarantee of a viable idea and the correct papers.
+
+*Review note:* this answers why Fynd is more useful, not yet why it is more trustworthy. Consider adding the verification (FR18) and published pipeline numbers (FR21).
+
+## 7. Success metrics
+
+**Owner's framing:** this is a portfolio project first. Success means everything works as designed; sharing with real students comes after. Metrics are therefore split into what can be measured without users (now) and what needs users (later). Targets marked are for owner review.
+
+### Quality (measured from the review queue and automated checks)
+
+| Metric | Target | How it's measured |
+|---|---|---|
+| Published links that open the right paper with the quote present | 100% | Automated re-check (NFR3) |
+| Judge agrees with owner's review decision | 80% or more | First 20 reviewed proposals |
+| Proposals approved without edits | 70% or more | First 20 reviewed proposals |
+| Problem reports per published proposal | Tracked, no target in v1 | Report button (NFR2) |
+
+### System
+
+| Metric | Target | How it's measured |
+|---|---|---|
+| AI cost per published proposal | Under £0.10 (allows 100+ proposals within the £10 cap) | Cost logging (NFR19) |
+| Requested discovery run duration | Under 5 minutes | Pipeline logs |
+| Page performance | "Good" Core Web Vitals | Lighthouse |
+| Accessibility | No critical issues in an automated audit, plus a manual keyboard and screen reader pass | axe / Lighthouse, manual test |
+
+### Product (later, once shared with students)
+
+| Metric | Target | How it's measured |
+|---|---|---|
+| Time to a shortlist (G5) | Under 20 minutes | Watch 3 to 5 students use it once |
+| Students who export at least one PDF | Tracked | Cookieless analytics |
+
+## 8. Scope: MVP vs later
+
+### MVP
+
+**Launch content:** 3 categories, about 20 published proposals each (about 60 in total).
+
+| Area | In the MVP |
+|---|---|
+| Student-facing | Browse categories (FR1 to FR4); proposal detail page (FR5); PDF export, one per proposal (FR8); emerging / saturated topic labels (FR25) |
+| Pipeline | Owner-triggered discovery run (script or admin button) to generate candidates; validation with hard checks and LLM judge (FR15 to FR20); cost logging and the £10 cap (NFR15, NFR19) |
+| Operator | Review queue and admin page (FR22 to FR24) |
+| AI engineering | Clustering papers into topics within each category; forecasting which topics are emerging or saturated; fine-tuning a small model to spot gap and limitation sentences |
+
+### Later
+
+- Shortlist saved in the browser (FR6, FR7)
+- "Request ideas" button with live progress (FR9 to FR13)
+- Scheduled discovery runs (FR14)
+- Report a problem button (NFR2)
+- Scheduled link re-checking (NFR3)
+- Sentry (NFR20)
+- Mobile layout
+- Other universities beyond Westminster
+- MCP server exposing the catalog to AI assistants
+- Moving to AWS with Terraform
+
+## 9. Risks and open questions
+
+### Risks
+
+| # | Risk | Mitigation |
+|---|---|---|
+| R1 | **Extracting text from paper PDFs.** Unclear whether code or a model should do it. | Prefer structured full text where it exists (e.g. arXiv HTML, PubMed Central XML). Otherwise use a code-based scientific PDF parser (e.g. GROBID). Use a model only as a fallback for papers the parser fails on, to protect the £10 cap. Final choice in system design. |
+| R2 | **Paper layouts vary.** Columns, headers, footnotes and hyphenation can break extracted text, so a real quote may fail the "quote appears in the paper" check. | Normalise text before matching (whitespace, line breaks, hyphenation) and allow near-exact matching. Track false rejections in the review queue. |
+| R3 | **Paywalls.** Some papers only expose the abstract, and limitations are usually in the discussion or conclusion, not the abstract. | Decided: open-access papers with full text only. Tools like Unpaywall can find legal open-access copies of otherwise paywalled papers. |
+| R4 | **Storing downloaded papers.** Keeping full papers may break copyright or licence terms. | Decided: always store metadata, short quotes and links. Store full text only when the paper's licence allows it (e.g. CC BY); otherwise process it temporarily and re-fetch when re-verifying. |
+| R5 | **Copyright of quotes.** Quoting from papers. | Keep quotes short (a sentence or two), always attributed and linked to the source. Never reproduce whole paragraphs or sections. (Not legal advice.) |
+| R6 | **Category demand.** Students will probably pick technology or software categories most. | Accepted. Not a problem for the MVP. |
+| R7 | **Judge approves a weak or fake gap.** *(proposed)* | Hard checks first, review queue for the first 20 and borderline ones, report button later. |
+| R8 | **Training data for the fine-tuned model.** *(proposed)* | Owner's review decisions and labelled gap sentences from reviewed papers become training data; size and labelling approach decided in system design. |
+| R9 | **Scope: too many features, nothing finished.** *(proposed)* | Build core first (pipeline, validation, review, browse, detail, PDF), then clustering, forecasting and fine-tuning one at a time, so a working version always exists. |
+| R10 | **Paper API limits or changes.** *(proposed)* | Cache API responses, respect rate limits, and keep the paper-search layer swappable between providers (Semantic Scholar, OpenAlex, arXiv). |
+
+### Open questions
+
+1. **Monetisation later:** owner is torn between a paid plan (AI calls cost money) and keeping students free. Revisit if AI costs regularly hit the £10 cap or usage grows beyond it.
+
+---
+
+## Reference projects
+
+| Project | What it does | What to learn from it | How Fynd differs |
+|---|---|---|---|
+| [gpt-researcher](https://github.com/assafelovic/gpt-researcher) | Autonomous research agent: a planner splits a task into questions, execution agents gather and summarise sources while tracking where each came from, then a report is written. FastAPI backend, NextJS frontend, LangGraph multi-agent version, MCP client support, evals folder. | Planner/executor agent structure, source tracking, context filtering (BM25), project layout, evals. | It researches the open web on demand and writes a report. Fynd uses only open-access papers, verifies every quote exists in the paper, judges the gap, and publishes a reviewed catalog. Verification is the part it doesn't do. |
+| [autoresearch](https://github.com/karpathy/autoresearch) | An agent edits LLM training code, trains for a fixed 5 minutes, keeps the change if a fixed metric improves, discards it otherwise, and repeats. | The loop pattern: change one thing, measure against a fixed metric, keep or discard. Applies to improving Fynd's prompts and judge against the golden set, and to fine-tuning experiments. | Different domain (model training, not research discovery). A pattern reference, not a feature reference. |
+
+Check each project's licence before reusing any code directly.
+
+---
+
+## Decision log
+
+| Decision | Why |
+|---|---|
+| Catalog, not on-demand idea generation | On-demand generation is what a frontier model already does; the value is in pre-verified, filtered, comparable entries. |
+| Auto-updating via agents and tool calling | Not a fixed list; new papers and proposals get added over time. |
+| Primary user: no-idea student | Students with an idea have no reason to use a catalog. |
+| Westminster CS first | Narrower scope is easier to build and verify for. |
+| Desktop first | Owner's choice for v1. |
+| Blueprint as starting points | A full plan would recreate the original problem: students defending decisions they didn't make. |
+| Objective signals, not difficulty labels | No standard metric for difficulty; students and supervisors judge fit. |
+| Plain-English summary on every entry | Many students can't easily read research papers. |
+| Entries include existing solutions and shortcomings | Directly answers the supervisor question "why should anyone use this instead of existing solutions?" |
+| No user accounts in v1 | Not worth the friction or personal-data obligations for this product. Everything is free to browse. |
+| Shortlist saved in the browser (local storage) | Keeps the useful save/like feature without accounts. Trade-off: tied to one browser and device, lost if browser data is cleared. |
+| PDF export with no sign-in | Follows from no accounts. |
+| "Request ideas for this topic" button, protected by per-IP rate limiting, a CAPTCHA and a global daily cost cap | More responsive to the student than passive logging; the protections stop bots running up AI costs without needing accounts. |
+| Requested runs show live progress on the page | Student sees results without an account or email. Scheduled runs stay behind the scenes. |
+| No monetisation in v1 | Audience is mostly students with little money; a paywall on an early product risks driving them away. Revisit if costs outgrow the £10 cap. |
+| £10 monthly AI spending cap | Keeps the project affordable to run. |
+| Stronger model for summaries and judging | These two steps decide trust; a weak judge publishes bad proposals. |
+| All objective signals shown on the proposal page | Helps students judge feasibility, even though only additional technology is a filter. |
+| Sentry for errors and bug reports | Easy for users to report broken features; owner sees crashes automatically. |
+| PDF export, one per proposal | The artefact a student takes into the supervisor meeting. Keeps v1 simple. |
+| Request button at 10 or fewer proposals | Thin categories get a way to grow on demand. |
+| Validation checks for a clear difference, not that nothing exists | Most problems already have some solution; a final-year project adds value through a missing feature, platform, outcome or better approach. |
+| Review everything at launch, then only borderline proposals (option C) | Catches judge mistakes early, and the operator's decisions become a labelled dataset to measure judge accuracy. Trade-off: during launch, requested-run results show as "under review" rather than appearing instantly. |
+| Launch review limited to the first 20 proposals | Enough to calibrate the judge without too much manual work. |
+| Cited research papers within the last 5 years; apps and repos exempt | Matches the university rule for final-year research; keeps gaps current. Existing solutions show what exists, so their age doesn't matter. |
+| MVP: browse, detail page, validation, review queue, clustering, forecasting, maybe fine-tuning; 3 categories x 20 proposals | Core catalog plus the AI engineering depth; other features added during development. |
+| Owner-triggered discovery in the MVP; scheduling later | Validation needs candidates to work on; scheduling can come once the pipeline is reliable. |
+| Cost cap and logging kept in the MVP | The MVP already calls a stronger paid model; a bug could overspend without it. |
+| Emerging / saturated label shown on topics and their proposals | Forecasting runs per topic, so the label lives at topic level and is visible to students. |
+| PDF export in the MVP | Completes the primary journey: the student leaves with something to take to the supervisor. |
+| Full MVP scope kept, including clustering, forecasting and fine-tuning | Owner is willing to invest the time for a project he's interested in. |
+| Open-access papers with full text only | Limitations and gaps are usually in the discussion or conclusion; the abstract alone isn't enough evidence. |
+| Store metadata, quotes and links always; full text only where the licence allows | Balances copyright safety with faster re-verification. |
+| Archive the old repo, start a new one | Clean history that matches this PRD, while the old work stays visible as part of the project's story. |
+| v1 filters: category and additional technology only | Keeps v1 simple; additional technology ties directly to the minimum-scope rule. |
+| Minimum scope: full-stack app plus one additional technology | Matches what supervisors expect as the bare minimum after the degree modules. |
