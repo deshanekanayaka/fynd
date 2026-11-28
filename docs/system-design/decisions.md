@@ -4,6 +4,159 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-11-28: The documentation is runbooks only
+
+Fynd gets a handful of runbooks and nothing else. A runbook covers one procedure the owner performs
+by hand.
+
+The question each page must answer yes to: is this a procedure I run again, weeks apart, where a
+wrong order spends money or changes the live site. Starting a discovery run passes. Recovering a
+failed push passes. Explaining how the code works does not, because the code and this file already
+carry it.
+
+The shape copies the GitHub docs pages, for example
+[changing a commit message](https://docs.github.com/en/pull-requests/how-tos/commit-changes/changing-a-commit-message).
+What makes those pages easy is the fixed skeleton and not the writing. Every page holds, in this
+order: a title that starts with a verb, one sentence naming who the page is for, prerequisites,
+numbered steps, and one line on how to tell the procedure worked. One procedure per page.
+
+There are no concept pages. `docs/CONTEXT.md` holds the words and this file holds the reasons, so a
+concept page would create a second version that disagrees with one of them.
+
+The pages live in `docs/how-to/` as plain markdown, so GitHub renders them today with no build.
+
+Two readers, and they want the same thing. The owner returns to a step months later and needs the
+exact order. The marker reads the repository and the documentation is part of the grade.
+
+Cost to change later: low. The pages are markdown and the skeleton is a habit rather than a tool.
+
+---
+
+## 2026-11-28: The catalog pages are a Next.js static export
+
+The three student pages are built by Next.js and exported as static files. Python stops writing
+HTML. It exports the approved briefs as JSON, and the build reads that file.
+
+The deciding reason is the output and not the components. A static export writes one real HTML file
+per proposal, which loads with no JavaScript running. A shared proposal link therefore works on its
+own, and a search engine can read the page. Plain React on Vite produces one file and routes in the
+browser, so every proposal link then depends on a host rewrite rule and on JavaScript.
+
+What this buys: components, file-based routing, and ordinary styling and customization. It also
+gives the shortlist, the PDF export and the report button a place to grow.
+
+What it costs: Node joins Python in the publish path, so the chain becomes export JSON, build, push.
+
+One earlier promise changes. The entry below says only changed pages get rebuilt. A Next export
+rebuilds the whole site instead. The reason that promise existed was speed, and a whole build at
+sixty proposals takes seconds, so the promise is traded for one build step. Re-check it at a few
+hundred proposals.
+
+The student read does not change. The host still serves files only, and nothing of Fynd stays awake.
+
+Cost to change later: about a day while the pages are simple, because the database holds the truth
+and the pages are a copy.
+
+---
+
+## 2026-11-28: The quote keeps an optional section name, and Fynd stores no full text
+
+`quotes.location` becomes `quotes.paper_section`, and it stays optional. It holds the heading the
+sentence sits under, for example "Conclusion". The old name sounded exact. The new name says
+plainly that it is a heading, so an empty box reads as "this format had no headings" and not as
+missing data.
+
+It cannot be required, because papers arrive in different shapes. An arXiv HTML page and a PMC XML
+file carry real headings. A plain text dump of a PDF carries the words and no headings. Dropping a
+true gap sentence over a missing heading is the wrong trade.
+
+The pointer that always works is the sentence itself. Check 2 only passes a quote it found word for
+word in the full text, so the review screen opens the paper link and searches for that exact
+string. The paper link and the sentence together are enough to find it again in any format.
+
+Fynd stores no full text. A character position would be more precise than a heading, but it only
+means something against a stored copy of the text it was measured in. Storing one buys an exact
+offset and a cheaper re-run. It costs database size, a licence question about keeping the text, and
+a large column nothing ever serves to a student. Re-fetching the full text costs nothing, because
+every source in the list is free.
+
+There are still four optional columns, which are `reject_reason`, `published_at`,
+`last_verified_at` and `discovery_runs.finished_at`, plus this one, so five in total.
+
+Cost to change later: low. Adding a stored full text is one column on `papers` and a backfill that
+re-fetches, which the sources allow.
+
+---
+
+## 2026-11-28: Two domain lists replace the single domains table
+
+There are now ten tables, not nine. The one `domains` table becomes `problem_domains` and
+`research_domains`, and each list holds the name, the active flag, and the date the name first
+appeared. The name is the primary key, so a proposal stores the readable word.
+
+A foreign key can ask one question only, which is whether a value sits in the table it points at.
+With one list and a `kind` column, the answer for "computer vision" in a problem slot was yes,
+because the name was on the list. The wrong half passed.
+
+To block that with one list, each proposal has to store the word "problem" or "research" beside
+the name, so the database can ask about the pair. That turns two columns into four and adds two
+checks that only repeat what everyone already knows. Two lists block the wrong half for free,
+because "computer vision" is not in `problem_domains`.
+
+The pairing of a problem domain with a research domain lives on the proposal row. Any combination
+is allowed, so agriculture with computer vision and agriculture with speech recognition both work,
+and neither list knows the other exists. Nothing stores a list of allowed pairs.
+
+Adding a value without a deploy works the same way, which is one insert. Collecting rejected names
+under "other" also works the same way.
+
+Cost to change later: low while the lists are small. Merging them back into one table is a
+migration and a change to two foreign keys.
+
+---
+
+## 2026-11-28: The proposal's pile is worked out by the database
+
+A proposal sits in one of three piles, which are rejected with a reason, waiting for the owner, and
+live on the site. The diagram had no column for it, and the publish path says Neon records the
+status.
+
+A written `status` column can disagree with the dates beside it. Nothing stops a row that says
+published from having no published date.
+
+So `status` is a generated column. The database works it out from `reject_reason` and
+`published_at`, and refuses to let anyone write it by hand. The review screen reads
+`status = 'queued'` without knowing the rule, and the label can never contradict the dates. A check
+constraint also stops a row being rejected and published at the same time.
+
+A fourth pile later is one more line in that rule.
+
+Cost to change later: low. The column holds no data of its own, so dropping it or changing the rule
+loses nothing.
+
+---
+
+## 2026-11-28: A proposal row is written once, complete
+
+The pipeline holds a proposal in memory through writing and scoring, and inserts it at step 9, the
+routing step. It does not insert the proposal at step 7 and fill in the score later.
+
+The second habit needs `judge_score` to accept null, because the box sits empty between the two
+steps. It also leaves a half-finished proposal in the database forever if the run stops between
+them, which the spec forbids.
+
+So `judge_score` is required. That leaves four optional columns in `proposals`, not five, and
+`quotes.location` is still open.
+
+The test that settled it is worth reusing on every column. Name a real row that must exist with
+that box empty, and if there is none, the box is required. Then ask which mistake is cheaper to
+undo. Dropping a not-null rule later always works. Adding one later fails until every empty row is
+found and fixed by hand.
+
+Cost to change later: low. Dropping the rule is one line and no data changes.
+
+---
+
 ## 2026-11-28: The judge is measured against a fixed exam, not a standing review
 
 The owner grades twenty proposals by hand once. Those twenty, with his verdict beside each one,
@@ -165,7 +318,7 @@ this is a backfill job.
 ## 2026-11-27: The publish path, and why Neon is written first
 
 Six steps run between the approve click and the student seeing the page. The drawing is section 4
-of [system-design.excalidraw](./system-design.excalidraw).
+of [system-design.excalidraw](../../system-design.excalidraw).
 
 You click approve. Neon records the new status and your decision. The program works out which
 pages changed, which is the proposal page, its category page, and the homepage. It builds those
@@ -211,7 +364,7 @@ clean-up of the rows that break it, which is why they are decided now.
 ## 2026-11-27: Column names, data types, and a glossary
 
 Three names changed and every column now carries a type. The diagram is the third section of
-[system-design.excalidraw](./system-design.excalidraw).
+[system-design.excalidraw](../../system-design.excalidraw).
 
 The table `runs` became `discovery_runs`, because "run" alone says nothing. A discovery run is one
 execution of the whole pipeline for one category, from the paper search to the routing. The column
@@ -236,7 +389,7 @@ the names are settled now and not during the build.
 ## 2026-11-27: The four checks, and what each failure drops
 
 The four free checks run in this order: the paper date, the quote text, the paper title, the link.
-The drawing is [system-design.excalidraw](./system-design.excalidraw).
+The drawing is [system-design.excalidraw](../../system-design.excalidraw).
 
 The order is by cost, cheapest first. The date check compares a field you already hold. The quote
 check searches text you already fetched. The title check compares two strings. The link check is

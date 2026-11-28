@@ -1,0 +1,117 @@
+"""The promises the database itself keeps.
+
+These run against a real Postgres, because the promises are enforced by
+Postgres and not by Fynd. Every test writes inside a transaction that is rolled
+back, so the database is left as it was found.
+"""
+
+import pathlib
+import subprocess
+import sys
+
+import pytest
+
+psycopg = pytest.importorskip("psycopg")
+
+from fynd.cli import database_url  # noqa: E402
+
+SCHEMA = """
+SELECT table_name, column_name, data_type, is_nullable, is_generated
+FROM information_schema.columns WHERE table_schema = 'public'
+ORDER BY table_name, column_name
+"""
+
+NULLABLE = """
+SELECT table_name || '.' || column_name FROM information_schema.columns
+WHERE table_schema = 'public' AND is_nullable = 'YES'
+ORDER BY 1
+"""
+
+
+@pytest.fixture(scope="module")
+def connection():
+    with psycopg.connect(database_url()) as open_connection:
+        yield open_connection
+
+
+@pytest.fixture
+def rolled_back(connection):
+    """A connection whose writes are thrown away when the test ends."""
+    connection.execute("BEGIN")
+    try:
+        yield connection
+    finally:
+        connection.execute("ROLLBACK")
+
+
+def seed(c):
+    c.execute("INSERT INTO problem_domains (name) VALUES ('agriculture')")
+    c.execute("INSERT INTO research_domains (name) VALUES ('computer vision')")
+    c.execute(
+        "INSERT INTO discovery_runs (id, problem_domain, status) "
+        "VALUES ('r1', 'agriculture', 'running')"
+    )
+
+
+def insert_proposal(c, id="p1", **overrides):
+    row = {
+        "id": id,
+        "title": "Spot rotten crops from drone photos",
+        "problem": "A large farm cannot inspect every row by hand.",
+        "how_it_differs": "It works on photos taken from above.",
+        "getting_started": "Start with a public crop photo set.",
+        "problem_domain": "agriculture",
+        "research_domain": "computer vision",
+        "judge_score": 8,
+        "discovery_run_id": "r1",
+    }
+    row.update(overrides)
+    columns = ", ".join(row)
+    places = ", ".join(["%s"] * len(row))
+    c.execute(f"INSERT INTO proposals ({columns}) VALUES ({places})", list(row.values()))
+
+
+def test_running_the_migration_twice_changes_nothing(connection):
+    before = connection.execute(SCHEMA).fetchall()
+    subprocess.run(
+        [sys.executable, "-m", "fynd.cli", "migrate"],
+        cwd=pathlib.Path(__file__).parent.parent,
+        check=True,
+        capture_output=True,
+    )
+    assert connection.execute(SCHEMA).fetchall() == before
+
+
+def test_exactly_five_columns_accept_null(connection):
+    assert [name for (name,) in connection.execute(NULLABLE).fetchall()] == [
+        "discovery_runs.finished_at",
+        "proposals.last_verified_at",
+        "proposals.published_at",
+        "proposals.reject_reason",
+        "quotes.paper_section",
+    ]
+
+
+def test_a_research_domain_is_refused_in_the_problem_slot(rolled_back):
+    seed(rolled_back)
+    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+        insert_proposal(rolled_back, problem_domain="computer vision")
+
+
+def test_the_database_works_out_which_pile_a_proposal_is_in(rolled_back):
+    seed(rolled_back)
+    insert_proposal(rolled_back)
+    pile = "SELECT status FROM proposals WHERE id = 'p1'"
+    assert rolled_back.execute(pile).fetchone() == ("queued",)
+
+    rolled_back.execute("UPDATE proposals SET published_at = now() WHERE id = 'p1'")
+    assert rolled_back.execute(pile).fetchone() == ("published",)
+
+    with pytest.raises(psycopg.errors.CheckViolation):
+        rolled_back.execute("UPDATE proposals SET reject_reason = 'weak' WHERE id = 'p1'")
+
+
+def test_a_proposal_cannot_be_stored_without_a_score(rolled_back):
+    seed(rolled_back)
+    with pytest.raises(psycopg.errors.NotNullViolation):
+        insert_proposal(rolled_back, judge_score=None)
