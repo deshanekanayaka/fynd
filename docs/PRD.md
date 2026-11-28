@@ -1,6 +1,6 @@
 # Fynd: Product Requirements Document
 
-**Status:** v1.0, complete (21 Nov 2026). Next: system design.
+**Status:** v1.0, complete (21 Nov 2026). Amended 28 Nov 2026 during system design: see docs/system-design/decisions.md for the reasoning behind every change.
 **Owner:** Deshan
 **Last updated:** 21 Nov 2026
 
@@ -71,7 +71,7 @@ A well-thought, well-researched idea satisfies the supervisor and gives the stud
 - **Timeline:** the final-year project runs from September to around May. Students have roughly 3 to 4 weeks to get an idea approved before they can start building.
 - **Buildability:** every proposal must be buildable by one student in roughly six months, alongside other modules.
 - **Usage spike:** first two weeks of September. The catalog must be fresh before then.
-- **Skill varies:** some students can comfortably build full-stack apps, some can't. Some can read papers, some can't. Design decision: every entry has a plain-English summary next to the exact quote; objective signals let students self-evaluate.
+- **Skill varies:** some students can comfortably build full-stack apps, some can't. Some can read papers, some can't. Design decision: every entry has a plain-English summary next to the exact quote; the problem domain and research domain tags let students judge fit.
 - **Device:** desktop first, mobile later.
 
 ---
@@ -100,7 +100,7 @@ A well-thought, well-researched idea satisfies the supervisor and gives the stud
 - Mobile-first design (desktop first)
 - Monetisation in v1 (audience is mostly students with little money; revisit later)
 - User accounts and sign-in: no authentication in v1. Shortlists are saved in the student's browser.
-- Subjective difficulty labels (easy/medium/hard): there's no standard metric, so objective signals are used instead
+- Subjective difficulty labels (easy/medium/hard): there's no standard metric, so the two domain tags are shown instead
 
 ---
 
@@ -111,7 +111,7 @@ A well-thought, well-researched idea satisfies the supervisor and gives the stud
 1. Lands on homepage.
 2. Sees broad categories (energy, healthcare, education, technology...).
 3. Clicks a category, sees proposals.
-4. Narrows down using filters (objective signals: skills needed, public dataset available, needs model training).
+4. Narrows down using the two filters: problem domain and research domain.
 5. Opens a proposal detail page.
 6. Shortlists a few proposals (saved in their browser, no account needed).
 7. Exports a PDF to take to the supervisor meeting.
@@ -138,7 +138,7 @@ Launch phase: the first 20 proposals are all reviewed. After that, only borderli
 - Exact quoted sentences from the papers describing the gap, results or limitations, with a plain-English summary of each
 - Existing solutions and where they fall short
 - How the proposed software addresses the gap
-- Objective signals: skills and technologies needed, whether a public dataset exists, whether it needs model training
+- The problem domain and the research domain, one value each from a fixed list
 - A getting-started guide (starting points, not a full plan)
 
 ---
@@ -156,7 +156,7 @@ There are two kinds of discovery run:
 - **FR1.** The system shall show broad categories (e.g. healthcare, energy, education) on the homepage.
 - **FR2.** The system shall let a student open a category and see the proposals in it.
 - **FR3.** The system shall let a student search categories and proposals by keyword.
-- **FR4.** The system shall let a student filter proposals within a category by additional technology (e.g. machine learning, computer vision, NLP, IoT).
+- **FR4.** The system shall let a student filter proposals within a category by problem domain (e.g. healthcare, finance, transport) and by research domain (e.g. machine learning, cyber security, software engineering). Both lists are fixed, and a proposal holds one value of each.
 
 ### 5.2 Proposal detail page
 
@@ -166,7 +166,7 @@ There are two kinds of discovery run:
   - exact quoted sentences from each paper describing the gap, results or limitations, each with a plain-English summary
   - existing solutions and where they fall short
   - how the proposed software addresses the gap (a feature, workflow or algorithm)
-  - objective signals: additional technology, dataset availability, model training, platform, special access needed
+  - the problem domain and the research domain
   - a getting-started guide with starting points, not a full plan
 
 ### 5.3 Shortlist and export
@@ -357,7 +357,7 @@ Check each project's licence before reusing any code directly.
 | Westminster CS first | Narrower scope is easier to build and verify for. |
 | Desktop first | Owner's choice for v1. |
 | Blueprint as starting points | A full plan would recreate the original problem: students defending decisions they didn't make. |
-| Objective signals, not difficulty labels | No standard metric for difficulty; students and supervisors judge fit. |
+| Two domain tags, not difficulty labels | No standard metric for difficulty; students and supervisors judge fit. The two domains are facts the proposal states anyway. |
 | Plain-English summary on every entry | Many students can't easily read research papers. |
 | Entries include existing solutions and shortcomings | Directly answers the supervisor question "why should anyone use this instead of existing solutions?" |
 | No user accounts in v1 | Not worth the friction or personal-data obligations for this product. Everything is free to browse. |
@@ -368,7 +368,7 @@ Check each project's licence before reusing any code directly.
 | No monetisation in v1 | Audience is mostly students with little money; a paywall on an early product risks driving them away. Revisit if costs outgrow the £10 cap. |
 | £10 monthly AI spending cap | Keeps the project affordable to run. |
 | Stronger model for summaries and judging | These two steps decide trust; a weak judge publishes bad proposals. |
-| All objective signals shown on the proposal page | Helps students judge feasibility, even though only additional technology is a filter. |
+| Dataset availability and similar claims dropped | Fynd publishes only claims it can check. A dataset that exists is not a dataset with the right variables, and no free check can tell the difference. |
 | Sentry for errors and bug reports | Easy for users to report broken features; owner sees crashes automatically. |
 | PDF export, one per proposal | The artefact a student takes into the supervisor meeting. Keeps v1 simple. |
 | Request button at 10 or fewer proposals | Thin categories get a way to grow on demand. |
@@ -385,5 +385,5 @@ Check each project's licence before reusing any code directly.
 | Open-access papers with full text only | Limitations and gaps are usually in the discussion or conclusion; the abstract alone isn't enough evidence. |
 | Store metadata, quotes and links always; full text only where the licence allows | Balances copyright safety with faster re-verification. |
 | Archive the old repo, start a new one | Clean history that matches this PRD, while the old work stays visible as part of the project's story. |
-| v1 filters: category and additional technology only | Keeps v1 simple; additional technology ties directly to the minimum-scope rule. |
+| v1 filters: category, problem domain and research domain | Students arrive from one of two sides, the field they care about or the technology they want to learn. These are also the two contributions a marker scores separately. No keyword search in v1, because a student with no idea does not know what to type. |
 | Minimum scope: full-stack app plus one additional technology | Matches what supervisors expect as the bare minimum after the degree modules. |

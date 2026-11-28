@@ -1,0 +1,523 @@
+# Decisions and answers from the design sessions
+
+Newest first. Each entry records the question, the answer, and what it costs to change later.
+
+---
+
+## 2026-11-28: Two domains replace the technology filter
+
+A proposal now carries two values from fixed lists: a problem domain, which is the field the
+problem lives in, and a research domain, which is the discipline the project contributes to.
+"Fraud detection in bank transactions using machine learning" is finance plus machine learning.
+
+These come from the supervisor's marking guide, saved at
+[docs/reference/project-marking-guide.md](../reference/project-marking-guide.md). A marker scores
+the contribution to the problem domain and the contribution to the research domain separately, so
+a student reading a Fynd row is already looking at their own chapter 1.
+
+They also fix the complaint about the old list. An extra-technology list is nearly all machine
+learning, which hides every software engineering, cyber security, networks and human-computer
+interaction project. Splitting the two sides lets a student enter from the side they care about,
+because one student says "I want to work in healthcare" and the next says "I want to learn machine
+vision".
+
+A filter needs a closed list, or the writer model invents a name and twenty proposals give twenty
+words. So the values live in a `domains` table with a kind, a name, and an active flag. Step 7
+picks one value of each kind, or writes "other" with the name it wanted. The owner reads the
+"other" pile on the admin screen, and a name that appears three or four times earns a row in the
+table. The list reaches about twenty by being earned.
+
+No search box in the first version. A student with no idea does not know what to type. At about
+twenty research domains the buttons stop fitting on a phone, and a search box over the lists earns
+its place then.
+
+Each category row shows three things: the one-sentence problem statement, the two domain tags, and
+how many papers state the same gap. That last number is the thing a chat model cannot give a
+student, and it separates a real gap from one author's opinion.
+
+A sketch of all this is an unsaved HTML page, kept out of the repository on purpose.
+
+Still open: whether a category is its own thing, or only a saved view of one problem domain.
+
+Cost to change later: low now. After proposals exist, adding a domain value is one row plus a
+backfill of the proposals that said "other".
+
+---
+
+## 2026-11-28: Drop "what it takes" from the proposal
+
+The block is removed from the data model, the proposal record, and the proposal page. The product
+requirements call it "objective signals", in FR and in the design-decision table.
+
+The reason is that Fynd cannot stand behind it. "A public dataset exists" is a claim about the
+outside world, and a dataset that exists is not a dataset with the variables this project needs.
+A diabetic classification project has many datasets and only some of them carry the right columns.
+Fynd publishes claims it can check, and this one it cannot check, so it does not publish it.
+
+One loose end for the next session. The category page filter is "extra technology", which was one
+of these facts. Dropping the block drops the filter unless extra technology survives on its own.
+Decide that before the category page is built.
+
+A second loose end: docs/PRD.md still lists objective signals in several places, so the product
+requirements need an edit to match this decision.
+
+Cost to change later: none now, because nothing is built. After the first proposals exist, adding
+it back means a migration and a backfill of every stored row.
+
+---
+
+## 2026-11-27: "Objective signals" becomes "what it takes", and the screens are drawn
+
+The column `objective_signals` is now `what_it_takes`, on the page and in the database. The old
+name says nothing to a student. The new one asks the question the student is actually asking.
+The product requirements keep the old name, and the glossary records both.
+
+Section 6 of the drawing holds the four screens. Three are built ahead and read by students: the
+homepage, a category page, and a proposal page. The fourth is the admin review screen, which runs
+live on the laptop and is the only screen that writes.
+
+The arrows are the paths: the homepage opens a category, a category opens a proposal, and a dashed
+orange arrow runs from the admin screen to the proposal page, because an approval is what makes a
+proposal appear there.
+
+Cost to change later: the rename is one migration while no data exists. The screens are blocks,
+not layouts, so moving a block costs nothing yet.
+
+---
+
+## 2026-11-27: The proposal record is the contract between the two halves
+
+Section 5 of the drawing holds one agreed shape. The pipeline writes it and the catalog page reads
+it, and neither side changes it alone.
+
+This is the reference board's contract-first idea applied to Fynd. There is no API between the
+pipeline and the pages here, because both are the same Python program, so the contract is the
+record itself.
+
+The section states four things. What a published proposal must hold, which is ten parts from the
+title to the published date. Where each part comes from, which separates the facts taken from the
+paper and the search services from the text the writer model produces. The rules a proposal passes
+before it publishes, which are G1 to G4 from the product requirements, the judge score, and the
+owner approval in version 1. And what is never allowed, for example an empty required field or a
+quote with no paper link.
+
+The reason to write the last column at all: a rule that only lives in the pipeline gets broken by
+a page that renders a missing field as an empty space. Both sides read the same list.
+
+Cost to change later: adding a part is cheap while there are few proposals, because every stored
+proposal must gain the new part or the page must tolerate it missing. After a few hundred rows
+this is a backfill job.
+
+---
+
+## 2026-11-27: The publish path, and why Neon is written first
+
+Six steps run between the approve click and the student seeing the page. The drawing is section 4
+of [system-design.excalidraw](./system-design.excalidraw).
+
+You click approve. Neon records the new status and your decision. The program works out which
+pages changed, which is the proposal page, its category page, and the homepage. It builds those
+pages as HTML files, pushes them to Cloudflare Pages, and the student sees the result about a
+second later.
+
+The order matters at step 2. The database is written before anything is built, because the
+database is the source of truth and the pages are a copy of it. If the build or the push fails,
+nothing is lost: run the build again from Neon and it produces the same files. A build that runs
+twice gives the same result as a build that runs once, which is the property that makes a retry
+safe.
+
+The opposite order fails badly. Build first and the site can show a proposal that the database
+still calls queued, and no retry fixes it, because the truth and the copy disagree.
+
+Cost to change later: none. This is the order of calls in one function.
+
+---
+
+## 2026-11-27: Keys, required columns, and numbered sections
+
+The data model now shows what the database enforces, not only what it holds.
+
+PK marks the primary key, which is the column that identifies one row. FK marks a foreign key,
+which is a column holding the id of a row in another table, and the database refuses a value that
+points at nothing. `papers.source_id` is unique, so the same paper cannot enter twice. The link
+table `proposal_quotes` has both of its columns as the key together, which stops the same quote
+being attached to the same proposal twice.
+
+Every column is required unless it says null ok. Five are optional, and each for a reason:
+`judge_score` and `reject_reason` are empty until the proposal reaches scoring, `published_at` is
+empty until it is published, `last_verified_at` is empty until the first re-check, and
+`finished_at` is empty while a discovery run is still going.
+
+The sections are numbered now, so the file reads top to bottom: 1 the system overview, 2 the four
+checks, 3 the data model. New sections take the next number and sit below the last one.
+
+Cost to change later: adding a key or a not-null rule after data exists needs a migration and a
+clean-up of the rows that break it, which is why they are decided now.
+
+---
+
+## 2026-11-27: Column names, data types, and a glossary
+
+Three names changed and every column now carries a type. The diagram is the third section of
+[system-design.excalidraw](./system-design.excalidraw).
+
+The table `runs` became `discovery_runs`, because "run" alone says nothing. A discovery run is one
+execution of the whole pipeline for one category, from the paper search to the routing. The column
+`run_id` follows it and becomes `discovery_run_id`.
+
+The column "the difference" became `how_it_differs`, which is PRD line 198, the reason a proposal
+is worth building when something similar exists.
+
+Every column shows its type. An id is `text` and not an integer, because an integer id tells a
+visitor how many proposals exist and lets them walk the whole catalog by counting. Money is
+`numeric` and never a float. Dates are `timestamptz`, which stores the time zone.
+
+Fynd now has a glossary at [docs/CONTEXT.md](../CONTEXT.md). Words like discovery run, gap, quote,
+objective signals and read path are defined there in day-to-day language, and the glossary is the
+place to add a word the first time a document or a column name needs it.
+
+Cost to change later: renaming a column after the database exists needs a migration, which is why
+the names are settled now and not during the build.
+
+---
+
+## 2026-11-27: The four checks, and what each failure drops
+
+The four free checks run in this order: the paper date, the quote text, the paper title, the link.
+The drawing is [system-design.excalidraw](./system-design.excalidraw).
+
+The order is by cost, cheapest first. The date check compares a field you already hold. The quote
+check searches text you already fetched. The title check compares two strings. The link check is
+last because it is the only one that makes a network call, so only quotes that already passed three
+checks are worth a request.
+
+A failure does not always drop the same thing, because one paper gives several gap quotes. A failed
+date, title or link means the paper itself is unusable, so every quote from it goes. A failed quote
+check drops that one quote, and the other quotes from the same paper continue.
+
+Every drop saves its reason, which feeds the funnel numbers in the metrics table.
+
+Cost to change later: low. This is one function in the pipeline, and the order is the order of the
+calls inside it.
+
+---
+
+## 2026-11-27: The stack, and the shape of version 1
+
+Fynd is a Python program on the laptop, a Neon Postgres database, and a folder of HTML files on a
+free static host. Nothing of Fynd stays awake on the internet except those files.
+
+The site language decided the rest. The owner picked Python, because this is an artificial
+intelligence engineering project and the pipeline is Python already. A Python web server would then
+have to stay awake, and the free tiers for that sleep and wake slowly, which breaks NFR4. So there
+is no web server. The script writes the pages, and a static host serves them.
+
+One Python program has two faces. One face is the discovery run, which is the nine numbered steps.
+The other face is the admin review screen, which talks to Neon live. They sit in one frame because
+they run on the same machine, they fail together, and they cost the same nothing.
+
+Approval is the link between the two halves. An approval writes to Neon, rebuilds the pages that
+changed, and pushes them to the host, which takes seconds.
+
+Neon is the database because its free tier wakes itself after sitting idle. A Supabase project
+pauses after a week with no use, and this database is idle most of the time. Postgres itself was
+decided earlier, in the entry below.
+
+Two costs this shape creates, and both are accepted. Keyword search (FR3) runs in the browser over
+the loaded list, not in Postgres, because files cannot run a query. The report-a-problem button
+(NFR2) needs one small hosted function, because files cannot receive a form.
+
+The later step is now named. The same script moves into GitHub Actions on a schedule, which removes
+the laptop and changes no logic. It stays the dashed box.
+
+Cost to change later: the host is a day, because the pages are plain files. Moving to a real Python
+server is bigger, about a week, and only worth it if the catalog needs live queries.
+
+---
+
+## 2026-11-27: The free checks run before the paid writing step
+
+Open question B1 is closed. The four cheap checks move ahead of the model call, so the pipeline
+order is now search, fetch, pull out gaps, reject bad links and missing quotes, merge gaps that
+repeat, find what already exists, write the proposal, score, route.
+
+The reason is that none of the four checks needs the proposal to exist. The link, the title, the
+quote and the date are all facts about the paper. Running them after the writing step pays a model
+to write about a quote that a free check then throws away.
+
+The owner stated the rule in a wider form: standard error handling removes bad links and missing
+quotes before any model call. That makes the order a rule and not a one-off, so a new paid step
+added later also sits behind the checks.
+
+Cost to change later: low, while this is still a diagram. Once the script exists, the move is a
+reorder of function calls in one file.
+
+---
+
+## 2026-11-27: The board carries boxes and labels only
+
+Every small note came off the board. The failure answers, the open questions and the left-out list
+live in this file instead.
+
+A crowded board is hard to read, and the owner wants to explain the design out loud rather than
+read notes off the picture. The reasoning is not lost, because this file holds it.
+
+Cost to change later: none.
+
+---
+
+## 2026-11-27: What a student sees when each frame fails
+
+Step 6 of the method is answered for all four frames, and three of the four answers are the same.
+
+| Frame | What the student sees when it is down |
+|---|---|
+| Site | The host's own error page. Nothing of ours is running, so we do not control the wording. |
+| Data | The stored catalog pages, as normal. Only the admin pages break. |
+| Pipeline | Nothing. The catalog stops growing and every existing page serves as before. |
+| Outside Fynd | Nothing. Only the next run fails, because the student never calls these services. |
+
+The reason three answers are the same is the read path. A read path is the set of frames a visitor's
+request actually touches. The student request reaches the site frame and its stored pages, and stops
+there. So only two frames can ever show a student an error, and the other two can fail for a week
+without one visitor noticing.
+
+This is also where the custom error message belongs. It cannot come from a site that is down. It
+belongs on a page that breaks while the site is up, for example an admin page that cannot reach the
+database.
+
+The board now carries a "not in this diagram" list too, because a reader cannot tell a thing we
+decided against from a thing we forgot.
+
+Cost to change later: none. These are words on a board.
+
+---
+
+## 2026-11-27: Catalog pages get built ahead and rebuilt on approval
+
+The open question on the board is closed. The catalog pages are built ahead of time, and the
+approve click tells the host to rebuild the pages that changed at once.
+
+The question behind it was how old a page can be before a student notices. The content changes a
+few times a week, so the honest answer is hours. But the owner wants to see a new proposal live
+the instant they approve it, on the public page and not only in the admin view.
+
+Two designs give that instant. The first asks the database on every page view, like an online
+banking balance, which is always right to the second and goes dark with the system behind it. The
+second keeps stored pages and rebuilds one page on publish, like a news article, which appears in
+about a second and keeps serving the old copy through an outage. The second one was chosen, because
+it gives the same instant without tying the catalog to the database being awake.
+
+What this buys, and it is the answer to step 6 of the method for the data frame: if the database is
+down, the catalog still serves its stored pages. Only the admin pages break, and no new run can
+write. That is where NFR9 comes from.
+
+The admin pages stay live, which means they ask the database on every view. They have one reader
+and they must show the newest state, so stored pages are wrong for them. That also closes open
+question C1 from the journeys file: the two halves of the site are two different kinds of page.
+
+Cost to change later: low. The rebuild-on-publish setting is one call from the pipeline to the
+host, and swapping it for live queries touches the page files and nothing else.
+
+---
+
+## 2026-11-27: Review the first 20 proposals by hand, then automate
+
+The owner reviews the first 20 published proposals by hand, and automatic publishing starts once
+the judge agrees with the owner often enough.
+
+The plan is still automatic publishing. The hand review is a measuring period and not the product.
+Without it, nothing tells you whether the judge is any good, because nothing it accepts or rejects
+is ever compared against a person.
+
+The two reference projects both skip this. ScholarScout scores each idea from 1 to 10 and drops the
+low ones. PaperQA2 drops evidence under a relevance cutoff. Neither keeps a review queue, so
+neither can report how often its own scorer is right.
+
+The stopping rule needs a number, and that number is still open. It is the agreement rate between
+the judge and the owner in the metrics table.
+
+Cost to change later: none. The switch is which status the pipeline writes at step 9.
+
+---
+
+## 2026-11-26: How the catalog grows, and what growth breaks
+
+Growth adds no new boxes to the diagram. A discovery run adds rows to the proposals table, and
+that is all. The architecture that holds 60 proposals holds 600.
+
+Three things do break as the catalog grows, and each has a cheap answer.
+
+A page that lists every proposal in a category gets long. The answer is pagination, and the
+trigger is below in its own entry.
+
+Rebuilding every page after every publish gets slower. The answer is to rebuild only the pages that
+changed, which means the new proposal, its category, and the homepage. Every host on the shortlist
+supports that.
+
+Near-duplicate proposals pile up, because the same gap appears in new papers every year. Step 4 of
+the pipeline already merges gaps that repeat inside one run. Across runs, step 4 has to compare a
+new gap against the gaps already in the database, and not only against the ones found today. That
+is a real design point for the pipeline frame.
+
+One more thing follows from growth. New proposals go to the top of a category, so every proposal
+needs a published date. Pagination then uses that date as its marker, instead of counting rows.
+If a new row arrives between two page views, counting rows breaks.
+
+Cost to change later: low. All of this is inside the pipeline script and the page queries.
+
+---
+
+## 2026-11-26: Pagination, and when to add it
+
+Not in the first version. If any one category passes about 50 proposals, add it then.
+
+The launch target is 3 categories with about 20 proposals each. A list of 20 rows is a short page,
+and a student scrolls it faster than they click through pages. Pagination on 20 rows adds code and
+takes away the ability to use the browser find command on the whole list.
+
+The trigger is the number above, not a date. The design note in the entry above says to page by
+published date, so the work stays small at that point.
+
+Cost to change later: half a day on the category page and its query.
+
+---
+
+## 2026-11-26: The diagram must show that scheduling comes later
+
+The board now carries a dashed box that says the same script runs on a schedule later.
+
+The concern was fair. A single box that says "a script on your laptop" reads as "this product is
+not automated". That is wrong in two ways. It is the first version only, and FR14 puts scheduled
+runs in the Later list of the product requirements. The student never sees the difference, because
+the student reads the catalog and not the pipeline.
+
+The rule behind the fix: a diagram of today that hides the planned tomorrow misleads its reader.
+Draw the future as a dashed box, and date it.
+
+Cost to change later: the move from a laptop script to a scheduled worker is one new host and no
+new logic. The script keeps its shape.
+
+---
+
+## 2026-11-26: Why the admin pages exist
+
+They exist to measure the judge, and the whole trust claim rests on that measurement.
+
+The product promises that every published proposal has a real link, a real quote, and a real gap.
+A model decides most of that. A model that quietly approves weak proposals breaks the promise, and
+nothing else in the system catches it.
+
+The admin pages do three jobs. The owner compares the quote against the real paper and approves,
+edits, or rejects it with a reason. Those reasons become a labelled set that answers one number
+from the metrics table, which is how often the judge agrees with the owner. The same pages show
+pipeline health, which is runs, cost, and failures.
+
+The honest limit: for the first 20 proposals, a terminal script does the same job. Once reviewing
+becomes routine, and once the health numbers need a home, the pages earn their place.
+
+Cost to change later: none. They are pages, and the data behind them exists anyway.
+
+---
+
+## 2026-11-26: No catalog-shaped reference exists yet
+
+The references hold two projects, and neither one is a catalog.
+
+gpt-researcher researches the open web on demand and writes a report. autoresearch is a training
+loop. Both are pattern references, and both are recorded in the product requirements document.
+[docs/references.md](../references.md) holds one more, which is the Kinde board for drawing style.
+
+So nothing in the references answers the question "how does a browsable, verified catalog look".
+That gap is worth filling before the build starts. Candidates to look at are Papers with Code,
+Connected Papers, and Awesome lists on GitHub.
+
+---
+
+## 2026-11-26: Do we need a CDN?
+
+No. Delete the word from the diagram.
+
+A content delivery network is a set of servers around the world that hold copies of your files. Every
+host on the shortlist for this project serves static files that way already. Vercel, Netlify,
+Cloudflare Pages and GitHub Pages all do it, at no extra price and with no extra setting.
+
+So a CDN is not a decision you make. It is a property of the host you pick. The method file says a
+box earns its place by being a decision or a failure boundary, and this is neither.
+
+The real decision hiding under the word stays open. It is whether the catalog pages get built ahead
+of time at all, or whether the server asks the database on every page view. That one is now written
+on the board as an open question.
+
+Cost to change later: none. No code depends on the word.
+
+---
+
+## 2026-11-26: Three pipeline labels did not explain themselves
+
+A label must say the action, the object, and the outcome. A reader with no context must understand
+it. Three labels failed that test, and one of them hid a second box.
+
+| Old label | New label | What it actually does |
+|---|---|---|
+| 4. Merge duplicates | 4. Merge gaps that repeat | Two papers often state the same gap. Without this step the catalog publishes two proposals that say the same thing. |
+| 7. Hard checks, free | 7. Reject bad links, missing quotes | Four checks that cost nothing: the link opens, the title matches, the quote appears in the paper, and the paper is recent enough. |
+| 8. Judge and route | 8. Score against the quality rules, and 9. Publish, queue, or reject | Scoring and routing are two separate actions, so they are now two boxes. |
+
+The rule to keep: a label that needs the word "and" is usually two boxes in a trench coat. Step 8
+had scoring and routing inside one box, which hid the fact that routing has three outcomes.
+
+The word "free" left the label because the red border already carries the cost meaning. One idea,
+one channel.
+
+Cost to change later: none. These are words on a board.
+
+---
+
+## 2026-11-26: Postgres, not MySQL
+
+Fynd uses Postgres.
+
+One correction on the question first. Postgres is a SQL database. The real comparison is Postgres
+against MySQL, and both speak SQL. The name for the other family is NoSQL, and that family holds
+MongoDB, DynamoDB and Redis. Fynd needs none of them.
+
+For the plain parts of this project, which are proposals, quotes, papers and owner decisions, the
+two databases are equal. Nothing in the catalog needs a feature that only one of them has. So this
+is a cheap decision, and the reasons below are small advantages rather than blockers.
+
+Three things tip it to Postgres.
+
+Keyword search over proposals is FR3. Postgres has text search built in, and it is good enough for a
+few hundred rows. That saves adding a separate search service to the diagram. The MySQL equivalent
+is weaker and harder to tune.
+
+A proposal is a shape that is still changing, because the objective signals and the list of existing
+solutions grow as the product grows. Postgres stores that in a JSONB column and indexes inside it.
+JSONB is a JSON column that the database can search and index. MySQL stores JSON too, with less
+useful indexing.
+
+Clustering papers into topics is FR25, and that work produces embeddings. An embedding is a list of
+numbers that stands for a piece of text. Postgres holds and searches those with the pgvector
+extension. MySQL has no equal.
+
+One practical reason sits beside the three. The free database tiers this project can actually use
+are Postgres. Neon and Supabase both offer one.
+
+Cost to change later: about a day. The schema is small, and the change touches the connection
+setting, the migration files, and any query that uses a feature from the list above. Nothing in the
+pipeline or the site depends on the database brand.
+
+---
+
+## 2026-11-25: Draw the overview frame first
+
+The overview frame tells us how many detail frames the project needs. See
+[method.md](./method.md).
+
+---
+
+## 2026-11-25: Three running pieces in the first version
+
+A pipeline script on the laptop, a hosted site, and one database. No queue, and no second host.
+Scheduled runs move the same script into a worker later. See [method.md](./method.md).
