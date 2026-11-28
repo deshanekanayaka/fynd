@@ -28,8 +28,8 @@ One value per proposal, from a fixed list.
 cyber security, or software engineering. One value per proposal, from a fixed list. A marker
 scores the contribution to each domain separately.
 
-**Category.** A broad subject area a student browses, for example machine vision or health
-technology.
+**Domain page.** The page that lists the proposals in one problem domain. It replaced the old
+category page, because a category and a problem domain were the same idea twice.
 
 ## The work
 

@@ -4,6 +4,58 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-11-28: The judge is measured against a fixed exam, not a standing review
+
+The owner grades twenty proposals by hand once. Those twenty, with his verdict beside each one,
+are saved as a graded set and never graded again. After that, any change to the judge's prompt or
+model is tested by scoring the same twenty and comparing the answers to his.
+
+The switch to automatic publishing needs two numbers, because the two mistakes are not equal.
+A proposal the judge rejected and the owner would have kept costs one idea. A proposal the judge
+approved and the owner would have rejected reaches a student with a bad quote, and that is the
+promise the product rests on. So the rule is: across the twenty, the judge approved nothing the
+owner rejected, and matched him on at least seventeen.
+
+After the switch there is no standing review. The owner reads only the proposals that score near
+the cut line, which is where nearly every disagreement lives, and the report-a-problem button
+(NFR2) returns anything else to the queue.
+
+The existing graded set, `eval/golden/retrieval-set-2026-10-20.json`, does not replace this. Its
+sixty entries grade how relevant a paper is to one topic, so it is an exam for step 1, the search
+and the ranking, and it can be reused today. The judge scores a finished proposal, which nothing
+has graded yet.
+
+Neither reference project does any of this. PaperQA2 was measured once against human experts in
+its paper and then relies on relevance cutoffs. ScholarScout trusts its own score. Neither can
+report how often its scorer is right today.
+
+Cost to change later: low. The exam is a file and a command.
+
+---
+
+## 2026-11-28: The category disappears, the problem domain is the browse unit
+
+A category and a problem domain were the same idea twice, so the category is gone. The homepage
+lists problem domains. A domain page holds that domain's proposals, with the research domain
+buttons on it. The `category` column leaves `proposals`, and `discovery_runs.category` becomes
+`discovery_runs.problem_domain`.
+
+The reason is that nothing could tell the two apart. A homepage of three categories and a tag
+called problem domain gave a student two names for one thing, and the pipeline would have had to
+keep them in step forever.
+
+What this costs: the browse list gets longer as domains are added, where three fixed categories
+stayed short. That is the right trade, because the list only grows when a name has earned a row in
+the `domains` table.
+
+Sections 3, 4, 5 and 6 of the drawing are updated, and docs/PRD.md now says problem domain in all
+nineteen places that said category.
+
+Cost to change later: low now. After the site exists, every domain page URL changes, so decide it
+before the first build.
+
+---
+
 ## 2026-11-28: Two domains replace the technology filter
 
 A proposal now carries two values from fixed lists: a problem domain, which is the field the
