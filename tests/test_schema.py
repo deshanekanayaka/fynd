@@ -94,9 +94,10 @@ def test_running_the_migration_twice_changes_nothing(connection):
     assert connection.execute(SCHEMA).fetchall() == before
 
 
-def test_exactly_ten_columns_accept_null(connection):
+def test_exactly_eleven_columns_accept_null(connection):
     assert [name for (name,) in connection.execute(NULLABLE).fetchall()] == [
         "decisions.reason",
+        "discovery_runs.failure_reason",
         "discovery_runs.finished_at",
         "domain_queries.deactivated_at",
         "papers.full_text_source",
@@ -166,3 +167,23 @@ def test_a_rejection_cannot_be_stored_without_a_reason(rolled_back):
     rolled_back.execute(
         "INSERT INTO decisions (id, proposal_id, action) VALUES ('d3', 'p1', 'approve')"
     )
+
+
+def test_a_failed_run_records_why_it_failed(rolled_back):
+    insert_domains_and_run(rolled_back)
+    rolled_back.execute(
+        "UPDATE discovery_runs SET status = 'failed', "
+        "failure_reason = 'no such research domain' WHERE id = 'r1'"
+    )
+    assert rolled_back.execute(
+        "SELECT failure_reason FROM discovery_runs WHERE id = 'r1'"
+    ).fetchone() == ("no such research domain",)
+
+
+def test_a_finished_run_cannot_hold_a_failure_reason(rolled_back):
+    insert_domains_and_run(rolled_back)
+    rolled_back.execute("UPDATE discovery_runs SET status = 'finished' WHERE id = 'r1'")
+    with pytest.raises(psycopg.errors.CheckViolation):
+        rolled_back.execute(
+            "UPDATE discovery_runs SET failure_reason = 'ran out' WHERE id = 'r1'"
+        )

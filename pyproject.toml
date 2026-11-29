@@ -17,3 +17,8 @@ packages = ["src/fynd"]
 
 [dependency-groups]
 dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+# The tests import the source beside them, not whatever copy of fynd is
+# installed in the virtual environment, so a second checkout tests its own code.
+pythonpath = ["src"]
