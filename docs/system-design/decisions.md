@@ -4,6 +4,43 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-11-29: Four guards the review found, and a time on every model call
+
+A code review of the first migration found four gaps. Each one is now a line of SQL, and each
+follows the pattern already used for `status` and `outcome`, which is to let the database refuse
+what must never be stored.
+
+`model_calls` now records `called_at`. The cap is a monthly sum, and the table held no time of its
+own, so a month could only be worked out from the run that made the call. A run that crosses
+midnight on the last day of the month would put its calls in the wrong month, and a call made from
+the review screen belongs to no run at all.
+
+`judge_score` must be between 0 and 10. Every other column with a fixed vocabulary already had a
+check, and this one did not, so 80 from a parsing slip would have sorted to the top of the review
+queue with nothing to flag it. The range is an assumption worth confirming when the judge is built.
+
+`decisions.reason` now accepts null, and a rejection must still carry one. The check names null
+itself, because a check constraint passes when its result is unknown and `length(btrim(NULL))` is
+null, so the first version of this guard let a reason-free rejection straight through. The same
+three-valued logic that made `pending` the right choice for `papers.outcome` appears here. An approve click has no
+reason, so the old required column forced an empty string, which cannot be told apart from a reason
+somebody forgot to write. That makes ten optional columns.
+
+`domain_queries.is_active` and `deactivated_at` must agree. Nothing stopped an update writing only
+the flag, which would lose the date a query switched itself off, and that date is the evidence
+behind the rule.
+
+Two more findings were not about the database. The tests passed only because the development
+database already held the schema, so they now create it themselves and the second run is what
+proves nothing changes. The `.env` file is now searched for in the current folder and every folder
+above it, so the command works from anywhere inside the project, and the error names where it
+looked.
+
+Cost to change later: low. Each guard is one line, and dropping a check constraint needs no data
+change.
+
+---
+
 ## 2026-11-29: Every paper keeps a row and records its outcome
 
 A rejected paper used to leave no row, so the next run found it, fetched it, and rejected it again.

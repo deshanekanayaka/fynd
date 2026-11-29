@@ -48,7 +48,11 @@ CREATE TABLE IF NOT EXISTS domain_queries (
   quotes_kept    integer NOT NULL DEFAULT 0,
   proposals_made integer NOT NULL DEFAULT 0,
   -- the same words are stored once per domain, and two domains may share them
-  PRIMARY KEY (problem_domain, query)
+  PRIMARY KEY (problem_domain, query),
+  -- the flag and the date always agree, so the evidence of when a query was
+  -- switched off cannot be lost by an update that writes only the flag
+  CONSTRAINT domain_queries_off_switch_agrees
+    CHECK (is_active = (deactivated_at IS NULL))
 );
 
 -- One row per run. Written at the start, so a crashed run leaves a record of
@@ -148,7 +152,10 @@ CREATE TABLE IF NOT EXISTS proposals (
   ) STORED,
   -- a proposal cannot be rejected and published at the same time
   CONSTRAINT proposals_one_pile
-    CHECK (NOT (reject_reason IS NOT NULL AND published_at IS NOT NULL))
+    CHECK (NOT (reject_reason IS NOT NULL AND published_at IS NOT NULL)),
+  -- the judge scores out of ten, so 80 from a parsing slip is refused rather
+  -- than sorted to the top of the review queue
+  CONSTRAINT proposals_judge_score_range CHECK (judge_score BETWEEN 0 AND 10)
 );
 
 -- Which quotes a proposal cites. Both columns are the key together, because one
@@ -174,10 +181,21 @@ CREATE TABLE IF NOT EXISTS decisions (
   id          text PRIMARY KEY,
   proposal_id text NOT NULL REFERENCES proposals (id),
   action      text NOT NULL,
-  reason      text NOT NULL,
+  -- empty for an approve, which needs no reason. An empty string would be
+  -- impossible to tell apart from a reason somebody forgot to write.
+  reason      text,
   decided_at  timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT decisions_action_known
-    CHECK (action IN ('approve', 'edit', 'reject'))
+    CHECK (action IN ('approve', 'edit', 'reject')),
+  -- A rejection without a reason is the one thing this record must never hold.
+  -- The IS NOT NULL half is not decoration: a check constraint passes when its
+  -- result is unknown, and length(btrim(NULL)) is NULL, so an empty reason would
+  -- otherwise slip straight through.
+  CONSTRAINT decisions_reject_has_reason
+    CHECK (
+      action <> 'reject'
+      OR (reason IS NOT NULL AND length(btrim(reason)) > 0)
+    )
 );
 
 -- Every paid call, so the ten pound monthly cap is checked against rows rather
@@ -185,6 +203,9 @@ CREATE TABLE IF NOT EXISTS decisions (
 CREATE TABLE IF NOT EXISTS model_calls (
   id               text PRIMARY KEY,
   discovery_run_id text NOT NULL REFERENCES discovery_runs (id),
+  -- the cap is a monthly sum, and a run that crosses midnight on the 31st would
+  -- put its calls in the wrong month if the time came from the run instead
+  called_at        timestamptz NOT NULL DEFAULT now(),
   step             text NOT NULL,
   model            text NOT NULL,
   tokens_in        integer NOT NULL,

@@ -36,6 +36,21 @@ def read_env_file(path: pathlib.Path) -> dict[str, str]:
     return values
 
 
+def find_env_file() -> pathlib.Path | None:
+    """Look for a .env file here, then in each directory above.
+
+    Returns:
+        The first .env file found, or None. Searching upwards means the command
+        works from any folder inside the project and not only from its root.
+    """
+    here = pathlib.Path.cwd()
+    for directory in [here, *here.parents]:
+        candidate = directory / ".env"
+        if candidate.exists():
+            return candidate
+    return None
+
+
 def database_url() -> str:
     """Find the database connection string.
 
@@ -47,13 +62,17 @@ def database_url() -> str:
     """
     # The environment wins over the file, so a scheduled run can set the
     # variable with no file on disk.
-    url = os.environ.get("DATABASE_URL") or read_env_file(
-        pathlib.Path(".env")
-    ).get("DATABASE_URL")
+    url = os.environ.get("DATABASE_URL")
+    env_file = None
     if not url:
+        env_file = find_env_file()
+        if env_file:
+            url = read_env_file(env_file).get("DATABASE_URL")
+    if not url:
+        looked_in = env_file or f"{pathlib.Path.cwd()}/.env and every folder above"
         raise ConfigError(
-            "No DATABASE_URL. Put it in .env or in the environment. "
-            "See .env.example."
+            f"No DATABASE_URL. Looked in the environment and in {looked_in}. "
+            "Copy .env.example to .env and put your connection string in it."
         )
     return url
 

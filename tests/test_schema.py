@@ -24,7 +24,13 @@ ORDER BY 1
 
 
 @pytest.fixture(scope="module")
-def connection():
+def migrated():
+    """Create the tables, so the tests run on a database that was empty."""
+    assert main(["migrate"]) == 0
+
+
+@pytest.fixture(scope="module")
+def connection(migrated):
     with psycopg.connect(database_url()) as open_connection:
         yield open_connection
 
@@ -82,13 +88,15 @@ def insert_proposal(connection, **overrides):
 
 
 def test_running_the_migration_twice_changes_nothing(connection):
+    # The migrated fixture already ran it once, so this is the second run.
     before = connection.execute(SCHEMA).fetchall()
     assert main(["migrate"]) == 0
     assert connection.execute(SCHEMA).fetchall() == before
 
 
-def test_exactly_nine_columns_accept_null(connection):
+def test_exactly_ten_columns_accept_null(connection):
     assert [name for (name,) in connection.execute(NULLABLE).fetchall()] == [
+        "decisions.reason",
         "discovery_runs.finished_at",
         "domain_queries.deactivated_at",
         "papers.full_text_source",
@@ -137,3 +145,22 @@ def test_a_paper_cannot_hold_an_invented_outcome(rolled_back):
 
     with pytest.raises(psycopg.errors.CheckViolation):
         rolled_back.execute("UPDATE papers SET outcome = 'maybe' WHERE id = 'pap1'")
+
+
+def test_a_rejection_cannot_be_stored_without_a_reason(rolled_back):
+    insert_domains_and_run(rolled_back)
+    insert_proposal(rolled_back)
+    reject = (
+        "INSERT INTO decisions (id, proposal_id, action, reason) "
+        "VALUES (%s, 'p1', 'reject', %s)"
+    )
+
+    with pytest.raises(psycopg.errors.CheckViolation):
+        rolled_back.execute(reject, ("d1", None))
+    with pytest.raises(psycopg.errors.CheckViolation):
+        rolled_back.execute(reject, ("d2", "   "))
+
+    # An approve carries no reason, and that is allowed.
+    rolled_back.execute(
+        "INSERT INTO decisions (id, proposal_id, action) VALUES ('d3', 'p1', 'approve')"
+    )

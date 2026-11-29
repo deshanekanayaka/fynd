@@ -20,7 +20,7 @@ One run covers one field, and it goes in this order.
 | --- | --- |
 | Catalog pages | Next.js, exported as static files |
 | Hosting | Cloudflare Pages |
-| Pipeline | Python 3.12, psycopg |
+| Pipeline | Python 3.11 or newer, psycopg |
 | Database | Neon Postgres |
 | Models | Claude or GPT for writing and scoring |
 | Tests and tooling | pytest, uv |
@@ -29,12 +29,12 @@ One run covers one field, and it goes in this order.
 
 ## Getting started
 
-You need Python 3.12 or newer and a Neon Postgres database.
+You need Python 3.11 or newer and a Neon Postgres database.
 
-Install Fynd and its dependencies.
+Install Fynd, its dependencies and its test tools. `uv sync` installs the development group, which `uv pip install` does not.
 
 ```
-uv pip install -e .
+uv sync
 ```
 
 Create your environment file, then paste your Neon connection string into it. No connection string and no key ever enters the repository.
