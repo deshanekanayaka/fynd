@@ -5,14 +5,10 @@ Postgres and not by Fynd. Every test writes inside a transaction that is rolled
 back, so the database is left as it was found.
 """
 
-import pathlib
-import subprocess
-import sys
-
 import psycopg
 import pytest
 
-from fynd.cli import database_url
+from fynd.cli import database_url, main
 
 SCHEMA = """
 SELECT table_name, column_name, data_type, is_nullable, is_generated
@@ -36,27 +32,30 @@ def connection():
 @pytest.fixture
 def rolled_back(connection):
     """A connection whose writes are thrown away when the test ends."""
-    connection.execute("BEGIN")
     try:
         yield connection
     finally:
-        connection.execute("ROLLBACK")
+        connection.rollback()
 
 
 def insert_domains_and_run(connection):
     """Insert the three rows every proposal needs before it can exist."""
-    connection.execute("INSERT INTO problem_domains (name) VALUES ('agriculture')")
-    connection.execute("INSERT INTO research_domains (name) VALUES ('computer vision')")
+    # One round trip rather than three, because every round trip to Neon costs
+    # about two hundred milliseconds.
     connection.execute(
-        "INSERT INTO discovery_runs (id, problem_domain, status) "
-        "VALUES ('r1', 'agriculture', 'running')"
+        """
+        INSERT INTO problem_domains (name) VALUES ('agriculture');
+        INSERT INTO research_domains (name) VALUES ('computer vision');
+        INSERT INTO discovery_runs (id, problem_domain, status)
+            VALUES ('r1', 'agriculture', 'running');
+        """
     )
 
 
-def insert_proposal(connection, proposal_id="p1", **overrides):
+def insert_proposal(connection, **overrides):
     """Insert one complete proposal, with any column replaced by a keyword."""
     row = {
-        "id": proposal_id,
+        "id": "p1",
         "title": "Spot rotten crops from drone photos",
         "problem": "A large farm cannot inspect every row by hand.",
         "how_it_differs": "It works on photos taken from above.",
@@ -84,12 +83,7 @@ def insert_proposal(connection, proposal_id="p1", **overrides):
 
 def test_running_the_migration_twice_changes_nothing(connection):
     before = connection.execute(SCHEMA).fetchall()
-    subprocess.run(
-        [sys.executable, "-m", "fynd.cli", "migrate"],
-        cwd=pathlib.Path(__file__).parent.parent,
-        check=True,
-        capture_output=True,
-    )
+    assert main(["migrate"]) == 0
     assert connection.execute(SCHEMA).fetchall() == before
 
 

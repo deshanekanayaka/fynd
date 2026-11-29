@@ -58,20 +58,8 @@ def database_url() -> str:
     return url
 
 
-def table_names(connection: psycopg.Connection) -> list[str]:
-    """List the tables in the public schema, in name order."""
-    rows = connection.execute(
-        "SELECT table_name FROM information_schema.tables "
-        "WHERE table_schema = 'public' ORDER BY table_name"
-    ).fetchall()
-    return [name for (name,) in rows]
-
-
-def migrate(args: argparse.Namespace) -> int:
+def migrate() -> int:
     """Run every migration file against the database, oldest name first.
-
-    Args:
-        args: The parsed command line arguments. This command reads none of them.
 
     Returns:
         The exit code for the process.
@@ -87,11 +75,16 @@ def migrate(args: argparse.Namespace) -> int:
         for path in files:
             connection.execute(path.read_text())
             print(f"ran {path.name}")
+        # Committed before the listing below, so a failure while reporting cannot
+        # roll the migration back.
         connection.commit()
-        tables = table_names(connection)
+        tables = connection.execute(
+            "SELECT table_name FROM information_schema.tables "
+            "WHERE table_schema = 'public' ORDER BY table_name"
+        ).fetchall()
 
     print(f"{len(tables)} tables in the database:")
-    for name in tables:
+    for (name,) in tables:
         print(f"  {name}")
     return 0
 
@@ -117,9 +110,10 @@ def main(argv: list[str] | None = None) -> int:
     # catch the same errors and show them on the page instead.
     try:
         if args.command == "migrate":
-            return migrate(args)
-        raise ConfigError(f"No such command: {args.command}")
-    except ConfigError as error:
+            return migrate()
+        # argparse refuses an unknown command before this line can run.
+        return 1
+    except (ConfigError, psycopg.Error) as error:
         print(error, file=sys.stderr)
         return 1
 
