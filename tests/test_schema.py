@@ -8,7 +8,7 @@ back, so the database is left as it was found.
 import psycopg
 import pytest
 
-from fynd.cli import database_url, main
+from fynd.cli import main
 
 SCHEMA = """
 SELECT table_name, column_name, data_type, is_nullable, is_generated
@@ -21,27 +21,6 @@ SELECT table_name || '.' || column_name FROM information_schema.columns
 WHERE table_schema = 'public' AND is_nullable = 'YES'
 ORDER BY 1
 """
-
-
-@pytest.fixture(scope="module")
-def migrated():
-    """Create the tables, so the tests run on a database that was empty."""
-    assert main(["migrate"]) == 0
-
-
-@pytest.fixture(scope="module")
-def connection(migrated):
-    with psycopg.connect(database_url()) as open_connection:
-        yield open_connection
-
-
-@pytest.fixture
-def rolled_back(connection):
-    """A connection whose writes are thrown away when the test ends."""
-    try:
-        yield connection
-    finally:
-        connection.rollback()
 
 
 def insert_domains_and_run(connection):
