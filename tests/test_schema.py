@@ -155,10 +155,12 @@ def test_a_rejection_cannot_be_stored_without_a_reason(rolled_back):
         "VALUES (%s, 'p1', 'reject', %s)"
     )
 
-    with pytest.raises(psycopg.errors.CheckViolation):
-        rolled_back.execute(reject, ("d1", None))
-    with pytest.raises(psycopg.errors.CheckViolation):
-        rolled_back.execute(reject, ("d2", "   "))
+    # Each refusal aborts the transaction, so each one runs in its own savepoint
+    # and the connection stays usable for the next statement.
+    for decision_id, reason in [("d1", None), ("d2", "   ")]:
+        with pytest.raises(psycopg.errors.CheckViolation):
+            with rolled_back.transaction():
+                rolled_back.execute(reject, (decision_id, reason))
 
     # An approve carries no reason, and that is allowed.
     rolled_back.execute(
