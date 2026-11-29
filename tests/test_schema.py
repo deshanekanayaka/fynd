@@ -9,11 +9,10 @@ import pathlib
 import subprocess
 import sys
 
+import psycopg
 import pytest
 
-psycopg = pytest.importorskip("psycopg")
-
-from fynd.cli import database_url  # noqa: E402
+from fynd.cli import database_url
 
 SCHEMA = """
 SELECT table_name, column_name, data_type, is_nullable, is_generated
@@ -44,18 +43,20 @@ def rolled_back(connection):
         connection.execute("ROLLBACK")
 
 
-def seed(c):
-    c.execute("INSERT INTO problem_domains (name) VALUES ('agriculture')")
-    c.execute("INSERT INTO research_domains (name) VALUES ('computer vision')")
-    c.execute(
+def insert_domains_and_run(connection):
+    """Insert the three rows every proposal needs before it can exist."""
+    connection.execute("INSERT INTO problem_domains (name) VALUES ('agriculture')")
+    connection.execute("INSERT INTO research_domains (name) VALUES ('computer vision')")
+    connection.execute(
         "INSERT INTO discovery_runs (id, problem_domain, status) "
         "VALUES ('r1', 'agriculture', 'running')"
     )
 
 
-def insert_proposal(c, id="p1", **overrides):
+def insert_proposal(connection, proposal_id="p1", **overrides):
+    """Insert one complete proposal, with any column replaced by a keyword."""
     row = {
-        "id": id,
+        "id": proposal_id,
         "title": "Spot rotten crops from drone photos",
         "problem": "A large farm cannot inspect every row by hand.",
         "how_it_differs": "It works on photos taken from above.",
@@ -66,9 +67,19 @@ def insert_proposal(c, id="p1", **overrides):
         "discovery_run_id": "r1",
     }
     row.update(overrides)
-    columns = ", ".join(row)
-    places = ", ".join(["%s"] * len(row))
-    c.execute(f"INSERT INTO proposals ({columns}) VALUES ({places})", list(row.values()))
+    connection.execute(
+        """
+        INSERT INTO proposals (
+            id, title, problem, how_it_differs, getting_started,
+            problem_domain, research_domain, judge_score, discovery_run_id
+        ) VALUES (
+            %(id)s, %(title)s, %(problem)s, %(how_it_differs)s,
+            %(getting_started)s, %(problem_domain)s, %(research_domain)s,
+            %(judge_score)s, %(discovery_run_id)s
+        )
+        """,
+        row,
+    )
 
 
 def test_running_the_migration_twice_changes_nothing(connection):
@@ -97,13 +108,13 @@ def test_exactly_nine_columns_accept_null(connection):
 
 
 def test_a_research_domain_is_refused_in_the_problem_slot(rolled_back):
-    seed(rolled_back)
+    insert_domains_and_run(rolled_back)
     with pytest.raises(psycopg.errors.ForeignKeyViolation):
         insert_proposal(rolled_back, problem_domain="computer vision")
 
 
 def test_the_database_works_out_which_pile_a_proposal_is_in(rolled_back):
-    seed(rolled_back)
+    insert_domains_and_run(rolled_back)
     insert_proposal(rolled_back)
     pile = "SELECT status FROM proposals WHERE id = 'p1'"
     assert rolled_back.execute(pile).fetchone() == ("queued",)
@@ -116,7 +127,7 @@ def test_the_database_works_out_which_pile_a_proposal_is_in(rolled_back):
 
 
 def test_a_proposal_cannot_be_stored_without_a_score(rolled_back):
-    seed(rolled_back)
+    insert_domains_and_run(rolled_back)
     with pytest.raises(psycopg.errors.NotNullViolation):
         insert_proposal(rolled_back, judge_score=None)
 
