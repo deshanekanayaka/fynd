@@ -1,0 +1,188 @@
+"""One stub per seam, so the whole path runs with no outside service.
+
+These live beside the real code and not in the tests, because running the
+pipeline by hand with no network and no bill is the point of a walking
+skeleton.
+"""
+
+import decimal
+import pathlib
+
+from fynd.adapters import (
+    Adapters,
+    Gap,
+    ModelCost,
+    Paper,
+    ProposalDraft,
+    SiteExport,
+    Solution,
+)
+
+# The one sentence the stub pipeline treats as a gap. The stub full text holds
+# it word for word, so check 2 of issue 8, which looks for the quote in the
+# paper, can pass against these stubs with no change to them.
+GAP_SENTENCE = (
+    "Future work should test whether these methods hold on photographs taken "
+    "from the air."
+)
+
+FULL_TEXT = (
+    "We measured crop disease in three fields by hand. "
+    f"{GAP_SENTENCE} "
+    "We leave that question open."
+)
+
+# Nothing is paid for, so every stub call costs nothing and takes no time.
+FREE = ModelCost(
+    model="stub",
+    tokens_in=0,
+    tokens_out=0,
+    cost_gbp=decimal.Decimal(0),
+    duration_ms=0,
+)
+
+
+class StubPaperSearch:
+    """Finds the same one paper every time."""
+
+    def search(self, query: str, since_year: int) -> list[Paper]:
+        return [
+            Paper(
+                source_id="stub-paper-1",
+                title="Crop disease detection in three fields",
+                authors=("Ada Lovelace", "Alan Turing"),
+                year=since_year + 1,
+                url="https://example.org/papers/stub-paper-1",
+            )
+        ]
+
+
+class StubFullText:
+    """Returns a short text that holds the stub gap sentence."""
+
+    def fetch(self, paper: Paper) -> str | None:
+        return FULL_TEXT
+
+
+class StubSolutionSearch:
+    """Finds the same one existing solution every time."""
+
+    def search(self, gap: Gap) -> list[Solution]:
+        return [
+            Solution(
+                name="LeafCheck",
+                url="https://example.org/leafcheck",
+                kind="mobile app",
+            )
+        ]
+
+
+class StubModels:
+    """Answers every model call with a fixed value and no cost."""
+
+    def find_gap_sentences(self, full_text: str) -> tuple[list[Gap], ModelCost]:
+        return [Gap(sentence=GAP_SENTENCE, paper_section="Conclusion")], FREE
+
+    def write_proposal(
+        self, gap: Gap, solutions: list[Solution]
+    ) -> tuple[ProposalDraft, ModelCost]:
+        return (
+            ProposalDraft(
+                title="Spot crop disease from drone photographs",
+                problem="A large farm cannot inspect every row of plants by hand.",
+                how_it_differs="It reads photographs taken from the air, "
+                "which the existing phone apps cannot do.",
+                getting_started="Start with a public set of labelled crop "
+                "photographs and a small image classifier.",
+                research_domain="computer vision",
+            ),
+            FREE,
+        )
+
+    def plain_summary(self, sentence: str) -> tuple[str, ModelCost]:
+        return (
+            "Nobody has checked yet whether this works on photos taken from above.",
+            FREE,
+        )
+
+    def judge(self, draft: ProposalDraft) -> tuple[decimal.Decimal, ModelCost]:
+        return decimal.Decimal(8), FREE
+
+
+class StubHost:
+    """Writes the site to a local folder instead of to the internet."""
+
+    def __init__(self, root: pathlib.Path):
+        self.root = pathlib.Path(root)
+
+    def publish(self, site: SiteExport) -> list[pathlib.Path]:
+        """Write the homepage, one page per domain and one page per proposal.
+
+        Args:
+            site: Everything the site shows.
+
+        Returns:
+            The files written, homepage first.
+        """
+        # The host decides the page set, which is why the seam takes the whole
+        # site. For one proposal in one domain that is three files.
+        written = [self._write("index.html", "Fynd", site.proposals)]
+        for domain in site.domains:
+            in_domain = []
+            for proposal in site.proposals:
+                if proposal.problem_domain == domain:
+                    in_domain.append(proposal)
+            written.append(
+                self._write(f"domains/{_file_name(domain)}.html", domain, in_domain)
+            )
+        for proposal in site.proposals:
+            written.append(
+                self._write(
+                    f"proposals/{_file_name(proposal.id)}.html",
+                    proposal.title,
+                    [proposal],
+                )
+            )
+        return written
+
+    def _write(self, name, heading, proposals) -> pathlib.Path:
+        """Write one page listing some proposals, and return its path."""
+        lines = [f"<h1>{heading}</h1>"]
+        for proposal in proposals:
+            lines.append(f"<h2>{proposal.title}</h2>")
+            lines.append(f"<p>{proposal.problem}</p>")
+            for quote in proposal.quotes:
+                lines.append(f"<blockquote>{quote.sentence}</blockquote>")
+                lines.append(f"<p>{quote.plain_summary}</p>")
+                lines.append(
+                    f'<p><a href="{quote.paper_url}">{quote.paper_title}</a></p>'
+                )
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("\n".join(lines))
+        return path
+
+
+def _file_name(value: str) -> str:
+    """Turn a name into a file name, so "computer vision" has no space in it."""
+    return value.lower().replace(" ", "-")
+
+
+def adapters(connection, root: pathlib.Path) -> Adapters:
+    """Build the bundle of stubs.
+
+    Args:
+        connection: The open database connection the pipeline writes through.
+        root: The folder the stub host writes its pages into.
+
+    Returns:
+        The bundle, ready to pass to discover or to publish.
+    """
+    return Adapters(
+        connection=connection,
+        papers=StubPaperSearch(),
+        full_text=StubFullText(),
+        solutions=StubSolutionSearch(),
+        models=StubModels(),
+        host=StubHost(root),
+    )
