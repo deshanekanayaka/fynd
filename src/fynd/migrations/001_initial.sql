@@ -1,4 +1,4 @@
--- Fynd's first migration: the nine tables the spec names, and nothing else.
+-- Fynd's first migration: the eleven tables the spec names, and nothing else.
 --
 -- Every statement is conditional, so running this file a second time changes
 -- nothing. The ceiling of that choice: IF NOT EXISTS only ever creates, so it
@@ -11,11 +11,9 @@
 
 -- The two domain lists. A table rather than a Postgres enum, because the list
 -- must grow while the site runs, and a new value is then one insert with no
--- deploy. Two tables rather than one with a kind column: a foreign key can only
--- ask whether a name sits in the table it points at, so pointing each proposal
--- column at its own list is what stops a research name landing in the problem
--- slot. The pairing of a problem with a research domain lives on the proposal
--- row, so any combination is allowed without either list knowing the other.
+-- deploy. Two tables rather than one list with a kind column, because a foreign
+-- key can only ask whether a name sits in the table it points at, and two
+-- tables are what refuse a research name in the problem slot.
 CREATE TABLE IF NOT EXISTS problem_domains (
   -- the name is the key, so a proposal stores the readable word and not an id
   name          text PRIMARY KEY,
@@ -28,6 +26,29 @@ CREATE TABLE IF NOT EXISTS research_domains (
   name          text PRIMARY KEY,
   is_active     boolean NOT NULL DEFAULT true,
   first_seen_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- The search words for one problem domain. Generated when the domain is added,
+-- from the OpenAlex topic list, so finding them needs no domain expert. Every
+-- query starts active and no person ever reads this list: a query that returns
+-- papers but never produces a usable quote switches itself off, on the evidence
+-- in the four counters below.
+CREATE TABLE IF NOT EXISTS domain_queries (
+  problem_domain text NOT NULL REFERENCES problem_domains (name),
+  query          text NOT NULL,
+  -- where the words came from, for example the OpenAlex topic list
+  source         text NOT NULL,
+  is_active      boolean NOT NULL DEFAULT true,
+  first_seen_at  timestamptz NOT NULL DEFAULT now(),
+  -- empty while the query is still active
+  deactivated_at timestamptz,
+  -- the evidence the off switch runs on, counted across every run
+  runs_used      integer NOT NULL DEFAULT 0,
+  papers_found   integer NOT NULL DEFAULT 0,
+  quotes_kept    integer NOT NULL DEFAULT 0,
+  proposals_made integer NOT NULL DEFAULT 0,
+  -- the same words are stored once per domain, and two domains may share them
+  PRIMARY KEY (problem_domain, query)
 );
 
 -- One row per run. Written at the start, so a crashed run leaves a record of
@@ -56,9 +77,28 @@ CREATE TABLE IF NOT EXISTS papers (
   authors          text[] NOT NULL,
   year             integer NOT NULL,
   url              text NOT NULL,
-  full_text_source text NOT NULL,
+  -- empty when no full text was ever read, for example a paywalled paper or one
+  -- rejected on its year before any fetch
+  full_text_source text,
   fetched_at       timestamptz NOT NULL DEFAULT now(),
-  CONSTRAINT papers_source_id_unique UNIQUE (source_id)
+  -- what happened to this paper, so a later run never repeats work already done.
+  -- 'pending' means fetched but not judged yet. It is a value rather than an
+  -- empty box because NULL NOT IN (...) is unknown in SQL, so a query for the
+  -- papers still worth retrying would silently miss every unjudged row.
+  outcome          text NOT NULL DEFAULT 'pending',
+  -- set only for an outcome that can still change, which is unreadable and
+  -- link_dead. Ninety days ahead, and pushed another ninety each time a retry
+  -- fails. A retry is one free request, so there is no need to give up.
+  retry_after      timestamptz,
+  CONSTRAINT papers_source_id_unique UNIQUE (source_id),
+  -- 'used' gave at least one kept quote. 'no_gap' was readable and gave none.
+  -- 'too_old', 'title_mismatch' and 'no_gap' never change. 'unreadable' and
+  -- 'link_dead' can, because a paper can become open access and a link can
+  -- come back.
+  CONSTRAINT papers_outcome_known CHECK (outcome IN (
+    'pending', 'used', 'no_gap', 'unreadable', 'link_dead', 'too_old',
+    'title_mismatch'
+  ))
 );
 
 -- The gap sentences pulled out of one paper, kept word for word.
@@ -66,7 +106,10 @@ CREATE TABLE IF NOT EXISTS quotes (
   id               text PRIMARY KEY,
   paper_id         text NOT NULL REFERENCES papers (id),
   sentence         text NOT NULL,
-  plain_summary    text NOT NULL,
+  -- empty until the paid writing step. A summary restates this one sentence, so
+  -- writing it at step 3 would pay for quotes the four free checks are about to
+  -- drop. The publish path refuses a proposal whose cited quotes have none.
+  plain_summary    text,
   -- the heading the sentence sits under, for example "Conclusion". Empty when
   -- the format carries no headings, such as a plain text dump of a PDF. The
   -- pointer that always works is the sentence itself, because check 2 only
@@ -81,6 +124,8 @@ CREATE TABLE IF NOT EXISTS proposals (
   problem           text NOT NULL,
   how_it_differs    text NOT NULL,
   getting_started   text NOT NULL,
+  -- the pairing lives on this row, so any combination of the two lists is
+  -- allowed and neither list knows the other exists
   problem_domain    text NOT NULL REFERENCES problem_domains (name),
   research_domain   text NOT NULL REFERENCES research_domains (name),
   -- required: a row is inserted only once the judge has scored it, so a

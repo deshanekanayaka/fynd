@@ -43,7 +43,7 @@ Create your environment file, then paste your Neon connection string into it. No
 cp .env.example .env
 ```
 
-Create the ten tables. This command is safe to run twice.
+Create the eleven tables. This command is safe to run twice.
 
 ```
 fynd migrate

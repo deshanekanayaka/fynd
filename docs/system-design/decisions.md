@@ -4,6 +4,113 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-11-29: Every paper keeps a row and records its outcome
+
+A rejected paper used to leave no row, so the next run found it, fetched it, and rejected it again.
+Now every paper keeps a row, and `papers.outcome` records what happened to it. The point of the
+column is one thing: a later run never repeats work already done.
+
+The four checks are not equally final, so one rule for all of them would be wrong. Too old never
+stops being true. A title mismatch means a different document was fetched. No readable full text can
+change, because a paper can become open access later, and a dead link can come back.
+
+The values are `pending`, `used`, `no_gap`, `unreadable`, `link_dead`, `too_old` and
+`title_mismatch`. A check constraint allows no others. `used` gave at least one kept quote and
+`no_gap` was readable and gave none. The first three in that sentence never change, and
+`unreadable` and `link_dead` do.
+
+`pending` is a value and not an empty box. In SQL, `NULL NOT IN (...)` is unknown rather than true,
+so a query for the papers still worth retrying would silently miss every unjudged row, with no
+error to notice. Null stays for a fact that does not apply, such as a date that has not arrived.
+A step in a lifecycle gets a name.
+
+A timeout is not a fact about the paper. The fetch adapter retries a timeout or a rate limit a few
+times within seconds, and records nothing, because nothing has been learned. If every try fails,
+the paper stays `pending` and the next run tries again, which is a fortnight. Only a real answer,
+such as a 404 or a paywall, writes `unreadable` with `retry_after` ninety days ahead, pushed another
+ninety each time a retry fails. There is no need to give up, because a retry is one free request.
+
+`full_text_source` now accepts null, because a paper rejected on its year was never fetched and a
+paywalled one has no readable source. That is a fact that does not apply, so null is right there.
+
+A failed quote check still drops one quote only. The fault is in the extracted sentence, which the
+model worded itself, and the paper has already proved it holds real gap sentences. A paper whose
+every sentence fails is `no_gap`.
+
+There are now nine optional columns. Rejected papers stay in `papers` rather than a twelfth table,
+because the unique `source_id` is what makes the skip work and a second table would need the same
+column to do the same job.
+
+Cost to change later: low. The values are a check constraint, and ninety days is one number.
+
+---
+
+## 2026-11-29: Search words come from the OpenAlex topic list, and bad ones switch themselves off
+
+A run needs search words for its problem domain. The owner is not a domain expert, and he will not
+read a list of proposed queries for every domain. So no step in this design asks him to.
+
+Where the words come from. When a domain is added, Fynd asks OpenAlex for the topics under that
+field and keeps the top ones by works count. OpenAlex publishes that count, so the choice is a
+number rather than a judgment. The names are a real taxonomy, so no model invents a subfield. A
+model rewrites a topic name into better search words only if the raw name searches badly, which is
+a later question and not part of this decision.
+
+How a bad query leaves. Every query starts active. Each run adds to four counters on the query,
+which are runs used, papers found, quotes kept and proposals made. After at least 3 runs and at
+least 20 papers, a query whose quotes kept is still 0 sets `is_active` to false and records the
+date. Twenty papers with no usable sentence is evidence about the words, not an unlucky fortnight.
+The three numbers are starting values to tune once real runs exist.
+
+The counters are the reason this is a table and not a `queries text[]` column on
+`problem_domains`, because an array cannot hold an off switch or a count. That makes eleven tables.
+
+The date window. A run asks each active query for open access papers published since the last
+finished run for that domain. `discovery_runs` already records that. A crashed run must not move
+the window, or the next run skips a fortnight of papers in silence.
+
+Papers already stored. A run drops any `source_id` already in `papers` and reuses that paper's
+stored quotes. A paper found for one domain can carry a gap sentence that fits another, because a
+gap is often about the method and not the field.
+
+Why Fynd does not work like a research agent. PaperQA2 takes a question and ScholarScout takes a
+goal. Both answer one person on demand. A Fynd student has no idea yet, so there is no question to
+type, and the catalog has to exist before the student arrives. The words therefore come from the
+domain and the clock.
+
+Cost to change later: low for the numbers, which are one update. Moving away from OpenAlex topics
+is a day, because the queries are rows and the pipeline reads them through one query.
+
+---
+
+## 2026-11-29: A quote holds no summary until the paid step
+
+`quotes.plain_summary` accepts null. A plain summary restates one quoted sentence and adds
+nothing, so writing it needs only that sentence. It is still model work, and the cost rule says
+nothing paid runs until a quote has passed all four free checks. A summary written at step 3 would
+therefore pay for quotes that step 4 is about to drop.
+
+The quote row is useful without it. Step 4 checks the sentence and step 5 merges gaps, and neither
+reads a summary.
+
+Requiring the column has a worse cost than an empty box. The run would have to hold every paper and
+quote in memory through the checks and the merge, so a crash would lose papers it already fetched,
+and `papers.source_id` being unique could then not stop the next run fetching them again.
+
+The risk of an empty box is one thing only, which is an empty summary reaching a student. One guard
+closes it. The publish path refuses a proposal whose cited quotes have no summary, so the proposal
+stays queued instead. This is the same pattern as `judge_score`, with the guard at publish rather
+than at insert.
+
+There are now six optional columns, which are `reject_reason`, `published_at`,
+`last_verified_at`, `discovery_runs.finished_at`, `quotes.paper_section` and
+`quotes.plain_summary`.
+
+Cost to change later: low. Adding the not-null rule later needs every empty summary filled in
+first.
+
+---
+
 ## 2026-11-28: The documentation is runbooks only
 
 Fynd gets a handful of runbooks and nothing else. A runbook covers one procedure the owner performs

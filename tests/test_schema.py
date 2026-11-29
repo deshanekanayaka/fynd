@@ -82,13 +82,17 @@ def test_running_the_migration_twice_changes_nothing(connection):
     assert connection.execute(SCHEMA).fetchall() == before
 
 
-def test_exactly_five_columns_accept_null(connection):
+def test_exactly_nine_columns_accept_null(connection):
     assert [name for (name,) in connection.execute(NULLABLE).fetchall()] == [
         "discovery_runs.finished_at",
+        "domain_queries.deactivated_at",
+        "papers.full_text_source",
+        "papers.retry_after",
         "proposals.last_verified_at",
         "proposals.published_at",
         "proposals.reject_reason",
         "quotes.paper_section",
+        "quotes.plain_summary",
     ]
 
 
@@ -115,3 +119,16 @@ def test_a_proposal_cannot_be_stored_without_a_score(rolled_back):
     seed(rolled_back)
     with pytest.raises(psycopg.errors.NotNullViolation):
         insert_proposal(rolled_back, judge_score=None)
+
+
+def test_a_paper_cannot_hold_an_invented_outcome(rolled_back):
+    rolled_back.execute(
+        "INSERT INTO papers (id, source_id, title, authors, year, url) "
+        "VALUES ('pap1', 'S1', 'A paper', '{Ada}', 2025, 'https://example.org')"
+    )
+    assert rolled_back.execute(
+        "SELECT outcome FROM papers WHERE id = 'pap1'"
+    ).fetchone() == ("pending",)
+
+    with pytest.raises(psycopg.errors.CheckViolation):
+        rolled_back.execute("UPDATE papers SET outcome = 'maybe' WHERE id = 'pap1'")
