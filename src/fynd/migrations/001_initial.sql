@@ -153,8 +153,10 @@ CREATE TABLE IF NOT EXISTS proposals (
   -- a proposal cannot be rejected and published at the same time
   CONSTRAINT proposals_one_pile
     CHECK (NOT (reject_reason IS NOT NULL AND published_at IS NOT NULL)),
-  -- the judge scores out of ten, so 80 from a parsing slip is refused rather
-  -- than sorted to the top of the review queue
+  -- the judge scores out of ten. 80 from a parsing slip is refused rather than
+  -- sorted to the top of the review queue. The type stays numeric rather than
+  -- integer, so a score of 7.5 is allowed, which is what lets the owner read
+  -- only the proposals near the cut line.
   CONSTRAINT proposals_judge_score_range CHECK (judge_score BETWEEN 0 AND 10)
 );
 

@@ -17,7 +17,10 @@ the review screen belongs to no run at all.
 
 `judge_score` must be between 0 and 10. Every other column with a fixed vocabulary already had a
 check, and this one did not, so 80 from a parsing slip would have sorted to the top of the review
-queue with nothing to flag it. The range is an assumption worth confirming when the judge is built.
+queue with nothing to flag it. The owner settled the range on 29 November 2026, choosing 0 to 10
+because it is the simpler scale to read. The column stays `numeric` rather than `integer`, so a
+score of 7.5 is allowed. That matters, because the owner reads only the proposals near the cut
+line, and whole numbers make that band coarser.
 
 `decisions.reason` now accepts null, and a rejection must still carry one. The check names null
 itself, because a check constraint passes when its result is unknown and `length(btrim(NULL))` is
