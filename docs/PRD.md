@@ -1,6 +1,6 @@
 # Fynd: Product Requirements Document
 
-**Status:** v1.0, complete (21 Nov 2026). Next: system design.
+**Status:** v1.0, complete (21 Nov 2026). Amended 28 Nov 2026 during system design: see docs/system-design/decisions.md for the reasoning behind every change.
 **Owner:** Deshan
 **Last updated:** 21 Nov 2026
 
@@ -60,7 +60,7 @@ A well-thought, well-researched idea satisfies the supervisor and gives the stud
 | Type | Status | Notes |
 |---|---|---|
 | No idea at all | **Primary (v1)** | Needs to browse and discover. |
-| Vague interest (e.g. "something in cyber security") | **Secondary** | Served by search and categories. No features built only for them. |
+| Vague interest (e.g. "something in cyber security") | **Secondary** | Served by the two domain filters. No features built only for them. |
 | Already has an idea or gap | **Out of scope** | No reason to use a catalog. |
 | Supervisors / lecturers | **Stakeholders, not users** | Don't use the app, but their expectations define a good proposal. |
 
@@ -71,7 +71,7 @@ A well-thought, well-researched idea satisfies the supervisor and gives the stud
 - **Timeline:** the final-year project runs from September to around May. Students have roughly 3 to 4 weeks to get an idea approved before they can start building.
 - **Buildability:** every proposal must be buildable by one student in roughly six months, alongside other modules.
 - **Usage spike:** first two weeks of September. The catalog must be fresh before then.
-- **Skill varies:** some students can comfortably build full-stack apps, some can't. Some can read papers, some can't. Design decision: every entry has a plain-English summary next to the exact quote; objective signals let students self-evaluate.
+- **Skill varies:** some students can comfortably build full-stack apps, some can't. Some can read papers, some can't. Design decision: every entry has a plain-English summary next to the exact quote; the problem domain and research domain tags let students judge fit.
 - **Device:** desktop first, mobile later.
 
 ---
@@ -100,7 +100,7 @@ A well-thought, well-researched idea satisfies the supervisor and gives the stud
 - Mobile-first design (desktop first)
 - Monetisation in v1 (audience is mostly students with little money; revisit later)
 - User accounts and sign-in: no authentication in v1. Shortlists are saved in the student's browser.
-- Subjective difficulty labels (easy/medium/hard): there's no standard metric, so objective signals are used instead
+- Subjective difficulty labels (easy/medium/hard): there's no standard metric, so the two domain tags are shown instead
 
 ---
 
@@ -109,16 +109,16 @@ A well-thought, well-researched idea satisfies the supervisor and gives the stud
 ### Primary: no-idea student (rough)
 
 1. Lands on homepage.
-2. Sees broad categories (energy, healthcare, education, technology...).
-3. Clicks a category, sees proposals.
-4. Narrows down using filters (objective signals: skills needed, public dataset available, needs model training).
+2. Sees the problem domains (healthcare, finance, transport, education...).
+3. Clicks a problem domain, sees proposals.
+4. Narrows down using the two filters: problem domain and research domain.
 5. Opens a proposal detail page.
 6. Shortlists a few proposals (saved in their browser, no account needed).
 7. Exports a PDF to take to the supervisor meeting.
 
 ### Secondary: vague-interest student
 
-Same as primary, but jumps straight to a category by scrolling or searching (e.g. "education").
+Same as primary, but jumps straight to a problem domain by scrolling (e.g. "education").
 
 ### Operator (owner)
 
@@ -138,7 +138,7 @@ Launch phase: the first 20 proposals are all reviewed. After that, only borderli
 - Exact quoted sentences from the papers describing the gap, results or limitations, with a plain-English summary of each
 - Existing solutions and where they fall short
 - How the proposed software addresses the gap
-- Objective signals: skills and technologies needed, whether a public dataset exists, whether it needs model training
+- The problem domain and the research domain, one value each from a fixed list
 - A getting-started guide (starting points, not a full plan)
 
 ---
@@ -153,10 +153,10 @@ There are two kinds of discovery run:
 
 ### 5.1 Catalog browsing
 
-- **FR1.** The system shall show broad categories (e.g. healthcare, energy, education) on the homepage.
-- **FR2.** The system shall let a student open a category and see the proposals in it.
-- **FR3.** The system shall let a student search categories and proposals by keyword.
-- **FR4.** The system shall let a student filter proposals within a category by additional technology (e.g. machine learning, computer vision, NLP, IoT).
+- **FR1.** The system shall show the problem domains (e.g. healthcare, finance, transport) on the homepage.
+- **FR2.** The system shall let a student open a problem domain and see the proposals in it.
+- **FR3.** *(Later.)* The system shall let a student search proposals by keyword. Not in v1: a student with no idea does not know what to type, and the two filters do the narrowing.
+- **FR4.** The system shall let a student filter proposals by problem domain (e.g. healthcare, finance, transport) and by research domain (e.g. machine learning, cyber security, software engineering). Both lists are fixed, and a proposal holds one value of each.
 
 ### 5.2 Proposal detail page
 
@@ -166,7 +166,7 @@ There are two kinds of discovery run:
   - exact quoted sentences from each paper describing the gap, results or limitations, each with a plain-English summary
   - existing solutions and where they fall short
   - how the proposed software addresses the gap (a feature, workflow or algorithm)
-  - objective signals: additional technology, dataset availability, model training, platform, special access needed
+  - the problem domain and the research domain
   - a getting-started guide with starting points, not a full plan
 
 ### 5.3 Shortlist and export
@@ -177,7 +177,7 @@ There are two kinds of discovery run:
 
 ### 5.4 Discovery request
 
-- **FR9.** The system shall offer a "request ideas for this topic" button when a category or search has 10 or fewer proposals.
+- **FR9.** The system shall offer a "request ideas for this topic" button when a problem domain has 10 or fewer proposals.
 - **FR10.** The system shall protect requests with per-IP rate limiting, a CAPTCHA, and a global daily cost cap, and show a clear message when a limit is reached.
 - **FR11.** The system shall show live progress on the page while a requested run executes (e.g. papers found, checks running).
 - **FR12.** The system shall show newly validated proposals on the page when the run finishes, and add them to the catalog.
@@ -185,7 +185,7 @@ There are two kinds of discovery run:
 
 ### 5.5 Pipeline (behind the scenes)
 
-- **FR14.** The system shall run scheduled discovery per category.
+- **FR14.** The system shall run scheduled discovery per problem domain.
 - **FR15.** The system shall find relevant open-access papers with full text available, using academic search APIs, published within the last 5 years (rolling, e.g. 2021 onwards in 2026).
 - **FR16.** The system shall extract candidate gaps, each tied to an exact passage from a paper.
 - **FR17.** The system shall generate a proposal from each candidate gap.
@@ -203,7 +203,7 @@ There are two kinds of discovery run:
 - **FR22.** The system shall hold the first 20 proposals in a review queue (launch phase), then switch to queueing only borderline ones (passed all hard checks, middling judge scores). High scores publish, low scores are rejected.
 - **FR23.** The system shall give the operator an admin page to see queued proposals with their judge scores, approve, edit or reject them with a reason, and see pipeline health (runs, cost, failures, funnel numbers).
 - **FR24.** The system shall store operator decisions so they can be used to evaluate how often the judge agrees with a human.
-- **FR25.** The system shall group papers within each category into topics (clustering), forecast whether each topic is emerging or saturated from its publication trend, and show that label on topics in the category page and on each proposal belonging to that topic.
+- **FR25.** The system shall group papers within each problem domain into topics (clustering), forecast whether each topic is emerging or saturated from its publication trend, and show that label on topics on the domain page and on each proposal belonging to that topic.
 - **FR26.** The system shall use a fine-tuned small model to identify gap and limitation sentences in papers.
 - **FR21.** The system shall record pipeline numbers (candidates found, passed, rejected by reason). *(proposed: supports showing the pipeline's quality and the "why trust this over ChatGPT" answer)*
 
@@ -219,7 +219,7 @@ There are two kinds of discovery run:
 
 ### Performance
 
-- **NFR4.** Category and proposal pages load in under 2.5 seconds on a normal connection (Google's "good" Core Web Vitals threshold). *(proposed)*
+- **NFR4.** Domain and proposal pages load in under 2.5 seconds on a normal connection (Google's "good" Core Web Vitals threshold). *(proposed)*
 - **NFR5.** Search results appear in under 1 second. *(proposed)*
 - **NFR6.** A requested discovery run shows its first progress update within 5 seconds. If it takes longer than about 5 minutes, the page tells the student it's still running. *(proposed)*
 
@@ -291,14 +291,14 @@ There are two kinds of discovery run:
 
 ### MVP
 
-**Launch content:** 3 categories, about 20 published proposals each (about 60 in total).
+**Launch content:** 3 problem domains, about 20 published proposals each (about 60 in total).
 
 | Area | In the MVP |
 |---|---|
-| Student-facing | Browse categories (FR1 to FR4); proposal detail page (FR5); PDF export, one per proposal (FR8); emerging / saturated topic labels (FR25) |
+| Student-facing | Browse problem domains (FR1, FR2, FR4); proposal detail page (FR5); PDF export, one per proposal (FR8); emerging / saturated topic labels (FR25) |
 | Pipeline | Owner-triggered discovery run (script or admin button) to generate candidates; validation with hard checks and LLM judge (FR15 to FR20); cost logging and the £10 cap (NFR15, NFR19) |
 | Operator | Review queue and admin page (FR22 to FR24) |
-| AI engineering | Clustering papers into topics within each category; forecasting which topics are emerging or saturated; fine-tuning a small model to spot gap and limitation sentences |
+| AI engineering | Clustering papers into topics within each problem domain; forecasting which topics are emerging or saturated; fine-tuning a small model to spot gap and limitation sentences |
 
 ### Later
 
@@ -324,7 +324,7 @@ There are two kinds of discovery run:
 | R3 | **Paywalls.** Some papers only expose the abstract, and limitations are usually in the discussion or conclusion, not the abstract. | Decided: open-access papers with full text only. Tools like Unpaywall can find legal open-access copies of otherwise paywalled papers. |
 | R4 | **Storing downloaded papers.** Keeping full papers may break copyright or licence terms. | Decided: always store metadata, short quotes and links. Store full text only when the paper's licence allows it (e.g. CC BY); otherwise process it temporarily and re-fetch when re-verifying. |
 | R5 | **Copyright of quotes.** Quoting from papers. | Keep quotes short (a sentence or two), always attributed and linked to the source. Never reproduce whole paragraphs or sections. (Not legal advice.) |
-| R6 | **Category demand.** Students will probably pick technology or software categories most. | Accepted. Not a problem for the MVP. |
+| R6 | **Domain demand.** Students will probably pick the technology-heavy problem domains most. | Accepted. Not a problem for the MVP. |
 | R7 | **Judge approves a weak or fake gap.** *(proposed)* | Hard checks first, review queue for the first 20 and borderline ones, report button later. |
 | R8 | **Training data for the fine-tuned model.** *(proposed)* | Owner's review decisions and labelled gap sentences from reviewed papers become training data; size and labelling approach decided in system design. |
 | R9 | **Scope: too many features, nothing finished.** *(proposed)* | Build core first (pipeline, validation, review, browse, detail, PDF), then clustering, forecasting and fine-tuning one at a time, so a working version always exists. |
@@ -355,9 +355,10 @@ Check each project's licence before reusing any code directly.
 | Auto-updating via agents and tool calling | Not a fixed list; new papers and proposals get added over time. |
 | Primary user: no-idea student | Students with an idea have no reason to use a catalog. |
 | Westminster CS first | Narrower scope is easier to build and verify for. |
+| No separate category, the problem domain is the browse unit | A category and a problem domain were the same idea twice. The homepage lists problem domains, and a domain page holds that domain's proposals. |
 | Desktop first | Owner's choice for v1. |
 | Blueprint as starting points | A full plan would recreate the original problem: students defending decisions they didn't make. |
-| Objective signals, not difficulty labels | No standard metric for difficulty; students and supervisors judge fit. |
+| Two domain tags, not difficulty labels | No standard metric for difficulty; students and supervisors judge fit. The two domains are facts the proposal states anyway. |
 | Plain-English summary on every entry | Many students can't easily read research papers. |
 | Entries include existing solutions and shortcomings | Directly answers the supervisor question "why should anyone use this instead of existing solutions?" |
 | No user accounts in v1 | Not worth the friction or personal-data obligations for this product. Everything is free to browse. |
@@ -368,15 +369,15 @@ Check each project's licence before reusing any code directly.
 | No monetisation in v1 | Audience is mostly students with little money; a paywall on an early product risks driving them away. Revisit if costs outgrow the £10 cap. |
 | £10 monthly AI spending cap | Keeps the project affordable to run. |
 | Stronger model for summaries and judging | These two steps decide trust; a weak judge publishes bad proposals. |
-| All objective signals shown on the proposal page | Helps students judge feasibility, even though only additional technology is a filter. |
+| Dataset availability and similar claims dropped | Fynd publishes only claims it can check. A dataset that exists is not a dataset with the right variables, and no free check can tell the difference. |
 | Sentry for errors and bug reports | Easy for users to report broken features; owner sees crashes automatically. |
 | PDF export, one per proposal | The artefact a student takes into the supervisor meeting. Keeps v1 simple. |
-| Request button at 10 or fewer proposals | Thin categories get a way to grow on demand. |
+| Request button at 10 or fewer proposals | A thin problem domain gets a way to grow on demand. |
 | Validation checks for a clear difference, not that nothing exists | Most problems already have some solution; a final-year project adds value through a missing feature, platform, outcome or better approach. |
 | Review everything at launch, then only borderline proposals (option C) | Catches judge mistakes early, and the operator's decisions become a labelled dataset to measure judge accuracy. Trade-off: during launch, requested-run results show as "under review" rather than appearing instantly. |
 | Launch review limited to the first 20 proposals | Enough to calibrate the judge without too much manual work. |
 | Cited research papers within the last 5 years; apps and repos exempt | Matches the university rule for final-year research; keeps gaps current. Existing solutions show what exists, so their age doesn't matter. |
-| MVP: browse, detail page, validation, review queue, clustering, forecasting, maybe fine-tuning; 3 categories x 20 proposals | Core catalog plus the AI engineering depth; other features added during development. |
+| MVP: browse, detail page, validation, review queue, clustering, forecasting, maybe fine-tuning; 3 problem domains x 20 proposals | Core catalog plus the AI engineering depth; other features added during development. |
 | Owner-triggered discovery in the MVP; scheduling later | Validation needs candidates to work on; scheduling can come once the pipeline is reliable. |
 | Cost cap and logging kept in the MVP | The MVP already calls a stronger paid model; a bug could overspend without it. |
 | Emerging / saturated label shown on topics and their proposals | Forecasting runs per topic, so the label lives at topic level and is visible to students. |
@@ -385,5 +386,5 @@ Check each project's licence before reusing any code directly.
 | Open-access papers with full text only | Limitations and gaps are usually in the discussion or conclusion; the abstract alone isn't enough evidence. |
 | Store metadata, quotes and links always; full text only where the licence allows | Balances copyright safety with faster re-verification. |
 | Archive the old repo, start a new one | Clean history that matches this PRD, while the old work stays visible as part of the project's story. |
-| v1 filters: category and additional technology only | Keeps v1 simple; additional technology ties directly to the minimum-scope rule. |
+| v1 browsing: problem domain, then research domain | Students arrive from one of two sides, the field they care about or the technology they want to learn. These are also the two contributions a marker scores separately. No keyword search in v1, because a student with no idea does not know what to type. |
 | Minimum scope: full-stack app plus one additional technology | Matches what supervisors expect as the bare minimum after the degree modules. |

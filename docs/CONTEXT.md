@@ -1,0 +1,60 @@
+# Fynd glossary
+
+Plain meanings for the words this project uses in a particular way. Add a word here the first time
+a document or a column name needs it. Keep each entry to one or two sentences.
+
+## The content
+
+**Proposal.** One final-year project idea, written up and stored as one row. It holds the problem,
+the quote it came from, what already exists, how it differs, and the getting started guide.
+
+**Gap.** A sentence in a research paper where the authors say what is still missing or unsolved.
+A gap is the seed of a proposal.
+
+**Quote.** The exact sentence from the paper, copied word for word. Fynd never paraphrases a quote,
+because the trust claim depends on a reader finding that sentence in the real paper.
+
+**Plain summary.** The same quote written in day-to-day words, next to it, for a reader who does
+not read papers.
+
+**How it differs.** The reason this proposal is worth building when something similar already
+exists. It is one of four kinds: a missing feature, a different platform, an outcome people want
+and do not get, or a better approach.
+
+**Problem domain.** The field the problem lives in, for example healthcare, finance, or transport.
+One value per proposal, from a fixed list.
+
+**Research domain.** The discipline the project contributes to, for example machine learning,
+cyber security, or software engineering. One value per proposal, from a fixed list. A marker
+scores the contribution to each domain separately.
+
+**Domain page.** The page that lists the proposals in one problem domain. It replaced the old
+category page, because a category and a problem domain were the same idea twice.
+
+## The work
+
+**Discovery run.** One execution of the whole pipeline for one category, from searching for papers
+to writing proposals and routing them. The owner starts it, and later a schedule does.
+
+**The free checks.** The four checks that cost nothing and run before any model call: the paper
+date, the quote text, the paper title, and the link.
+
+**The judge.** The model that scores a written proposal against the quality rules. Its agreement
+with the owner is the number that decides when publishing becomes automatic.
+
+**Review queue.** Proposals that passed the checks but are not published yet, waiting for the owner
+to approve, edit or reject them.
+
+**Published.** A proposal that students can see. Publishing rebuilds the pages that changed and
+pushes them to the host.
+
+## The system
+
+**Read path.** The parts a student request actually touches. In Fynd it is the static host and the
+stored pages, and nothing else, which is why a broken pipeline costs no visitor anything.
+
+**Static page.** An HTML file built ahead of time and served as a file. It needs no server and no
+database at the moment a student reads it.
+
+**JSONB.** A Postgres column type that holds JSON and can be searched and indexed. Fynd uses it
+where the shape is still changing.

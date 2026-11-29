@@ -14,3 +14,57 @@ What Fynd takes from it: the drawing style, with one frame per concept, a short 
 Fynd's own diagram will skip the parts of MarshalDesk that do not apply. These are Kinde (auth-as-a-service), Stripe billing, and the realtime chat layer, since Fynd has none of those.
 
 Licence: not checked yet. Check the repository's licence file before you reuse any of its code or diagram source. The style alone is not enough to check.
+
+## PaperQA2 (Future House)
+
+- Repo: https://github.com/Future-House/paper-qa
+- Licence: Apache 2.0. Reuse of code is allowed with attribution. Read the LICENSE file before you copy any file.
+
+What it does: it answers a question from a set of scientific papers, and every sentence of the
+answer carries a citation. It runs three phases. Phase one searches for papers and embeds them.
+Phase two ranks the chunks of each paper and writes a scored summary of each chunk. Phase three
+writes the answer from those summaries.
+
+What Fynd can take: the shape of pipeline steps 2, 3 and 7. PaperQA2 calls Semantic Scholar,
+Crossref and Unpaywall for metadata and open access status, which is the same set Fynd needs. Its
+chunk-then-score-then-cite order is the pattern behind "pull out gap sentences and keep the exact
+quote". Its relevance score cutoff is the pattern behind rejecting a weak quote before a paid call.
+
+What Fynd does not take: the whole retrieval-augmented generation engine. Fynd does not answer
+free-text questions, so it needs no vector store and no embedding step in version 1. Clustering
+(FR25) is the only place embeddings come back.
+
+## ScholarScout
+
+- Repo: https://github.com/neej4/ScholarScout
+- Licence: MIT. Reuse of code is allowed with attribution. Read the LICENSE file before you copy any file.
+
+What it does: the user states a goal, and the tool returns project ideas backed by papers. It runs
+five phases: fetch papers from several sources, detect trends and cluster, generate ideas with a
+model, score and filter the ideas, then write a deep dive for the top ones.
+
+What Fynd can take: this is the closest match in shape to the Fynd pipeline, closer than the two
+references above. Three parts are worth reading in detail. Its novelty check compares a new idea
+against the ideas it already holds, by semantic similarity with a Jaccard fallback, and that is the
+cross-run duplicate problem in the decisions file. Its quality score runs on a 1 to 10 scale and
+drops the low scores, which is the same job as Fynd's judge. Its evidence grounding ties each claim
+back to a fetched paper by number, which is the same job as Fynd's quote check.
+
+What Fynd does not take: the eight paper sources, the per-request goal input, and the model
+provider list. Fynd publishes a fixed catalog, so the ideas live in a database and not in one
+response.
+
+The open question these two raise: Fynd is still the only catalog-shaped project on this list. Both
+of these return a result to one person on demand. Neither one keeps a browsable, reviewed set of
+proposals, so neither answers the review queue question or the published-page question.
+
+## The supervisor's final-year project guide
+
+- Saved at [docs/reference/project-marking-guide.md](reference/project-marking-guide.md)
+- Source: notes the owner received from his supervisor, pasted into the design session on
+  28 November 2026. No public link. Not licensed for redistribution, so treat it as private
+  course material and do not publish it on the site.
+
+What Fynd takes from it: the facts a marker rewards. A named problem domain, a named research
+domain, a validated gap, and a difficulty the student can meet. These are the facts a Fynd
+proposal must carry, and the first two are the filters on a category page.

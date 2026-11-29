@@ -1,21 +1,77 @@
 # Fynd
 
-Fynd is a browsable catalog of final-year project ideas for computer science students. Each idea comes from a real research paper, with an exact quote, a plain-English summary, and a reason the idea differs from what already exists. A student with no idea can browse, shortlist a few ideas, and export one as a PDF to bring to a supervisor meeting.
+Fynd turns gaps in research papers into final-year project ideas.
+
+Researchers write down what is still unsolved, usually in their own conclusions. Fynd finds those sentences, checks that each one is real, and writes each into a project brief. For example, a paper on diabetes care says that no tool predicts a patient's risk level from routine blood tests. The brief then reads: classify diabetic patients by risk level with machine learning. Beside it sit the quoted sentence, the paper link, what already exists, and how the project differs.
+
+## How it works
+
+One run covers one field, and it goes in this order.
+
+1. Find papers. Open access, last five years, one field at a time.
+2. Read the full text. Pull out the sentences where the authors say what is still unsolved.
+3. Check the evidence. The paper is recent, the quote appears word for word, the title matches, the link opens. A failed check drops the paper or the quote, before anything paid runs.
+4. Write the proposal. Search for what already exists, then write the brief and score it against the quality rules.
+5. Publish. Approved briefs become static pages. Rejected ones keep their reason.
 
 ## Tech stack
 
-Not chosen yet. The system design step picks the app framework, the database, and the hosting. See [docs/PRD.md](docs/PRD.md).
+| Layer | Choice |
+| --- | --- |
+| Catalog pages | Next.js, exported as static files |
+| Hosting | Cloudflare Pages |
+| Pipeline | Python 3.11 or newer, psycopg |
+| Database | Neon Postgres |
+| Models | Claude or GPT for writing and scoring |
+| Tests and tooling | pytest, uv |
+| Documentation | Markdown runbooks in `docs/how-to/` |
+| Admin review screen | Not chosen yet |
 
-## Features (planned for the first version)
+## Getting started
 
-- Browse ideas by category, such as healthcare or energy
-- Open one idea and see its research paper, the exact quote, and a plain-English summary
-- See why the idea differs from existing apps or projects
-- Save a shortlist in the browser, with no account needed
-- Export a shortlisted idea as a PDF
+You need Python 3.11 or newer and a Neon Postgres database.
+
+Install Fynd, its dependencies and its test tools. `uv sync` installs the development group, which `uv pip install` does not.
+
+```
+uv sync
+```
+
+Create your environment file, then paste your Neon connection string into it. No connection string and no key ever enters the repository.
+
+```
+cp .env.example .env
+```
+
+Create the eleven tables. This command is safe to run twice.
+
+```
+fynd migrate
+```
+
+Check the promises the database keeps. The tests write inside a transaction that is rolled back, so they leave nothing behind.
+
+```
+pytest
+```
+
+## Project layout
+
+```
+src/fynd/cli.py                  the fynd command
+src/fynd/migrations/             one SQL file per migration
+tests/                           the promises the code keeps
+docs/PRD.md                      the product requirements
+docs/CONTEXT.md                  the glossary of Fynd words
+docs/system-design/decisions.md  every design decision and its cost to change
+system-design.excalidraw         six numbered diagram sections
+eval/golden/                     graded sets used as exams
+```
 
 ## More detail
 
-- [docs/PRD.md](docs/PRD.md) holds the full product requirements.
+- [docs/PRD.md](docs/PRD.md) holds the features, the non-goals, and the requirements.
+- [docs/CONTEXT.md](docs/CONTEXT.md) is the glossary. Use its words in code and in tests.
+- [docs/system-design/decisions.md](docs/system-design/decisions.md) records each decision, the reason, and the cost to change it later.
 - [docs/references.md](docs/references.md) lists outside projects Fynd took ideas from.
-- The earlier version of this project is archived at [fynd-v1](https://github.com/deshanekanayaka/fynd-v1).
+- The earlier version is archived at [fynd-v1](https://github.com/deshanekanayaka/fynd-v1).

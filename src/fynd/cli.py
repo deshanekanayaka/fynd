@@ -1,0 +1,141 @@
+"""The fynd command line interface."""
+
+import argparse
+import os
+import pathlib
+import sys
+
+import psycopg
+
+MIGRATIONS = pathlib.Path(__file__).parent / "migrations"
+
+
+class ConfigError(Exception):
+    """Raised when Fynd is missing something it needs in order to run."""
+
+
+def read_env_file(path: pathlib.Path) -> dict[str, str]:
+    """Read the key and value pairs from an environment file.
+
+    Args:
+        path: The environment file to read. A missing file gives an empty result.
+
+    Returns:
+        A mapping of key to value. Blank lines, comments and lines without an
+        "=" are skipped, and surrounding quotes are stripped from each value.
+    """
+    values = {}
+    if not path.exists():
+        return values
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        values[key.strip()] = value.strip().strip("'\"")
+    return values
+
+
+def find_env_file() -> pathlib.Path | None:
+    """Look for a .env file here, then in each directory above.
+
+    Returns:
+        The first .env file found, or None. Searching upwards means the command
+        works from any folder inside the project and not only from its root.
+    """
+    here = pathlib.Path.cwd()
+    for directory in [here, *here.parents]:
+        candidate = directory / ".env"
+        if candidate.exists():
+            return candidate
+    return None
+
+
+def database_url() -> str:
+    """Find the database connection string.
+
+    Returns:
+        The connection string.
+
+    Raises:
+        ConfigError: If neither source holds one.
+    """
+    # The environment wins over the file, so a scheduled run can set the
+    # variable with no file on disk.
+    url = os.environ.get("DATABASE_URL")
+    env_file = None
+    if not url:
+        env_file = find_env_file()
+        if env_file:
+            url = read_env_file(env_file).get("DATABASE_URL")
+    if not url:
+        looked_in = env_file or f"{pathlib.Path.cwd()}/.env and every folder above"
+        raise ConfigError(
+            f"No DATABASE_URL. Looked in the environment and in {looked_in}. "
+            "Copy .env.example to .env and put your connection string in it."
+        )
+    return url
+
+
+def migrate() -> int:
+    """Run every migration file against the database, oldest name first.
+
+    Returns:
+        The exit code for the process.
+
+    Raises:
+        ConfigError: If the migrations folder holds no SQL file.
+    """
+    files = sorted(MIGRATIONS.glob("*.sql"))
+    if not files:
+        raise ConfigError(f"No migration files in {MIGRATIONS}.")
+
+    with psycopg.connect(database_url()) as connection:
+        for path in files:
+            connection.execute(path.read_text())
+            print(f"ran {path.name}")
+        # Committed before the listing below, so a failure while reporting cannot
+        # roll the migration back.
+        connection.commit()
+        tables = connection.execute(
+            "SELECT table_name FROM information_schema.tables "
+            "WHERE table_schema = 'public' ORDER BY table_name"
+        ).fetchall()
+
+    print(f"{len(tables)} tables in the database:")
+    for (name,) in tables:
+        print(f"  {name}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run the fynd command.
+
+    Args:
+        argv: The arguments to parse, or None to read them from the command line.
+
+    Returns:
+        The exit code for the process.
+    """
+    parser = argparse.ArgumentParser(
+        prog="fynd",
+        description="Fynd turns gaps in research papers into final-year project ideas.",
+    )
+    subcommands = parser.add_subparsers(dest="command", required=True)
+    subcommands.add_parser("migrate", help="create the tables in the database")
+
+    args = parser.parse_args(argv)
+    # Commands raise, and only this entry point exits, so the review screen can
+    # catch the same errors and show them on the page instead.
+    try:
+        if args.command == "migrate":
+            return migrate()
+        # argparse refuses an unknown command before this line can run.
+        return 1
+    except (ConfigError, psycopg.Error) as error:
+        print(error, file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
