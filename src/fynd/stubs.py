@@ -1,9 +1,5 @@
-"""Stand-in versions of the five outside services, for tests and trial runs.
-
-Each one returns the same made up answer every time and never uses the network.
-That is what lets a test say "this run must store exactly one paper", and it
-lets you run the whole program start to finish before a single real service is
-written.
+"""Fake versions of the five outside services, so a test or a trial run needs
+no network and gets the same answer every time.
 """
 
 import decimal

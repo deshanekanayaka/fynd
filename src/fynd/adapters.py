@@ -1,15 +1,5 @@
-"""The list of outside services Fynd uses, and the shapes it passes around.
-
-Fynd needs five things it does not own: a paper search service, a way to read a
-paper's full text, a search for software that already exists, the AI models, and
-the place the finished web pages are put. This file describes what each of those
-five must be able to do, without saying how. A real one calls the internet and a
-fake one, in stubs.py, does not, and the rest of Fynd cannot tell them apart.
-
-It also holds the small record types that get passed in and out, such as Paper
-and Solution. Those exist so that a service's own reply format never spreads
-through the program. When a service changes its format, only its own file
-changes.
+"""What Fynd asks of the five services it does not own, and the records they
+pass back. The working versions are in stubs.py.
 """
 
 import dataclasses

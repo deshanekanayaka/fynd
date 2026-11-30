@@ -1,13 +1,5 @@
-"""Turning a subject into project ideas, which is the long half of Fynd.
-
-One call to discover() takes a field such as agriculture, searches for recent
-papers, reads them, picks out the sentences where the authors say what is still
-missing, writes a project idea from each one, scores it, and saves it for review.
-It saves its work as it goes, so a run that dies halfway keeps what it proved and
-records why it died.
-
-The caller opens the database connection and decides whether to keep the work.
-Nothing in this file commits.
+"""Finding project ideas: search for papers, pull out what the authors say is
+missing, then write and score an idea for each one.
 """
 
 import dataclasses
