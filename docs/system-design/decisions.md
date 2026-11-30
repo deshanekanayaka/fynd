@@ -6,9 +6,9 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ## 2026-11-30: The walking skeleton, and the four choices behind it
 
-Issue 3 builds the thin path with every outside service faked. Section 7 of
-[system-design.excalidraw](../../system-design.excalidraw) draws the four choices side by side, with
-what each one buys and costs. From now on every ticket gets a section in that shape, because the
+Issue 3 builds the thin path with every outside service faked. The per-ticket drawings live in their own file,
+[tickets.excalidraw](./tickets.excalidraw), away from the six system sections. Its Issue 3 section
+draws the four choices side by side, with what each one buys and costs. From now on every ticket gets a section in that shape, because the
 owner reads the drawing before the code and needs the rejected options as well as the chosen one.
 
 The host takes the whole site rather than one page at a time. The real host is the Next.js static
