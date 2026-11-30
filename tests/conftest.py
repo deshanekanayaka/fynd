@@ -30,3 +30,23 @@ def rolled_back(connection):
         yield connection
     finally:
         connection.rollback()
+
+
+@pytest.fixture
+def seeded(rolled_back):
+    """A database holding the rows a run needs before it can start.
+
+    The stub paper search reads the query, and the proposal the stubs write
+    points at both domain names, so all three rows have to exist first.
+    """
+    # One round trip rather than three, because every round trip to Neon costs
+    # about two hundred milliseconds.
+    rolled_back.execute(
+        """
+        INSERT INTO problem_domains (name) VALUES ('agriculture');
+        INSERT INTO research_domains (name) VALUES ('computer vision');
+        INSERT INTO domain_queries (problem_domain, query, source)
+            VALUES ('agriculture', 'crop disease detection', 'the test');
+        """
+    )
+    return rolled_back
