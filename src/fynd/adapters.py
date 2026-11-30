@@ -1,8 +1,15 @@
-"""The five edges where Fynd touches something outside itself.
+"""The list of outside services Fynd uses, and the shapes it passes around.
 
-Each outside service sits behind one Protocol here and hands back a Fynd type.
-No wire format and no database row crosses a seam, so the day a service changes
-its reply format only its own adapter file changes.
+Fynd needs five things it does not own: a paper search service, a way to read a
+paper's full text, a search for software that already exists, the AI models, and
+the place the finished web pages are put. This file describes what each of those
+five must be able to do, without saying how. A real one calls the internet and a
+fake one, in stubs.py, does not, and the rest of Fynd cannot tell them apart.
+
+It also holds the small record types that get passed in and out, such as Paper
+and Solution. Those exist so that a service's own reply format never spreads
+through the program. When a service changes its format, only its own file
+changes.
 """
 
 import dataclasses
@@ -106,6 +113,11 @@ class SiteExport:
     domains: tuple[str, ...]
 
 
+# The five classes below are Protocols, which means each one is a description of
+# what a thing must be able to do and not a thing that does it. The bodies are
+# three dots because nobody ever calls these. The working versions live in
+# stubs.py today and in the real adapter files later, and any class with
+# matching methods counts as one.
 class PaperSearch(Protocol):
     def search(self, query: str, since_year: int) -> list[Paper]:
         """Find papers for one search query, published in or after a year."""

@@ -1,8 +1,9 @@
-"""One stub per seam, so the whole path runs with no outside service.
+"""Stand-in versions of the five outside services, for tests and trial runs.
 
-These live beside the real code and not in the tests, because running the
-pipeline by hand with no network and no bill is the point of a walking
-skeleton.
+Each one returns the same made up answer every time and never uses the network.
+That is what lets a test say "this run must store exactly one paper", and it
+lets you run the whole program start to finish before a single real service is
+written.
 """
 
 import decimal

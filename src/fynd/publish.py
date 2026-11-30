@@ -1,6 +1,13 @@
-"""The publish path: the database first, then the pages.
+"""Putting one approved idea on the website.
 
-The caller owns the transaction. Nothing here commits.
+The database is marked first and the pages are built second, because the
+database is the truth and the pages are only a copy of it. That order means a
+build that fails loses nothing, since building again from the database gives the
+same pages back.
+
+An idea whose quoted sentences have not been put into plain words yet is refused
+and stays in the queue, because a quote with no plain wording is the one thing
+the catalog promises never to show.
 """
 
 import pathlib
