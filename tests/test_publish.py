@@ -1,0 +1,50 @@
+"""The two promises the publish seam keeps.
+
+A proposal whose quotes carry a plain summary goes live and the host wrote its
+three pages. A proposal whose cited quote has none is refused, nothing is
+written, and it stays queued. The defects these catch are pages built before
+the database write, and a refusal leaking a half published row.
+
+Both tests build their proposal with the discovery stubs, because that is the
+only way a proposal row exists, and it keeps the setup to one call.
+"""
+
+import pytest
+
+from fynd import stubs
+from fynd.pipeline import discover
+from fynd.publish import PublishRefused, publish
+
+PILE = "SELECT status, published_at IS NOT NULL FROM proposals WHERE id = %s"
+
+
+def test_a_summarized_proposal_goes_live_with_three_pages(seeded, tmp_path):
+    adapters = stubs.adapters(seeded, tmp_path)
+    proposal_id = discover("agriculture", adapters).proposal_ids[0]
+
+    written = publish(proposal_id, adapters)
+
+    assert [path.relative_to(tmp_path).as_posix() for path in written] == [
+        "index.html",
+        "domains/agriculture.html",
+        f"proposals/{proposal_id}.html",
+    ]
+    assert seeded.execute(PILE, (proposal_id,)).fetchone() == ("published", True)
+
+
+def test_a_proposal_whose_quote_has_no_summary_is_refused(seeded, tmp_path):
+    adapters = stubs.adapters(seeded, tmp_path)
+    summary = discover("agriculture", adapters)
+    proposal_id = summary.proposal_ids[0]
+    # Take the plain summary back off, which is the state a run that stopped
+    # between step 3 and step 7 leaves behind.
+    seeded.execute(
+        "UPDATE quotes SET plain_summary = NULL WHERE discovery_run_id = %s",
+        (summary.run_id,),
+    )
+
+    with pytest.raises(PublishRefused):
+        publish(proposal_id, adapters)
+
+    assert seeded.execute(PILE, (proposal_id,)).fetchone() == ("queued", False)
+    assert list(tmp_path.iterdir()) == []
