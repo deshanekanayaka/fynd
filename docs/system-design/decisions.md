@@ -4,6 +4,39 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-11-30: The walking skeleton, and the four choices behind it
+
+Issue 3 builds the thin path with every outside service faked. Section 7 of
+[system-design.excalidraw](../../system-design.excalidraw) draws the four choices side by side, with
+what each one buys and costs. From now on every ticket gets a section in that shape, because the
+owner reads the drawing before the code and needs the rejected options as well as the chosen one.
+
+The host takes the whole site rather than one page at a time. The real host is the Next.js static
+export, which takes the data and works out the files itself, so three calls that each write one page
+would be code issue 19 deletes.
+
+A discovery run is one function with nine numbered steps, not nine functions. Order is the weakest
+reason to split code, seven of the nine steps are one line today, and issues 7 to 12 each carve out
+their own step once it holds something.
+
+The database connection rides inside the adapters bundle. That keeps the signature the ticket names,
+discover(problem_domain, adapters), and the bundle already means everything outside Fynd that a
+command touches.
+
+Each step writes inside its own savepoint. Without one, a database error aborts the transaction and
+the update that records the failure throws InFailedSqlTransaction, which replaces the real cause.
+That was measured against the real database on 29 November by leaving out a research domain row so
+step 9 tripped a foreign key. With the savepoints the rows the earlier steps wrote stay, the counts
+say how far the run got, and migration 002 adds a failure_reason column for the error itself. The
+counts are taken after each savepoint closes, so a crash cannot leave a count of rows that are no
+longer there.
+
+Cost to change later: the seams are a day while the adapters are still stubs, because only the
+adapter files and the one call site change. The savepoints are an hour. The failure_reason column
+after data exists is a migration.
+
+---
+
 ## 2026-11-29: Four guards the review found, and a time on every model call
 
 A code review of the first migration found four gaps. Each one is now a line of SQL, and each
