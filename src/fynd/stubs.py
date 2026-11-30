@@ -149,7 +149,9 @@ class StubHost:
         """Write one page listing some proposals, and return its path."""
         lines = [f"<h1>{heading}</h1>"]
         for proposal in proposals:
-            lines.append(f"<h2>{proposal.title}</h2>")
+            # The proposal's own page already carries its title as the heading.
+            if proposal.title != heading:
+                lines.append(f"<h2>{proposal.title}</h2>")
             lines.append(f"<p>{proposal.problem}</p>")
             for quote in proposal.quotes:
                 lines.append(f"<blockquote>{quote.sentence}</blockquote>")

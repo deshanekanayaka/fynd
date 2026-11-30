@@ -156,6 +156,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
         #    change. A paper already in the catalog keeps its stored outcome,
         #    which is what stops this run repeating work an earlier one did.
         fresh_papers = []
+        skipped = 0
         with connection.transaction():
             queries = connection.execute(
                 "SELECT query FROM domain_queries "
@@ -187,15 +188,18 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                         (found.source_id,),
                     ).fetchone()
                     if outcome in SETTLED_OUTCOMES:
-                        step_counts["skipped"] += 1
+                        skipped += 1
                         continue
                     if retry_after is not None and retry_after > now:
                         # Unreadable or a dead link, and the retry date has not
                         # come round yet.
-                        step_counts["skipped"] += 1
+                        skipped += 1
                         continue
-                    step_counts["papers"] += 1
                     fresh_papers.append((paper_id, found))
+        # Counted after the savepoint and not inside it, so a step that rolls
+        # back cannot leave a count of rows that are no longer there.
+        step_counts["papers"] = len(fresh_papers)
+        step_counts["skipped"] = skipped
 
         # 2. Read the full text. A paper nobody can read says so in its own
         #    row, with a date for the next free try, and goes no further.
@@ -221,6 +225,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
         #    and the free checks below may still throw the quote away.
         gaps = []
         for paper_id, full_text in readable:
+            stored = []
             with connection.transaction():
                 found_gaps, cost = adapters.models.find_gap_sentences(full_text)
                 record_cost(connection, run_id, "find_gap_sentences", cost)
@@ -231,8 +236,9 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                         "discovery_run_id) VALUES (%s, %s, %s, %s, %s)",
                         (quote_id, paper_id, gap.sentence, gap.paper_section, run_id),
                     )
-                    step_counts["quotes"] += 1
-                    gaps.append((quote_id, paper_id, gap))
+                    stored.append((quote_id, paper_id, gap))
+            gaps.extend(stored)
+            step_counts["quotes"] += len(stored)
 
         # 4. Run the four free checks on the date, the quote, the title and the
         #    link, and drop what fails. Issue 8 owns them. They sit here, ahead
@@ -312,8 +318,8 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 connection.execute(
                     "UPDATE papers SET outcome = 'used' WHERE id = %s", (paper_id,)
                 )
-                step_counts["proposals"] += 1
-                proposal_ids.append(proposal_id)
+            proposal_ids.append(proposal_id)
+            step_counts["proposals"] += 1
     except Exception as error:
         # Every step wrote inside its own savepoint, so a database error rolled
         # back only that step and the transaction is still usable. Without that
