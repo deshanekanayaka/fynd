@@ -68,3 +68,17 @@ proposals, so neither answers the review queue question or the published-page qu
 What Fynd takes from it: the facts a marker rewards. A named problem domain, a named research
 domain, a validated gap, and a difficulty the student can meet. These are the facts a Fynd
 proposal must carry, and the first two are the filters on a category page.
+
+## The Candoor backend design board
+
+- Video: https://www.youtube.com/watch?v=1vxfow0M-k0
+- Board shown in it: a private Excalidraw file called "Candoor Backend Design". Fynd has no copy, only screenshots taken from the video.
+
+A walk through a board that designs a chat feature before any code is written. What Fynd takes from
+it: the method and not the content. One numbered frame per question, every option given a verdict
+and a list of what it buys and costs, the obvious objection answered with arithmetic, and the
+rejected option drawn rather than described. The write-up is
+[docs/system-design/how-to-design-a-ticket.md](./system-design/how-to-design-a-ticket.md).
+
+Licence: none needed. Nothing was copied. The content of that board is a chat feature for another
+product, and Fynd reuses none of it.
