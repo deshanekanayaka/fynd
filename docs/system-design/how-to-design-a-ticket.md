@@ -50,21 +50,17 @@ Nobody has to read the small print to learn which one won.
 Every option gets a PROS list and a CONS list, in the same place, in the same order. The chosen
 option keeps its CONS list. An option with no listed cost is an option nobody examined.
 
-### 6. Answer the objection with arithmetic
+### 6. Keep a number only when it decides the choice
 
-The board asks the obvious objection out loud: "Can't one row per message be too many rows?" The
-answer is "No", and under it sit the numbers. Bytes written per message, a bar chart of the two
-options at 10, 100, 300 and 1000 messages, and a table of users, conversations, messages per year
-and size per year.
-
-Do this for the one objection that would kill the choice. Numbers end the argument that prose
-cannot.
+The board answers its own hardest objection with arithmetic rather than argument, such as the bytes
+written per message. Put a number on the board only when it settles the choice, and put it inside a
+PROS or CONS line, never in a panel of its own. A board full of justification is a board nobody
+reads.
 
 ### 7. Cite who else does it this way
 
-Two lines on that board carry a lot of weight: the chosen shape is the one Slack, Discord, Twilio
-and Stream use, and Discord stores billions of messages as one row each. Precedent is evidence that
-the shape survives growth.
+One PROS line on that board carries a lot of weight: the chosen shape is the one Slack, Discord,
+Twilio and Stream use. Precedent is evidence that a shape survives growth, and it costs one line.
 
 ### 8. Draw why the rejected option fails
 
@@ -95,14 +91,28 @@ The board carries a key, and the colors mean the same thing on every frame.
 Follow these steps when a ticket is ready for design.
 
 1. Read the ticket, the product requirements, and the part of the codebase it touches.
-2. Write down the constraints that already exist. Do not design around a guess.
-3. Split the ticket into the questions it really asks. Most tickets hold two to four.
-4. For each question, write at least two whole options. One option is not a decision.
-5. Find the objection that would kill your favorite, and answer it with numbers.
-6. Agree the answers with the owner before any code is written.
-7. Draw one numbered frame per question in `tickets.excalidraw`.
-8. Write the entry in `decisions.md`, including what it costs to change later.
-9. Only then write the code.
+2. Write one line at the top of the ticket saying what it is: a feature, a refactor, a fix, or a
+   piece of groundwork.
+3. Write down the constraints that already exist. Do not design around a guess.
+4. Split the ticket into the questions it really asks. Most tickets hold two to four.
+5. For each question, write at least two whole options. One option is not a decision.
+6. Find the objection that would kill your favorite, and answer it with numbers.
+7. Agree the answers with the owner before any code is written.
+8. Draw one numbered frame per question in `tickets.excalidraw`.
+9. Write the entry in `decisions.md`, including what it costs to change later.
+10. Only then write the code.
+
+## Keep it short
+
+Every line on the board is a fragment, not a sentence. Three to five PROS and the same number of
+CONS. The reader has to take in a whole frame at a glance, so a frame that needs reading has already
+failed. The long form goes in `decisions.md`.
+
+A decision that the ticket does not ask for does not get a frame. Where the database connection
+travels inside the code is a choice, but it is not something the ticket asks anyone to deliver, so
+it belongs in `decisions.md` and not on the board.
+
+Define every word that a reader outside the project would not know, at the place it first appears.
 
 ## What not to put on a ticket board
 
