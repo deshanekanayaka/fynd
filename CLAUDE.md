@@ -6,7 +6,7 @@ Read [AGENTS.md](./AGENTS.md) first. It points to the product requirements and t
 
 ### Issue tracker
 
-Issues live in GitHub Issues for deshanekanayaka/fynd, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Issues live in GitHub Issues for deshanekanayaka/fynd, through the `gh` CLI. See `docs/agents/issue-tracker.md`, which also holds the shape every ticket follows.
 
 ### Triage labels
 
