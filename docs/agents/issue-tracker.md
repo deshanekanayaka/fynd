@@ -43,3 +43,21 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 - **Frontier query**: list the map's open children (`gh issue list --state open`, scoped to the map's sub-issues / task list), drop any with an open blocker (`issue_dependencies_summary.blocked_by > 0`, or an open issue in the `Blocked by` line) or an assignee; first in map order wins.
 - **Claim**: `gh issue edit <n> --add-assignee @me`, the session's first write.
 - **Resolve**: `gh issue comment <n> --body "<answer>"`, then `gh issue close <n>`, then append a context pointer (gist + link) to the map's Decisions-so-far.
+
+## The shape of a ticket
+
+Three sections, in this order, and nothing else.
+
+**What this is.** One or two sentences. Say whether it is a feature, a refactor, a fix or
+groundwork, then say what it does in the plainest words available. Name the real ends of the path,
+for example "from searching for papers to an idea sitting on a page a student can open". Do not say
+"the whole program" without saying what that means.
+
+**What to build.** One checklist. Each line is a thing to build, with its constraint in the same
+line. There is no separate acceptance criteria section, because a reader should not have to match
+two lists against each other.
+
+**Done when.** One sentence naming the state that ends the ticket.
+
+Write every ticket for a person. The same goes for the diagrams, the README, the pull requests and
+the text inside the code. Short, direct, and no words that only an agent would need.
