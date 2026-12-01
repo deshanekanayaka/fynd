@@ -4,6 +4,54 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-01: A crashed run keeps its record and nothing else
+
+A run that dies halfway throws away every row it wrote, and keeps one row: the `discovery_runs` row
+saying it failed, with the reason and the counts of how far it got. The work is thrown away because
+half an idea in the database is worse than no idea, and a retry from a clean slate is easy to reason
+about. The record is kept because the next morning the only question is why last night's run died.
+
+The record needs its own connection. The run's own transaction is rolled back, so a row written
+inside it would go with everything else.
+
+The cost is accepted and named here: step 3 is a paid model call, so a crash at step 9 throws away
+gap sentences that were already paid for, and the retry pays for them again. That counts against the
+ten pound monthly cap.
+
+The code review on 1 December found that the earlier promise, that a crashed run keeps the rows its
+earlier steps wrote, was never true. Nothing committed, so an exception reaching the caller rolled
+back the failure record too. Measured: a run forced to trip a foreign key left zero rows behind.
+
+Cost to change later: low. This is where the commit sits in one command.
+
+---
+
+## 2026-12-01: LangChain in the models adapter, LangGraph only if issue 10 earns it
+
+Fynd is an artificial intelligence engineering project, so the owner wants these two tools used where
+they genuinely fit, and nowhere else.
+
+LangChain goes in the `Models` adapter. It fills a `ProposalDraft` straight from a reply instead of
+the pipeline parsing one by hand, and it reports the tokens and the cost that the `model_calls` row
+needs. That is glue the project would otherwise write and test itself.
+
+LangGraph is not used for the nine step run. A run is a straight line whose state already lives in
+`discovery_runs` and `papers`, and a graph would hold that state a second time.
+
+LangGraph is an open question for issue 10, the search for software that already exists. That search
+is a loop with tools and a stopping rule, which is the shape LangGraph is for. The decision waits for
+issue 10's own design round, and turns on a count: one source and three tries is forty lines of plain
+Python, while several sources with branching and retries pays for the framework.
+
+Neither tool makes the output more accurate. Accuracy comes from the prompts, the four free checks
+and the judge.
+
+Cost to change later: the `Models` adapter is one file behind a seam, so swapping the library is a
+day. Putting a graph in afterwards is also contained, because the loop would live behind the same
+`SolutionSearch` seam.
+
+---
+
 ## 2026-11-30: The walking skeleton, and the four choices behind it
 
 Issue 3 builds the thin path with every outside service faked. The per-ticket drawings live in their own file,
