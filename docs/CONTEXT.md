@@ -45,8 +45,8 @@ with the owner is the number that decides when publishing becomes automatic.
 **Review queue.** Proposals that passed the checks but are not published yet, waiting for the owner
 to approve, edit or reject them.
 
-**Published.** A proposal that students can see. Publishing rebuilds the pages that changed and
-pushes them to the host.
+**Published.** A proposal that students can see. Publishing writes the database first, then
+rebuilds the whole site from it and pushes the files to the host.
 
 ## The system
 
@@ -58,3 +58,17 @@ database at the moment a student reads it.
 
 **JSONB.** A Postgres column type that holds JSON and can be searched and indexed. Fynd uses it
 where the shape is still changing.
+
+## The code
+
+**Seam.** The line where Fynd's own code stops and an outside service starts. Fynd has five, and each
+one can be swapped for a fake without the rest of the code noticing.
+
+**Stub.** The fake that stands behind a seam during a test or a trial run. It returns the same made
+up answer every time and never uses the network.
+
+**Walking skeleton.** A thin version of the whole path, end to end, with every outside service
+stubbed. It proves the shape before any real service is wired in.
+
+**Savepoint.** A small undo point inside a database transaction. A failure rolls back to it instead
+of killing the whole transaction, which is what lets a failed run still record why it stopped.
