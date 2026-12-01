@@ -48,16 +48,17 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 
 Three sections, in this order, and nothing else.
 
-**What this is.** One or two sentences. Say whether it is a feature, a refactor, a fix or
-groundwork, then say what it does in the plainest words available. Name the real ends of the path,
-for example "from searching for papers to an idea sitting on a page a student can open". Do not say
-"the whole program" without saying what that means.
+**The type, as the heading.** One of: `Feature`, `Bug fix`, `Refactor`, `Error handling`,
+`Performance`, `Docs`, `Chore`. Under it, one sentence saying what the ticket is, in developer
+language. Name the real ends of the work, for example "Hardcoded end-to-end run of the pipeline,
+from paper search to a published proposal page". Never write "the whole program" without saying
+what that means.
 
-**What to build.** One checklist. Each line is a thing to build, with its constraint in the same
-line. There is no separate acceptance criteria section, because a reader should not have to match
-two lists against each other.
+**What to build.** One checklist. Each line is a thing to build with its constraint in the same
+line, and it names real functions, tables and columns. There is no separate acceptance criteria
+section, because a reader should not have to match two lists against each other.
 
 **Done when.** One sentence naming the state that ends the ticket.
 
-Write every ticket for a person. The same goes for the diagrams, the README, the pull requests and
-the text inside the code. Short, direct, and no words that only an agent would need.
+The reader is a developer, so technical names are the clearest words available. Use them. What to
+avoid is padding, repetition, and any term the project itself invented and never defined.
