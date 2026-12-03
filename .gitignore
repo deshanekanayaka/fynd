@@ -18,3 +18,4 @@ __pycache__/
 # Local dependencies and logs for documentation tooling
 node_modules/
 npm-debug.log*
+prototype/paper-*.txt
