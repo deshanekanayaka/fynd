@@ -163,17 +163,72 @@ Cost to change later: issue 6 already plans arXiv HTML first, then PubMed Centra
 
 ---
 
-## Still open after 3 December
+## 2026-12-03: One transaction per proposal, not per run
 
-These were raised and not settled. They are written here so the next session does not assume them.
+The entry of 1 December said a run that dies keeps its record and nothing else. That was written for
+a run nobody watches, where throwing the work away costs a retry. A student now watches their own
+run and sees each proposal the moment it passes, so a proposal has to be committed while the run is
+still going.
 
-- The transaction unit. Showing a proposal the moment it passes means committing it while the run is
-  still going, which contradicts the entry of 1 December saying a dying run keeps nothing. The
-  smaller unit, one transaction per proposal rather than per run, was put to the owner and not
-  answered.
-- Where a visitor's key lives. Used for one run and forgotten, or stored so the visitor does not
-  paste it again. Nothing is decided.
-- The same measurements for ChatGPT and Gemini. Only Claude has numbers.
+What the 1 December rule protects against is a `proposals` row with no `quotes` row behind it, which
+is damage at the level of one proposal and not one run. So the unit becomes one proposal. One
+transaction wraps that proposal's own rows: the quote, the proposal, the `proposal_quotes` link, the
+`existing_solutions` rows and the paper's outcome. A proposal is then whole or absent, and a run that
+dies keeps the whole proposals it finished.
+
+The same rule covers the owner's own offline runs. Two modes would be harder to reason about than
+one, and a finished proposal is equally valid whoever started the run.
+
+What stays from 1 December: the record of the run still rides on the `bookkeeping` connection, so a
+failed run still says why it failed, and the `model_calls` rows still survive, because the money was
+spent either way.
+
+Cost to change later: moderate. It moves the transaction boundary inside `discover`, and the test
+fixtures depend on where that boundary sits. It is cheaper now than after a front end exists.
+
+---
+
+## 2026-12-03: A visitor's key is never stored
+
+A visitor's model key is held in memory for the length of their run. It is never written to the
+database, never written to a log, and never put near a `model_calls` row. A visitor pastes it again
+on their next visit.
+
+Storing it would make Fynd a store of other people's credentials, which needs encryption at rest, a
+plan for a breach, and a reason to exist. The only thing it buys is saving a paste. The run already
+happens while the visitor watches it, so holding the key for that long is enough.
+
+Cost to change later: low to keep, high to reverse. Deciding later to store keys adds encryption, a
+deletion path and a privacy notice.
+
+---
+
+## 2026-12-03: The other two providers are measured inside issue 16
+
+Only Claude has numbers. ChatGPT and Gemini are measured as part of issue 16, the judge exam, and
+not before it.
+
+The numbers that go on a public page have to come from the twenty graded proposals, or they are one
+run on one paper. That graded set does not exist yet, so measuring now would produce numbers to
+throw away. The Claude numbers already did their job, which was saying what a proposal costs.
+
+Cost to change later: none. It is a question of when.
+
+---
+
+## 2026-12-03: The review queue already exists, so the screen does not
+
+Issue 22 promises that turning the automatic flag off sends every proposal back to the queue.
+Nothing has to be built for that. `proposals.status` is a generated column, so a proposal with no
+`published_at` and no `reject_reason` is already queued. The queue is the table.
+
+What issue 15 would have added is a screen to work the queue, and with nobody reviewing after
+launch, the screen has no user. Issue 15 is closed. The one piece of human work that survives is
+grading twenty proposals for the judge exam, which needs a command that shows one proposal and
+records a verdict, and that belongs in issue 16.
+
+Cost to change later: low. The queue is already in the database, so a screen can be built over it
+whenever a person needs one.
 
 ---
 

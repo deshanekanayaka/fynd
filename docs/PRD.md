@@ -259,6 +259,7 @@ small sample the owner paid for once, which is one problem domain and four propo
 - **NFR16.** No personal data is stored about students.
 - **NFR17.** The admin page is accessible only to the owner. API keys stay on the server, never in the browser. *(proposed)*
 - **NFR18.** Analytics, if used, are cookieless, or a consent banner is shown (UK cookie rules). *(proposed)*
+- **NFR21.** A student's own model key is held in memory for the length of their run only. It is never written to the database, never written to a log, and never stored on the host. *(added 3 Dec 2026)*
 
 ### Observability
 
