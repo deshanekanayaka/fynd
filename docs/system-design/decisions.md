@@ -4,6 +4,122 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-03: Two connections, and what psycopg does with a transaction block
+
+The record of a run rides on its own connection, as the entry of 1 December asked for. The bundle
+now holds two connections. `connection` carries the work, and the caller owns that transaction.
+`bookkeeping` commits each statement on its own, and it carries the `discovery_runs` row and the
+`model_calls` rows.
+
+The `model_calls` rows moved with it. The call was paid for whatever happens next, and the ten
+pound monthly cap is counted from these rows, so a row thrown away with the work would hide real
+money.
+
+The cost of the second connection is paid by the tests. A committed `discovery_runs` row points at
+`problem_domains.name` by foreign key, and Postgres cannot see a row that another connection has
+not committed, so the three rows a run needs are now committed by the fixture and deleted after the
+test. The delete has to run after the work transaction ends, or it waits on that transaction's lock
+and the test hangs.
+
+The review on 3 December found the reason the earlier promise failed. In psycopg a
+`with connection.transaction()` block is a savepoint only when another transaction block already
+holds the connection. When it is the outermost block it commits at the end. The pipeline opens one
+block per step, so with no caller holding a transaction every step committed on its own, and the
+tests had been leaving their rows in the database. The fixture now opens the outer block the real
+caller owns, which is what turns each step into a savepoint.
+
+Cost to change later: low. Two fields in one dataclass, and the three bookkeeping functions name
+the connection they take.
+
+---
+
+## 2026-12-01: A crashed run keeps its record and nothing else
+
+A run that dies halfway throws away every row it wrote. It keeps one row, the `discovery_runs` row
+saying it failed, with the reason and the counts of how far it got. The work is thrown away because
+half an idea in the database is worse than no idea. A retry from a clean slate is also easy to
+reason about. The record is kept because the next morning the only question is why last night's run died.
+
+The record needs its own connection. The run's own transaction is rolled back, so a row written
+inside it would go with everything else.
+
+The cost is accepted and named here. Step 3 is a paid model call, so a crash at step 9 throws away
+gap sentences that were already paid for. The retry pays for them again, and that counts against
+the ten pound monthly cap.
+
+The code review on 1 December found that the earlier promise, that a crashed run keeps the rows its
+earlier steps wrote, was never true. Nothing committed, so an exception reaching the caller rolled
+back the failure record too. Measured: a run forced to trip a foreign key left zero rows behind.
+
+Cost to change later: low. This is where the commit sits in one command.
+
+---
+
+## 2026-12-01: LangChain in the models adapter, LangGraph only if issue 10 earns it
+
+Fynd is an artificial intelligence engineering project, so the owner wants these two tools used where
+they genuinely fit, and nowhere else.
+
+LangChain goes in the `Models` adapter. It fills a `ProposalDraft` straight from a reply instead of
+the pipeline parsing one by hand, and it reports the tokens and the cost that the `model_calls` row
+needs. That is glue the project would otherwise write and test itself.
+
+LangGraph is not used for the nine step run. A run is a straight line whose state already lives in
+`discovery_runs` and `papers`, and a graph would hold that state a second time.
+
+LangGraph is an open question for issue 10, the search for software that already exists. That search
+is a loop with tools and a stopping rule, which is the shape LangGraph is for. The decision waits for
+issue 10's own design round, and it turns on a count. One source and three tries is forty lines of
+plain Python. Several sources with branching and retries pays for the framework.
+
+Neither tool makes the output more accurate. Accuracy comes from the prompts, the four free checks
+and the judge.
+
+Cost to change later: the `Models` adapter is one file behind a seam, so swapping the library is a
+day. Putting a graph in afterwards is also contained, because the loop would live behind the same
+`SolutionSearch` seam.
+
+---
+
+## 2026-11-30: The walking skeleton, and the four choices behind it
+
+Issue 3 builds the walking skeleton (a thin version of the whole path, end to end, with every
+outside service faked). The per-ticket drawings live in their own file,
+[tickets.excalidraw](./tickets.excalidraw), away from the six system sections. Its Issue 3 section
+draws the four choices side by side, with what each one buys and costs. From now on every ticket gets a section in that shape, because the
+owner reads the drawing before the code and needs the rejected options as well as the chosen one.
+
+The host takes the whole site rather than one page at a time. The real host is the Next.js static
+export, which takes the data and works out the files itself, so three calls that each write one page
+would be code issue 19 deletes.
+
+A discovery run is one function with nine numbered steps, not nine functions. Order is the weakest
+reason to split code, seven of the nine steps are one line today, and issues 7 to 12 each carve out
+their own step once it holds something.
+
+The database connection rides inside the adapters bundle. That keeps the signature the ticket names,
+discover(problem_domain, adapters), and the bundle already means everything outside Fynd that a
+command touches.
+
+Each step writes inside its own savepoint (a small undo point inside a database transaction).
+Without one, a database error aborts the transaction and the update that records the failure throws
+InFailedSqlTransaction, which replaces the real cause.
+That was measured against the real database on 29 November by leaving out a research domain row so
+step 9 tripped a foreign key. The counts say how far the run got, and migration 002 adds a
+failure_reason column for the error itself. The counts are taken after each savepoint closes, so a
+crash cannot leave a count of rows that are no longer there.
+
+Corrected on 3 December. This paragraph used to say that the rows the earlier steps wrote stay.
+They do not. The entry of 1 December explains why, and the entry of 3 December explains the part
+psycopg plays in it.
+
+Cost to change later: the seams (each line where Fynd's code stops and an outside service starts)
+are a day while the adapters are still stubs (the fakes that stand behind a seam), because only the
+adapter files and the one call site change. The savepoints are an hour. The failure_reason column
+after data exists is a migration.
+
+---
+
 ## 2026-11-29: Four guards the review found, and a time on every model call
 
 A code review of the first migration found four gaps. Each one is now a line of SQL, and each

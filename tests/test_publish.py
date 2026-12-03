@@ -1,0 +1,82 @@
+"""The three promises the publish seam keeps.
+
+A proposal whose quotes carry a plain summary goes live and the host wrote its
+three pages. A proposal whose cited quote has none is refused, nothing is
+written, and it stays queued. A rejected proposal is refused the same way. The
+defects these catch are pages built before the database write, a refusal
+leaking a half published row, and a refusal arriving as a database error.
+
+Both tests build their proposal with the discovery stubs, because that is the
+only way a proposal row exists, and it keeps the setup to one call.
+"""
+
+import pytest
+
+from fynd import stubs
+from fynd.pipeline import discover
+from fynd.publish import PublishRefused, publish
+
+# status is a generated column. The database works out which pile a proposal
+# is in from published_at and reject_reason, so reading both says whether
+# the write happened and which pile it put the proposal in.
+STATUS_AND_WHETHER_PUBLISHED = (
+    "SELECT status, published_at IS NOT NULL FROM proposals WHERE id = %s"
+)
+
+
+def test_a_summarized_proposal_goes_live_with_three_pages(
+    seeded, bookkeeping, tmp_path
+):
+    adapters = stubs.adapters(seeded, bookkeeping, tmp_path)
+    proposal_id = discover("agriculture", adapters).proposal_ids[0]
+
+    written = publish(proposal_id, adapters)
+
+    assert [path.relative_to(tmp_path).as_posix() for path in written] == [
+        "index.html",
+        "domains/agriculture.html",
+        f"proposals/{proposal_id}.html",
+    ]
+    assert seeded.execute(
+        STATUS_AND_WHETHER_PUBLISHED, (proposal_id,)
+    ).fetchone() == ("published", True)
+
+
+def test_a_proposal_whose_quote_has_no_summary_is_refused(
+    seeded, bookkeeping, tmp_path
+):
+    adapters = stubs.adapters(seeded, bookkeeping, tmp_path)
+    summary = discover("agriculture", adapters)
+    proposal_id = summary.proposal_ids[0]
+    # Take the plain summary back off, which is the state a run that stopped
+    # between step 3 and step 7 leaves behind.
+    seeded.execute(
+        "UPDATE quotes SET plain_summary = NULL WHERE discovery_run_id = %s",
+        (summary.run_id,),
+    )
+
+    with pytest.raises(PublishRefused):
+        publish(proposal_id, adapters)
+
+    assert seeded.execute(
+        STATUS_AND_WHETHER_PUBLISHED, (proposal_id,)
+    ).fetchone() == ("queued", False)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_rejected_proposal_is_refused(seeded, bookkeeping, tmp_path):
+    adapters = stubs.adapters(seeded, bookkeeping, tmp_path)
+    proposal_id = discover("agriculture", adapters).proposal_ids[0]
+    seeded.execute(
+        "UPDATE proposals SET reject_reason = 'weak' WHERE id = %s", (proposal_id,)
+    )
+
+    with pytest.raises(PublishRefused):
+        publish(proposal_id, adapters)
+
+    # The database would raise CheckViolation and leave the transaction
+    # unusable, so this proves the refusal happened before the write.
+    assert seeded.execute(
+        "SELECT reject_reason FROM proposals WHERE id = %s", (proposal_id,)
+    ).fetchone() == ("weak",)
+    assert list(tmp_path.iterdir()) == []
