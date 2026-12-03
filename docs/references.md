@@ -13,12 +13,12 @@ What Fynd takes from it: the drawing style, with one frame per concept, a short 
 
 Fynd's own diagram will skip the parts of MarshalDesk that do not apply. These are Kinde (auth-as-a-service), Stripe billing, and the realtime chat layer, since Fynd has none of those.
 
-Licence: not checked yet. Check the repository's licence file before you reuse any of its code or diagram source. The style alone is not enough to check.
+License: not checked yet. Check the repository's license file before you reuse any of its code or diagram source. The style alone is not enough to check.
 
 ## PaperQA2 (Future House)
 
 - Repo: https://github.com/Future-House/paper-qa
-- Licence: Apache 2.0. Reuse of code is allowed with attribution. Read the LICENSE file before you copy any file.
+- License: Apache 2.0. Reuse of code is allowed with attribution. Read the LICENSE file before you copy any file.
 
 What it does: it answers a question from a set of scientific papers, and every sentence of the
 answer carries a citation. It runs three phases. Phase one searches for papers and embeds them.
@@ -37,7 +37,7 @@ free-text questions, so it needs no vector store and no embedding step in versio
 ## ScholarScout
 
 - Repo: https://github.com/neej4/ScholarScout
-- Licence: MIT. Reuse of code is allowed with attribution. Read the LICENSE file before you copy any file.
+- License: MIT. Reuse of code is allowed with attribution. Read the LICENSE file before you copy any file.
 
 What it does: the user states a goal, and the tool returns project ideas backed by papers. It runs
 five phases: fetch papers from several sources, detect trends and cluster, generate ideas with a
@@ -80,17 +80,17 @@ and a list of what it buys and costs, the obvious objection answered with arithm
 rejected option drawn rather than described. The write-up is
 [docs/system-design/how-to-design-a-ticket.md](./system-design/how-to-design-a-ticket.md).
 
-Licence: none needed. Nothing was copied. The content of that board is a chat feature for another
+License: none needed. Nothing was copied. The content of that board is a chat feature for another
 product, and Fynd reuses none of it.
 
 ## LangGraph Research Assistant Agent
 
 - Repo: https://github.com/Mohamad-Hachem/LangGraph_Research_Assistant_Agent
 - Read notes: [docs/research/langgraph-research-assistant-agent.md](research/langgraph-research-assistant-agent.md)
-- Licence: none, all rights reserved. The README holds a "License: MIT" sentence, but the
-  repository has no LICENSE file and the GitHub API reports no licence, so no licence was granted.
+- License: none, all rights reserved. The README holds a "License: MIT" sentence, but the
+  repository has no LICENSE file and the GitHub API reports no license, so no license was granted.
   Do not copy any of its code. The author also explains the project end to end in a video, and an
-  explanation grants no licence either. Read it to understand the logic, then write Fynd's own
+  explanation grants no license either. Read it to understand the logic, then write Fynd's own
   code.
 
 What it does: it is a port of the LangChain analyst-interview demo. It invents analyst personas,
@@ -103,8 +103,8 @@ the model to use only the given context and not to paraphrase. The document wrap
 the source link next to each piece of context, so a cited sentence keeps its paper.
 
 What Fynd does not take: LangGraph itself. Fynd's `discover` is nine steps in a straight line with
-no branching, and it already resumes through `papers.outcome` and `papers.retry_after`, so a graph
-engine and a checkpointer would add a second copy of facts the database already holds. Fynd also
+no branching. It already resumes through `papers.outcome` and `papers.retry_after`. A graph engine
+and a checkpointer would add a second copy of facts the database already holds. Fynd also
 does not take the analyst personas, because a fabricated expert is the opposite of a quote from a
 real paper. Tavily does not fit `PaperSearch`, because it returns no source id, year or author list
 and takes no year filter.

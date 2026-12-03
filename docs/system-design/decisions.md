@@ -35,17 +35,17 @@ the connection they take.
 
 ## 2026-12-01: A crashed run keeps its record and nothing else
 
-A run that dies halfway throws away every row it wrote, and keeps one row: the `discovery_runs` row
+A run that dies halfway throws away every row it wrote. It keeps one row, the `discovery_runs` row
 saying it failed, with the reason and the counts of how far it got. The work is thrown away because
-half an idea in the database is worse than no idea, and a retry from a clean slate is easy to reason
-about. The record is kept because the next morning the only question is why last night's run died.
+half an idea in the database is worse than no idea. A retry from a clean slate is also easy to
+reason about. The record is kept because the next morning the only question is why last night's run died.
 
 The record needs its own connection. The run's own transaction is rolled back, so a row written
 inside it would go with everything else.
 
-The cost is accepted and named here: step 3 is a paid model call, so a crash at step 9 throws away
-gap sentences that were already paid for, and the retry pays for them again. That counts against the
-ten pound monthly cap.
+The cost is accepted and named here. Step 3 is a paid model call, so a crash at step 9 throws away
+gap sentences that were already paid for. The retry pays for them again, and that counts against
+the ten pound monthly cap.
 
 The code review on 1 December found that the earlier promise, that a crashed run keeps the rows its
 earlier steps wrote, was never true. Nothing committed, so an exception reaching the caller rolled
@@ -69,8 +69,8 @@ LangGraph is not used for the nine step run. A run is a straight line whose stat
 
 LangGraph is an open question for issue 10, the search for software that already exists. That search
 is a loop with tools and a stopping rule, which is the shape LangGraph is for. The decision waits for
-issue 10's own design round, and turns on a count: one source and three tries is forty lines of plain
-Python, while several sources with branching and retries pays for the framework.
+issue 10's own design round, and it turns on a count. One source and three tries is forty lines of
+plain Python. Several sources with branching and retries pays for the framework.
 
 Neither tool makes the output more accurate. Accuracy comes from the prompts, the four free checks
 and the judge.
@@ -83,7 +83,8 @@ day. Putting a graph in afterwards is also contained, because the loop would liv
 
 ## 2026-11-30: The walking skeleton, and the four choices behind it
 
-Issue 3 builds the thin path with every outside service faked. The per-ticket drawings live in their own file,
+Issue 3 builds the walking skeleton (a thin version of the whole path, end to end, with every
+outside service faked). The per-ticket drawings live in their own file,
 [tickets.excalidraw](./tickets.excalidraw), away from the six system sections. Its Issue 3 section
 draws the four choices side by side, with what each one buys and costs. From now on every ticket gets a section in that shape, because the
 owner reads the drawing before the code and needs the rejected options as well as the chosen one.
@@ -100,8 +101,9 @@ The database connection rides inside the adapters bundle. That keeps the signatu
 discover(problem_domain, adapters), and the bundle already means everything outside Fynd that a
 command touches.
 
-Each step writes inside its own savepoint. Without one, a database error aborts the transaction and
-the update that records the failure throws InFailedSqlTransaction, which replaces the real cause.
+Each step writes inside its own savepoint (a small undo point inside a database transaction).
+Without one, a database error aborts the transaction and the update that records the failure throws
+InFailedSqlTransaction, which replaces the real cause.
 That was measured against the real database on 29 November by leaving out a research domain row so
 step 9 tripped a foreign key. The counts say how far the run got, and migration 002 adds a
 failure_reason column for the error itself. The counts are taken after each savepoint closes, so a
@@ -111,7 +113,8 @@ Corrected on 3 December. This paragraph used to say that the rows the earlier st
 They do not. The entry of 1 December explains why, and the entry of 3 December explains the part
 psycopg plays in it.
 
-Cost to change later: the seams are a day while the adapters are still stubs, because only the
+Cost to change later: the seams (each line where Fynd's code stops and an outside service starts)
+are a day while the adapters are still stubs (the fakes that stand behind a seam), because only the
 adapter files and the one call site change. The savepoints are an hour. The failure_reason column
 after data exists is a migration.
 

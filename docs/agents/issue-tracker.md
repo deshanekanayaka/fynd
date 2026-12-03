@@ -56,7 +56,7 @@ what that means.
 
 **What to build.** One checklist. Each line is a thing to build with its constraint in the same
 line, and it names real functions, tables and columns. There is no separate acceptance criteria
-section, because a reader should not have to match two lists against each other.
+section, because then a reader does not have to match two lists against each other.
 
 **Done when.** One sentence naming the state that ends the ticket.
 

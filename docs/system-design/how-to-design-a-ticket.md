@@ -33,9 +33,9 @@ reader who knows nothing about the code can still tell what the frame decides.
 
 ### 3. Show the options with real data, not shapes
 
-The database frame is titled "One chat, five ways", and under each option sit the same three
-messages of one real conversation, stored the way that option would store them. The reader compares
-two pictures of the same facts, not two abstractions.
+The database frame is titled "One chat, five ways". Under each option sit the same three messages
+of one real conversation. Each option stores them its own way. The reader compares two pictures of
+the same facts, not two abstractions.
 
 Use real values from your own system. For Fynd that means a real paper title, a real gap sentence,
 and a real domain name.
@@ -70,9 +70,9 @@ paragraph.
 
 ### 9. Draw the chosen one running, and name the phases
 
-The last frames show the chosen design end to end, with labelled arrows and real values on them, and
-then a roadmap strip: phase 1 ships now, phase 2 is the upgrade, phase 3 is the extra. "Later" is
-written down, so it is a plan and not a hope.
+The last frames show the chosen design end to end, with labeled arrows and real values on them.
+After them comes a roadmap strip. Phase 1 ships now, phase 2 is the upgrade, and phase 3 is the
+extra. "Later" is written down, so it is a plan and not a hope.
 
 ## The colors
 

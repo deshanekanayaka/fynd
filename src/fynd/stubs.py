@@ -144,8 +144,22 @@ class StubHost:
             )
         return written
 
-    def _write(self, name, heading, proposals) -> pathlib.Path:
-        """Write one page listing some proposals, and return its path."""
+    def _write(
+        self,
+        relative_path: str,
+        heading: str,
+        proposals: "list | tuple",
+    ) -> pathlib.Path:
+        """Write one page listing some proposals, and return its path.
+
+        Args:
+            relative_path: Where the page goes under the host's folder.
+            heading: The h1 of the page.
+            proposals: The proposals the page lists.
+
+        Returns:
+            The path written.
+        """
         # Every value on a page comes from the database or from a model, so
         # every one is escaped. A paper title holding & or < is ordinary, and
         # unescaped model text could put a tag on the page.
@@ -162,7 +176,7 @@ class StubHost:
                     f'<p><a href="{escape(quote.paper_url)}">'
                     f"{escape(quote.paper_title)}</a></p>"
                 )
-        path = self.root / name
+        path = self.root / relative_path
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("\n".join(lines))
         return path

@@ -16,7 +16,12 @@ from fynd import stubs
 from fynd.pipeline import discover
 from fynd.publish import PublishRefused, publish
 
-PILE = "SELECT status, published_at IS NOT NULL FROM proposals WHERE id = %s"
+# status is a generated column. The database works out which pile a proposal
+# is in from published_at and reject_reason, so reading both says whether
+# the write happened and which pile it put the proposal in.
+STATUS_AND_WHETHER_PUBLISHED = (
+    "SELECT status, published_at IS NOT NULL FROM proposals WHERE id = %s"
+)
 
 
 def test_a_summarized_proposal_goes_live_with_three_pages(
@@ -32,7 +37,9 @@ def test_a_summarized_proposal_goes_live_with_three_pages(
         "domains/agriculture.html",
         f"proposals/{proposal_id}.html",
     ]
-    assert seeded.execute(PILE, (proposal_id,)).fetchone() == ("published", True)
+    assert seeded.execute(
+        STATUS_AND_WHETHER_PUBLISHED, (proposal_id,)
+    ).fetchone() == ("published", True)
 
 
 def test_a_proposal_whose_quote_has_no_summary_is_refused(
@@ -51,7 +58,9 @@ def test_a_proposal_whose_quote_has_no_summary_is_refused(
     with pytest.raises(PublishRefused):
         publish(proposal_id, adapters)
 
-    assert seeded.execute(PILE, (proposal_id,)).fetchone() == ("queued", False)
+    assert seeded.execute(
+        STATUS_AND_WHETHER_PUBLISHED, (proposal_id,)
+    ).fetchone() == ("queued", False)
     assert list(tmp_path.iterdir()) == []
 
 

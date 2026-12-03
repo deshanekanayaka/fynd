@@ -25,8 +25,11 @@ Single-context repo.
 │   ├── references.md           ← outside projects this repo borrowed from
 │   ├── agents/                 ← this folder
 │   ├── reference/              ← saved source material
+│   ├── research/               ← read notes on an outside project, with citations
 │   └── system-design/
 │       ├── decisions.md        ← design decisions, newest first
+│       ├── how-to-design-a-ticket.md  ← the method the ticket board follows
+│       ├── tickets.excalidraw   ← one section per ticket, options and the choice
 │       ├── method.md
 │       ├── journeys.md
 ├── system-design.excalidraw    ← six numbered diagram sections
