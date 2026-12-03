@@ -1,9 +1,10 @@
-"""The two promises the publish seam keeps.
+"""The three promises the publish seam keeps.
 
 A proposal whose quotes carry a plain summary goes live and the host wrote its
 three pages. A proposal whose cited quote has none is refused, nothing is
-written, and it stays queued. The defects these catch are pages built before
-the database write, and a refusal leaking a half published row.
+written, and it stays queued. A rejected proposal is refused the same way. The
+defects these catch are pages built before the database write, a refusal
+leaking a half published row, and a refusal arriving as a database error.
 
 Both tests build their proposal with the discovery stubs, because that is the
 only way a proposal row exists, and it keeps the setup to one call.
@@ -47,4 +48,22 @@ def test_a_proposal_whose_quote_has_no_summary_is_refused(seeded, tmp_path):
         publish(proposal_id, adapters)
 
     assert seeded.execute(PILE, (proposal_id,)).fetchone() == ("queued", False)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_rejected_proposal_is_refused(seeded, tmp_path):
+    adapters = stubs.adapters(seeded, tmp_path)
+    proposal_id = discover("agriculture", adapters).proposal_ids[0]
+    seeded.execute(
+        "UPDATE proposals SET reject_reason = 'weak' WHERE id = %s", (proposal_id,)
+    )
+
+    with pytest.raises(PublishRefused):
+        publish(proposal_id, adapters)
+
+    # The database would raise CheckViolation and leave the transaction
+    # unusable, so this proves the refusal happened before the write.
+    assert seeded.execute(
+        "SELECT reject_reason FROM proposals WHERE id = %s", (proposal_id,)
+    ).fetchone() == ("weak",)
     assert list(tmp_path.iterdir()) == []

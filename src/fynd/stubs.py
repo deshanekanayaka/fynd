@@ -4,6 +4,8 @@ no network and gets the same answer every time.
 
 import decimal
 import pathlib
+import re
+from html import escape
 
 from fynd.adapters import (
     Adapters,
@@ -144,17 +146,21 @@ class StubHost:
 
     def _write(self, name, heading, proposals) -> pathlib.Path:
         """Write one page listing some proposals, and return its path."""
-        lines = [f"<h1>{heading}</h1>"]
+        # Every value on a page comes from the database or from a model, so
+        # every one is escaped. A paper title holding & or < is ordinary, and
+        # unescaped model text could put a tag on the page.
+        lines = [f"<h1>{escape(heading)}</h1>"]
         for proposal in proposals:
             # The proposal's own page already carries its title as the heading.
             if proposal.title != heading:
-                lines.append(f"<h2>{proposal.title}</h2>")
-            lines.append(f"<p>{proposal.problem}</p>")
+                lines.append(f"<h2>{escape(proposal.title)}</h2>")
+            lines.append(f"<p>{escape(proposal.problem)}</p>")
             for quote in proposal.quotes:
-                lines.append(f"<blockquote>{quote.sentence}</blockquote>")
-                lines.append(f"<p>{quote.plain_summary}</p>")
+                lines.append(f"<blockquote>{escape(quote.sentence)}</blockquote>")
+                lines.append(f"<p>{escape(quote.plain_summary)}</p>")
                 lines.append(
-                    f'<p><a href="{quote.paper_url}">{quote.paper_title}</a></p>'
+                    f'<p><a href="{escape(quote.paper_url)}">'
+                    f"{escape(quote.paper_title)}</a></p>"
                 )
         path = self.root / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -163,8 +169,13 @@ class StubHost:
 
 
 def _file_name(value: str) -> str:
-    """Turn a name into a file name, so "computer vision" has no space in it."""
-    return value.lower().replace(" ", "-")
+    """Turn a name into a file name, so "computer vision" has no space in it.
+
+    Anything that is not a letter, a digit or a dash becomes a dash, so a
+    domain name holding a slash or a dot cannot send the file outside the
+    host's folder.
+    """
+    return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
 
 
 def adapters(connection, root: pathlib.Path) -> Adapters:

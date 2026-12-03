@@ -110,17 +110,22 @@ def publish(proposal_id: str, adapters: Adapters) -> list[pathlib.Path]:
         The files the host wrote.
 
     Raises:
-        PublishRefused: If the proposal does not exist, or if a quote it cites
-            has no plain summary. Nothing is written, so the proposal stays
-            queued.
+        PublishRefused: If the proposal does not exist, if it was rejected, or
+            if a quote it cites has no plain summary. Nothing is written, so
+            the proposal stays queued.
     """
     connection = adapters.connection
 
     found = connection.execute(
-        "SELECT 1 FROM proposals WHERE id = %s", (proposal_id,)
+        "SELECT reject_reason FROM proposals WHERE id = %s", (proposal_id,)
     ).fetchone()
     if found is None:
         raise PublishRefused(f"There is no proposal with the id {proposal_id}.")
+    # A rejected proposal is refused here rather than by the database. The
+    # proposals_one_pile check would raise CheckViolation instead, which the
+    # caller does not expect and which leaves the transaction unusable.
+    if found[0] is not None:
+        raise PublishRefused(f"Proposal {proposal_id} was rejected: {found[0]}")
     cited = connection.execute(
         "SELECT q.plain_summary FROM proposal_quotes pq "
         "JOIN quotes q ON q.id = pq.quote_id WHERE pq.proposal_id = %s",
