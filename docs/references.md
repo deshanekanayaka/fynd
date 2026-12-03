@@ -82,3 +82,33 @@ rejected option drawn rather than described. The write-up is
 
 Licence: none needed. Nothing was copied. The content of that board is a chat feature for another
 product, and Fynd reuses none of it.
+
+## LangGraph Research Assistant Agent
+
+- Repo: https://github.com/Mohamad-Hachem/LangGraph_Research_Assistant_Agent
+- Read notes: [docs/research/langgraph-research-assistant-agent.md](research/langgraph-research-assistant-agent.md)
+- Licence: none, all rights reserved. The README holds a "License: MIT" sentence, but the
+  repository has no LICENSE file and the GitHub API reports no licence, so no licence was granted.
+  Do not copy any of its code. The author also explains the project end to end in a video, and an
+  explanation grants no licence either. Read it to understand the logic, then write Fynd's own
+  code.
+
+What it does: it is a port of the LangChain analyst-interview demo. It invents analyst personas,
+interviews a fictional expert played by the same model, grounds the answers in Tavily web search,
+and glues the transcripts into a Markdown report. Three graphs are registered in `langgraph.json`.
+
+What Fynd can take: three prompt patterns, and nothing else. The wrapper model that holds a list,
+which is the shape for structured output on `find_gap_sentences`. The grounding clause that tells
+the model to use only the given context and not to paraphrase. The document wrapper that carries
+the source link next to each piece of context, so a cited sentence keeps its paper.
+
+What Fynd does not take: LangGraph itself. Fynd's `discover` is nine steps in a straight line with
+no branching, and it already resumes through `papers.outcome` and `papers.retry_after`, so a graph
+engine and a checkpointer would add a second copy of facts the database already holds. Fynd also
+does not take the analyst personas, because a fabricated expert is the opposite of a quote from a
+real paper. Tavily does not fit `PaperSearch`, because it returns no source id, year or author list
+and takes no year filter.
+
+What it is missing, and what that teaches: it has no paper search, no retries, no timeouts, no cost
+tracking and no persistence in its own code. Those four are the parts Fynd needs most, so this
+reference teaches prompt shape and not pipeline shape.
