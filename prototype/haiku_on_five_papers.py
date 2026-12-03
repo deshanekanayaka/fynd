@@ -22,7 +22,9 @@ import anthropic
 from pydantic import BaseModel
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent / "src"))
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from fynd.cli import find_env_file, read_env_file  # noqa: E402
+from quote_check import appears_in, flattened  # noqa: E402
 
 MODEL = "claude-haiku-4-5"
 INPUT_PER_MILLION = decimal.Decimal("1.00")
@@ -104,10 +106,11 @@ for paper_id, kind in PAPERS:
     )
     seconds = time.monotonic() - started
     gaps = response.parsed_output.gaps
+    flat_text = flattened(text)
     verbatim = 0
     invented = []
     for gap in gaps:
-        if gap.sentence.strip('" ') in text:
+        if appears_in(gap.sentence, flat_text):
             verbatim += 1
         else:
             invented.append(gap.sentence)

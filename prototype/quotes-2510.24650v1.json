@@ -1,0 +1,177 @@
+[
+ {
+  "sentence": "These findings highlight a significant gap between the rapidly expanding body of AI research and its direct application to agricultural-centered crop disease and pest management, suggesting that although foundational AI methods exist, their integration into practical agronomic systems remains limited.",
+  "section": "3.1 What does the overall adoption trajectory of foundation models in crop disease research reveal about the pace and direction of this emerging field?",
+  "why_it_is_a_gap": "The authors identify a gap between available AI research and its practical application to agricultural disease management systems."
+ },
+ {
+  "sentence": "First, there is a lack of large-scale, domain-specific benchmarking to assess their generalization across diverse crop species and field conditions [29].",
+  "section": "Introduction",
+  "why_it_is_a_gap": "The authors note the absence of comprehensive benchmarking standards for evaluating foundation models across different crops and environments."
+ },
+ {
+  "sentence": "Second, identifying crop diseases is inherently complex and often requires the intervention of expert plant pathologists.",
+  "section": "Introduction",
+  "why_it_is_a_gap": "Disease identification complexity and need for expert validation creates a limitation for autonomous FM-based systems."
+ },
+ {
+  "sentence": "For instance, when two disease symptoms appear very similar, FMs may struggle to reason correctly about their causes and differentiate between them.",
+  "section": "Introduction",
+  "why_it_is_a_gap": "Foundation models have difficulty distinguishing between visually similar disease symptoms."
+ },
+ {
+  "sentence": "In such cases, reasoning models may also suffer from an \"overthinking\" phenomenon, generating redundant outputs even after identifying the correct result [30].",
+  "section": "Introduction",
+  "why_it_is_a_gap": "Reasoning models produce unnecessary redundant outputs after already reaching correct conclusions."
+ },
+ {
+  "sentence": "Third, the integration of reasoning frameworks, RL, and adaptive mechanisms with FMs is still in its infancy, limiting their potential for real-time decision-making in autonomous systems [31, 32].",
+  "section": "Introduction",
+  "why_it_is_a_gap": "Integration of reasoning, reinforcement learning, and adaptive mechanisms with FMs is underdeveloped."
+ },
+ {
+  "sentence": "Finally, issues surrounding data governance, model interpretability, and ethical deployment in agricultural settings require urgent attention [33].",
+  "section": "Introduction",
+  "why_it_is_a_gap": "Critical issues related to data governance, model interpretability, and ethical deployment remain unaddressed."
+ },
+ {
+  "sentence": "Although the literature search covered a five-year period, the majority of relevant articles were published in 2023 and 2024.",
+  "section": "3.1 What does the overall adoption trajectory of foundation models in crop disease research reveal about the pace and direction of this emerging field?",
+  "why_it_is_a_gap": "Despite five years of potential research, most relevant work is very recent, indicating the field is nascent."
+ },
+ {
+  "sentence": "These sensors does not have a very wide range of applications especially considering its useful assessment in extracting more information from crops.",
+  "section": "4.1 How does the increasing complexity of image acquisition sensors influence the evolution from traditional image processing to advanced deep learning?",
+  "why_it_is_a_gap": "Thermal sensors have limited applications for extracting useful crop information."
+ },
+ {
+  "sentence": "Although these approaches were limited in scale and real-time capability, it provided foundational research breakthroughs in crop disease identification.",
+  "section": "4.1 How does the increasing complexity of image acquisition sensors influence the evolution from traditional image processing to advanced deep learning?",
+  "why_it_is_a_gap": "Traditional image processing and ML approaches had limitations in scale and real-time performance."
+ },
+ {
+  "sentence": "Although these models can be adapted through one-shot or few-shot learning, their veracity remains limited when it comes to handling domain-specific terminology in plant pathology.",
+  "section": "4.2.2 Vision language models (VLMs) for crop disease detection through reasoning",
+  "why_it_is_a_gap": "Pre-existing VLMs struggle with domain-specific plant pathology terminology despite few-shot adaptation capabilities."
+ },
+ {
+  "sentence": "While ViTs or other similar architectures are commonly used in plant disease diagnosis tasks, it is important to note that their use alone does not qualify a model as foundational.",
+  "section": "4.2.2 Vision language models (VLMs) for crop disease detection through reasoning",
+  "why_it_is_a_gap": "Simply using Vision Transformers does not make a model qualify as a true foundation model."
+ },
+ {
+  "sentence": "For instance, the application of ViT to accurately detect and classify Java Plum leaf disease on limited samples of six classes does not qualify to be a FM for crop disease diagnosis [59].",
+  "section": "4.2.2 Vision language models (VLMs) for crop disease detection through reasoning",
+  "why_it_is_a_gap": "Limited datasets and narrow disease scope prevent models from being classified as true foundation models."
+ },
+ {
+  "sentence": "Although the number of dataset used in this research was moderately large-scale, it did not involve any cross-domain adaptations, a key requirement for a model to be called as a FM.",
+  "section": "4.2.2 Vision language models (VLMs) for crop disease detection through reasoning",
+  "why_it_is_a_gap": "Many existing models lack cross-domain adaptation capabilities required for true foundation model status."
+ },
+ {
+  "sentence": "Despite these promising developments, the adoption of DTs in agriculture is still at an early stage.",
+  "section": "4.4.2 How are digital twin technologies being leveraged for real-time monitoring and decision-making in crop disease management?",
+  "why_it_is_a_gap": "Digital twin technology adoption in agriculture remains in early stages."
+ },
+ {
+  "sentence": "Reviews of the field indicate that many digital twin applications remain proof-of-concept or confined to lab/pilot studies.",
+  "section": "4.4.2 How are digital twin technologies being leveraged for real-time monitoring and decision-making in crop disease management?",
+  "why_it_is_a_gap": "Most digital twin applications have not progressed beyond proof-of-concept or pilot studies."
+ },
+ {
+  "sentence": "For instance, using digital twins for crop growth and disease predictive monitoring is largely in the research phase, and certain areas such as soil health management have seen only limited exploration [64].",
+  "section": "4.4.2 How are digital twin technologies being leveraged for real-time monitoring and decision-making in crop disease management?",
+  "why_it_is_a_gap": "Disease predictive monitoring with digital twins is still in research phase with limited exploration of soil health applications."
+ },
+ {
+  "sentence": "Challenges include the complexity of biological systems, the need for extensive data integration, and the real-time synchronization required between the physical farm and its virtual counterpart.",
+  "section": "4.4.2 How are digital twin technologies being leveraged for real-time monitoring and decision-making in crop disease management?",
+  "why_it_is_a_gap": "Real-time synchronization and biological complexity present significant technical challenges for digital twin implementation."
+ },
+ {
+  "sentence": "Although RL applications in precision agriculture are still emerging, existing examples illustrate a range of uses from low-level hardware control to high-level strategic decision-making, potentially addressing fundamental challenges of traditional rule-based crop management systems.",
+  "section": "4.4.1 How are reinforcement learning, adaptive learning, and experience-driven approaches being applied in agricultural robotics for crop disease management?",
+  "why_it_is_a_gap": "Reinforcement learning applications in agriculture are still in emerging stages."
+ },
+ {
+  "sentence": "Crop disease and pest data requires verification by an expert pathologist: While FMs such as Stable Diffusion or GPT-based image generators can produce large numbers of high-resolution synthetic images of crop diseases, the quality of these images heavily depends on the accuracy of the training data.",
+  "section": "5 Challenges and Opportunities of Foundation Models for Precision Crop Disease Management",
+  "why_it_is_a_gap": "Synthetic disease images require expert pathologist verification, and their quality depends on training data accuracy."
+ },
+ {
+  "sentence": "Verification by an expert pathologist remains critical to ensure that the synthetic images accurately reflect real disease symptoms.",
+  "section": "5 Challenges and Opportunities of Foundation Models for Precision Crop Disease Management",
+  "why_it_is_a_gap": "Expert verification is still necessary to validate synthetic disease image quality."
+ },
+ {
+  "sentence": "Moreover, in-field identification is inherently challenging due to environmental variability, overlapping symptoms, and early-stage subtle manifestations.",
+  "section": "5 Challenges and Opportunities of Foundation Models for Precision Crop Disease Management",
+  "why_it_is_a_gap": "In-field disease identification is difficult due to environmental variability and symptom overlap."
+ },
+ {
+  "sentence": "In many cases, lab-based confirmation, such as PCR testing or pathogen isolation, is necessary to validate the diagnosis.",
+  "section": "5 Challenges and Opportunities of Foundation Models for Precision Crop Disease Management",
+  "why_it_is_a_gap": "Laboratory confirmation is often required despite AI-based diagnosis systems."
+ },
+ {
+  "sentence": "Many text-to-image generative FMs may struggle to differentiate between visually similar disease symptoms, potentially producing unrealistic or misleading images.",
+  "section": "5 Challenges and Opportunities of Foundation Models for Precision Crop Disease Management",
+  "why_it_is_a_gap": "FMs have difficulty differentiating between visually similar disease symptoms in generated images."
+ },
+ {
+  "sentence": "For example, in watermelons, early anthracnose lesions may resemble damage from leaf miners.",
+  "section": "5 Challenges and Opportunities of Foundation Models for Precision Crop Disease Management",
+  "why_it_is_a_gap": "Specific example of visually similar disease symptoms that FMs may confuse."
+ },
+ {
+  "sentence": "Similarly, in tomatoes, early bacterial spot infections can appear similar to early blight lesions, and in wheat, Septoria leaf blotch can be mistaken for tan spot.",
+  "section": "5 Challenges and Opportunities of Foundation Models for Precision Crop Disease Management",
+  "why_it_is_a_gap": "Multiple crop examples where disease symptoms are difficult to differentiate."
+ },
+ {
+  "sentence": "Digital twins promise to mirror crop and disease dynamics in real time, but their effectiveness hinges on the fidelity of underlying models.",
+  "section": "5 Challenges and Opportunities of Foundation Models for Precision Crop Disease Management",
+  "why_it_is_a_gap": "Digital twin effectiveness depends on model fidelity which presents an unmet challenge."
+ },
+ {
+  "sentence": "Biological systems are inherently variable, and integrating multi-modal sensor data into accurate, continuously updated simulations remains a challenge.",
+  "section": "5 Challenges and Opportunities of Foundation Models for Precision Crop Disease Management",
+  "why_it_is_a_gap": "Integrating multi-modal sensor data into accurate continuous simulations remains unsolved."
+ },
+ {
+  "sentence": "Reflecting the stochastic nature of pest outbreaks, weather effects, and host-pathogen interactions in virtual environments remains a critical hurdle.",
+  "section": "5 Challenges and Opportunities of Foundation Models for Precision Crop Disease Management",
+  "why_it_is_a_gap": "Capturing stochastic biological processes in virtual simulations is a critical unmet challenge."
+ },
+ {
+  "sentence": "Applying RL in real-world agriculture is constrained by safety and efficiency concerns.",
+  "section": "5 Challenges and Opportunities of Foundation Models for Precision Crop Disease Management",
+  "why_it_is_a_gap": "Safety and efficiency concerns limit real-world application of reinforcement learning in agriculture."
+ },
+ {
+  "sentence": "Training an RL agent directly in the field risks crop losses, excess chemical use, or equipment damage.",
+  "section": "5 Challenges and Opportunities of Foundation Models for Precision Crop Disease Management",
+  "why_it_is_a_gap": "Direct field training of RL agents poses risks to crops and resources."
+ },
+ {
+  "sentence": "While digital twins provide a safer training ground, the design of appropriate reward functions, coverage of diverse scenarios, and transfer of policies from simulation to field (the sim-to-real gap) remain open research problems.",
+  "section": "5 Challenges and Opportunities of Foundation Models for Precision Crop Disease Management",
+  "why_it_is_a_gap": "Reward function design, scenario coverage, and sim-to-real transfer remain unsolved research problems."
+ },
+ {
+  "sentence": "Most current research still treats perception, simulation, and decision-making separately.",
+  "section": "5 Challenges and Opportunities of Foundation Models for Precision Crop Disease Management",
+  "why_it_is_a_gap": "Current research fails to integrate perception, simulation, and decision-making into unified systems."
+ },
+ {
+  "sentence": "Achieving robust closed-loop disease management requires unifying FMs for perception, DTs for simulation, and RL for adaptive decision-making in dynamic environments.",
+  "section": "5 Challenges and Opportunities of Foundation Models for Precision Crop Disease Management",
+  "why_it_is_a_gap": "Integration of FMs, digital twins, and RL into unified closed-loop systems remains unachieved."
+ },
+ {
+  "sentence": "The complexity of building such cyber-physical systems, resilient to weather variability, pathogen evolution, and incomplete data, is both a challenge and an opportunity for the field.",
+  "section": "5 Challenges and Opportunities of Foundation Models for Precision Crop Disease Management",
+  "why_it_is_a_gap": "Building resilient cyber-physical systems capable of handling real-world complexity is a major unsolved challenge."
+ }
+]
