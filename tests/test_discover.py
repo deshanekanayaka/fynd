@@ -1,9 +1,14 @@
-"""The promise the discovery seam keeps.
+"""The two promises the discovery seam keeps.
 
 A run with the stubs stores one paper, one quote and one proposal, and the run
-row holds both a start time and a finish time. The defect this catches is any
-step that stops writing its row.
+row holds both a start time and a finish time. A run that dies keeps its
+record and nothing else. The defects these catch are a step that stops writing
+its row, and a failure record written where the rollback takes it away.
 """
+
+import dataclasses
+
+import pytest
 
 from fynd import stubs
 from fynd.pipeline import discover
@@ -16,8 +21,10 @@ SELECT
 """
 
 
-def test_a_stub_run_stores_one_paper_one_quote_and_one_proposal(seeded, tmp_path):
-    summary = discover("agriculture", stubs.adapters(seeded, tmp_path))
+def test_a_stub_run_stores_one_paper_one_quote_and_one_proposal(
+    seeded, bookkeeping, tmp_path
+):
+    summary = discover("agriculture", stubs.adapters(seeded, bookkeeping, tmp_path))
 
     assert summary.status == "finished"
     assert summary.step_counts == {
@@ -40,3 +47,38 @@ def test_a_stub_run_stores_one_paper_one_quote_and_one_proposal(seeded, tmp_path
     assert seeded.execute(
         "SELECT status FROM proposals WHERE id = %s", (summary.proposal_ids[0],)
     ).fetchone() == ("queued",)
+
+
+class FallingOverModels(stubs.StubModels):
+    """The stub models, except that the last paid step dies."""
+
+    def judge(self, draft):
+        raise RuntimeError("the judge fell over")
+
+
+def test_a_failed_run_keeps_its_record_and_nothing_else(seeded, bookkeeping, tmp_path):
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path), models=FallingOverModels()
+    )
+
+    with pytest.raises(RuntimeError):
+        discover("agriculture", adapters)
+
+    # Read through the other connection, which cannot see a row the work
+    # transaction has not committed. Whatever it can see was committed on its
+    # own, which is the promise.
+    run_id, status, failure_reason, step_counts = bookkeeping.execute(
+        "SELECT id, status, failure_reason, step_counts FROM discovery_runs "
+        "WHERE problem_domain = 'agriculture'"
+    ).fetchone()
+    assert status == "failed"
+    assert failure_reason == "the judge fell over"
+    # The counts say how far the run got, so the next morning the record alone
+    # answers the question.
+    assert step_counts == {"papers": 1, "skipped": 0, "quotes": 1, "proposals": 0}
+
+    # And nothing else. The work is thrown away, because half an idea in the
+    # database is worse than no idea.
+    assert bookkeeping.execute(
+        "SELECT count(*) FROM quotes WHERE discovery_run_id = %s", (run_id,)
+    ).fetchone() == (0,)

@@ -44,18 +44,19 @@ def new_id() -> str:
     return uuid.uuid4().hex
 
 
-def start_run(connection: psycopg.Connection, problem_domain: str) -> str:
+def start_run(bookkeeping: psycopg.Connection, problem_domain: str) -> str:
     """Record that a run started, before the run does anything else.
 
     Args:
-        connection: The open database connection.
+        bookkeeping: The connection that commits on its own, so the record
+            outlives the work it describes.
         problem_domain: The field the run searches in.
 
     Returns:
         The id of the new run. Every later write carries it.
     """
     run_id = new_id()
-    connection.execute(
+    bookkeeping.execute(
         "INSERT INTO discovery_runs (id, problem_domain, status) "
         "VALUES (%s, %s, 'running')",
         (run_id, problem_domain),
@@ -64,7 +65,7 @@ def start_run(connection: psycopg.Connection, problem_domain: str) -> str:
 
 
 def finish_run(
-    connection: psycopg.Connection,
+    bookkeeping: psycopg.Connection,
     run_id: str,
     status: str,
     step_counts: dict[str, int],
@@ -73,7 +74,8 @@ def finish_run(
     """Record how a run ended.
 
     Args:
-        connection: The open database connection.
+        bookkeeping: The connection that commits on its own, so the record of
+            a failed run survives the rollback of the work.
         run_id: The run to close.
         status: Either "finished" or "failed".
         step_counts: How many rows each step wrote, which says how far a failed
@@ -81,7 +83,7 @@ def finish_run(
         failure_reason: The text of the error, or None for a run that finished.
     """
     # WHERE finished_at IS NULL, so a second call cannot move the finish time.
-    connection.execute(
+    bookkeeping.execute(
         """
         UPDATE discovery_runs
         SET finished_at = now(), status = %s, step_counts = %s, failure_reason = %s
@@ -92,7 +94,7 @@ def finish_run(
 
 
 def record_cost(
-    connection: psycopg.Connection, run_id: str, step: str, cost: ModelCost
+    bookkeeping: psycopg.Connection, run_id: str, step: str, cost: ModelCost
 ) -> None:
     """Write the model_calls row for one paid call.
 
@@ -100,13 +102,17 @@ def record_cost(
     reports what its call cost. Four of the nine steps pay for a call, so the
     insert sits in one place rather than in four.
 
+    The row goes on the bookkeeping connection. The call was paid for whatever
+    happens next, and the ten pound monthly cap is counted from these rows, so
+    a row rolled back with the work would hide real money.
+
     Args:
-        connection: The open database connection.
+        bookkeeping: The connection that commits on its own.
         run_id: The run the call belongs to.
         step: The step that made the call, for example "judge".
         cost: What the call cost.
     """
-    connection.execute(
+    bookkeeping.execute(
         """
         INSERT INTO model_calls (
             id, discovery_run_id, step, model, tokens_in, tokens_out,
@@ -144,11 +150,12 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
             happened.
     """
     connection = adapters.connection
+    bookkeeping = adapters.bookkeeping
     step_counts = {"papers": 0, "skipped": 0, "quotes": 0, "proposals": 0}
     proposal_ids: list[str] = []
     now = datetime.datetime.now(datetime.UTC)
 
-    run_id = start_run(connection, problem_domain)
+    run_id = start_run(bookkeeping, problem_domain)
     try:
         # 1. Search for papers. The search words come out of the database, so a
         #    query that stops paying off can be switched off with no code
@@ -227,7 +234,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
             stored = []
             with connection.transaction():
                 found_gaps, cost = adapters.models.find_gap_sentences(full_text)
-                record_cost(connection, run_id, "find_gap_sentences", cost)
+                record_cost(bookkeeping, run_id, "find_gap_sentences", cost)
                 for gap in found_gaps:
                     quote_id = new_id()
                     connection.execute(
@@ -257,9 +264,9 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
             # 7. Write the proposal, and say its quote again in plain words.
             with connection.transaction():
                 draft, cost = adapters.models.write_proposal(gap, solutions)
-                record_cost(connection, run_id, "write_proposal", cost)
+                record_cost(bookkeeping, run_id, "write_proposal", cost)
                 summary, cost = adapters.models.plain_summary(gap.sentence)
-                record_cost(connection, run_id, "plain_summary", cost)
+                record_cost(bookkeeping, run_id, "plain_summary", cost)
                 connection.execute(
                     "UPDATE quotes SET plain_summary = %s WHERE id = %s",
                     (summary, quote_id),
@@ -268,7 +275,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
             # 8. Score the proposal, so step 9 can store the score with it.
             with connection.transaction():
                 score, cost = adapters.models.judge(draft)
-                record_cost(connection, run_id, "judge", cost)
+                record_cost(bookkeeping, run_id, "judge", cost)
 
             # 9. Route it. The proposal row is written once and complete, with
             #    its score already in it, and is left queued, which means no
@@ -320,14 +327,14 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
             proposal_ids.append(proposal_id)
             step_counts["proposals"] += 1
     except Exception as error:
-        # Every step wrote inside its own savepoint, so a database error rolled
-        # back only that step and the transaction is still usable. Without that
-        # this update would itself fail, and its error would replace the real
-        # cause.
-        finish_run(connection, run_id, "failed", step_counts, str(error))
+        # The record goes on its own connection, so it survives the rollback
+        # that throws the work away. Every step also wrote inside its own
+        # savepoint, which keeps the work transaction usable, so a step that
+        # failed on the database does not stop the steps after it.
+        finish_run(bookkeeping, run_id, "failed", step_counts, str(error))
         raise
 
-    finish_run(connection, run_id, "finished", step_counts, None)
+    finish_run(bookkeeping, run_id, "finished", step_counts, None)
     return RunSummary(
         run_id=run_id,
         problem_domain=problem_domain,

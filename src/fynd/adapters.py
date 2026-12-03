@@ -159,12 +159,20 @@ class Host(Protocol):
 class Adapters:
     """Everything outside Fynd that one command touches.
 
-    The connection rides in the bundle so that discover and publish keep the
-    signature the ticket names. The caller owns the transaction: nothing inside
-    either command commits.
+    Two connections ride in the bundle, so that discover and publish keep the
+    signature the ticket names.
+
+    connection carries the work. The caller owns that transaction, and nothing
+    in either command commits it, so a crashed run throws its rows away.
+
+    bookkeeping carries the record of the run and the money it spent. It
+    commits each statement on its own, because a record written inside the
+    work's transaction would be rolled back with the work it describes, and
+    then a failed run would leave nothing to read the next morning.
     """
 
     connection: psycopg.Connection
+    bookkeeping: psycopg.Connection
     papers: PaperSearch
     full_text: FullText
     solutions: SolutionSearch
@@ -172,11 +180,13 @@ class Adapters:
     host: Host
 
 
-def live(connection: psycopg.Connection) -> Adapters:
+def live(connection: psycopg.Connection, bookkeeping: psycopg.Connection) -> Adapters:
     """Build the bundle that talks to the real services.
 
     Args:
         connection: The open database connection the pipeline writes through.
+        bookkeeping: The connection that commits on its own, for the record of
+            the run and what it spent.
 
     Returns:
         The bundle of real adapters.

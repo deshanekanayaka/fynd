@@ -19,8 +19,10 @@ from fynd.publish import PublishRefused, publish
 PILE = "SELECT status, published_at IS NOT NULL FROM proposals WHERE id = %s"
 
 
-def test_a_summarized_proposal_goes_live_with_three_pages(seeded, tmp_path):
-    adapters = stubs.adapters(seeded, tmp_path)
+def test_a_summarized_proposal_goes_live_with_three_pages(
+    seeded, bookkeeping, tmp_path
+):
+    adapters = stubs.adapters(seeded, bookkeeping, tmp_path)
     proposal_id = discover("agriculture", adapters).proposal_ids[0]
 
     written = publish(proposal_id, adapters)
@@ -33,8 +35,10 @@ def test_a_summarized_proposal_goes_live_with_three_pages(seeded, tmp_path):
     assert seeded.execute(PILE, (proposal_id,)).fetchone() == ("published", True)
 
 
-def test_a_proposal_whose_quote_has_no_summary_is_refused(seeded, tmp_path):
-    adapters = stubs.adapters(seeded, tmp_path)
+def test_a_proposal_whose_quote_has_no_summary_is_refused(
+    seeded, bookkeeping, tmp_path
+):
+    adapters = stubs.adapters(seeded, bookkeeping, tmp_path)
     summary = discover("agriculture", adapters)
     proposal_id = summary.proposal_ids[0]
     # Take the plain summary back off, which is the state a run that stopped
@@ -51,8 +55,8 @@ def test_a_proposal_whose_quote_has_no_summary_is_refused(seeded, tmp_path):
     assert list(tmp_path.iterdir()) == []
 
 
-def test_a_rejected_proposal_is_refused(seeded, tmp_path):
-    adapters = stubs.adapters(seeded, tmp_path)
+def test_a_rejected_proposal_is_refused(seeded, bookkeeping, tmp_path):
+    adapters = stubs.adapters(seeded, bookkeeping, tmp_path)
     proposal_id = discover("agriculture", adapters).proposal_ids[0]
     seeded.execute(
         "UPDATE proposals SET reject_reason = 'weak' WHERE id = %s", (proposal_id,)

@@ -19,6 +19,26 @@ class PublishRefused(Exception):
     """Raised when a proposal must not go live, and nothing has been written."""
 
 
+def refuse_without_summary(proposal_id: str, plain_summary: str | None) -> None:
+    """Refuse a proposal whose quote has no plain summary.
+
+    An empty summary on a live page would break the one promise the catalog
+    makes to a reader who does not read papers, so the proposal waits in the
+    queue instead.
+
+    Args:
+        proposal_id: The proposal the quote belongs to.
+        plain_summary: The summary read out of the database.
+
+    Raises:
+        PublishRefused: If the summary is missing or holds only spaces.
+    """
+    if plain_summary is None or not plain_summary.strip():
+        raise PublishRefused(
+            f"Proposal {proposal_id} cites a quote with no plain summary."
+        )
+
+
 def read_site(connection: psycopg.Connection) -> SiteExport:
     """Read everything the site shows out of the database.
 
@@ -60,6 +80,11 @@ def read_site(connection: psycopg.Connection) -> SiteExport:
         ).fetchall()
         quotes = []
         for sentence, plain_summary, paper_title, paper_url, paper_year in quote_rows:
+            # Checked again here, because this reads every published proposal
+            # and not only the one going live. An earlier proposal whose
+            # summary was taken away would otherwise reach the host as an
+            # empty box and fail there, halfway through a build.
+            refuse_without_summary(proposal_id, plain_summary)
             quotes.append(
                 CitedQuote(
                     sentence=sentence,
@@ -132,14 +157,9 @@ def publish(proposal_id: str, adapters: Adapters) -> list[pathlib.Path]:
         (proposal_id,),
     ).fetchall()
 
-    # The refusal comes before any write. An empty summary on a live page
-    # would break the one promise the catalog makes to a reader who does not
-    # read papers, so the proposal waits in the queue instead.
+    # The refusal comes before any write, so a refused proposal stays queued.
     for (plain_summary,) in cited:
-        if plain_summary is None or not plain_summary.strip():
-            raise PublishRefused(
-                f"Proposal {proposal_id} cites a quote with no plain summary."
-            )
+        refuse_without_summary(proposal_id, plain_summary)
 
     # The database is written before anything is built, because the database is
     # the truth and the pages are a copy of it. A failed build then loses

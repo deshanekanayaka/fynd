@@ -4,6 +4,35 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-03: Two connections, and what psycopg does with a transaction block
+
+The record of a run rides on its own connection, as the entry of 1 December asked for. The bundle
+now holds two connections. `connection` carries the work, and the caller owns that transaction.
+`bookkeeping` commits each statement on its own, and it carries the `discovery_runs` row and the
+`model_calls` rows.
+
+The `model_calls` rows moved with it. The call was paid for whatever happens next, and the ten
+pound monthly cap is counted from these rows, so a row thrown away with the work would hide real
+money.
+
+The cost of the second connection is paid by the tests. A committed `discovery_runs` row points at
+`problem_domains.name` by foreign key, and Postgres cannot see a row that another connection has
+not committed, so the three rows a run needs are now committed by the fixture and deleted after the
+test. The delete has to run after the work transaction ends, or it waits on that transaction's lock
+and the test hangs.
+
+The review on 3 December found the reason the earlier promise failed. In psycopg a
+`with connection.transaction()` block is a savepoint only when another transaction block already
+holds the connection. When it is the outermost block it commits at the end. The pipeline opens one
+block per step, so with no caller holding a transaction every step committed on its own, and the
+tests had been leaving their rows in the database. The fixture now opens the outer block the real
+caller owns, which is what turns each step into a savepoint.
+
+Cost to change later: low. Two fields in one dataclass, and the three bookkeeping functions name
+the connection they take.
+
+---
+
 ## 2026-12-01: A crashed run keeps its record and nothing else
 
 A run that dies halfway throws away every row it wrote, and keeps one row: the `discovery_runs` row
@@ -74,10 +103,13 @@ command touches.
 Each step writes inside its own savepoint. Without one, a database error aborts the transaction and
 the update that records the failure throws InFailedSqlTransaction, which replaces the real cause.
 That was measured against the real database on 29 November by leaving out a research domain row so
-step 9 tripped a foreign key. With the savepoints the rows the earlier steps wrote stay, the counts
-say how far the run got, and migration 002 adds a failure_reason column for the error itself. The
-counts are taken after each savepoint closes, so a crash cannot leave a count of rows that are no
-longer there.
+step 9 tripped a foreign key. The counts say how far the run got, and migration 002 adds a
+failure_reason column for the error itself. The counts are taken after each savepoint closes, so a
+crash cannot leave a count of rows that are no longer there.
+
+Corrected on 3 December. This paragraph used to say that the rows the earlier steps wrote stay.
+They do not. The entry of 1 December explains why, and the entry of 3 December explains the part
+psycopg plays in it.
 
 Cost to change later: the seams are a day while the adapters are still stubs, because only the
 adapter files and the one call site change. The savepoints are an hour. The failure_reason column

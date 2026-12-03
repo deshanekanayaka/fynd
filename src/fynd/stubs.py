@@ -178,11 +178,13 @@ def _file_name(value: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", value.lower()).strip("-")
 
 
-def adapters(connection, root: pathlib.Path) -> Adapters:
+def adapters(connection, bookkeeping, root: pathlib.Path) -> Adapters:
     """Build the bundle of stubs.
 
     Args:
         connection: The open database connection the pipeline writes through.
+        bookkeeping: The connection that commits on its own, for the record of
+            the run and what it spent.
         root: The folder the stub host writes its pages into.
 
     Returns:
@@ -190,6 +192,7 @@ def adapters(connection, root: pathlib.Path) -> Adapters:
     """
     return Adapters(
         connection=connection,
+        bookkeeping=bookkeeping,
         papers=StubPaperSearch(),
         full_text=StubFullText(),
         solutions=StubSolutionSearch(),
