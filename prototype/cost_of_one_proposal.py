@@ -29,7 +29,9 @@ import anthropic
 from pydantic import BaseModel
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent.parent / "src"))
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from fynd.cli import find_env_file, read_env_file  # noqa: E402
+from quote_check import appears_in, flattened  # noqa: E402
 
 # One real paper, open access under CC BY 4.0, found through the arXiv API with
 # the query "crop disease" and "deep learning". A benchmark paper was chosen on
@@ -38,11 +40,22 @@ PAPER_ID = "2610.04456v1"
 PAPER_TITLE = "Multi-Crop Leaf Disease Recognition: A Unified Benchmark and Cross-Region Study"
 PAPER_URL = f"https://arxiv.org/abs/{PAPER_ID}"
 
-MODEL = "claude-opus-5"
+# Dollars per million tokens, input then output.
+PRICES = {
+    "claude-opus-5": (decimal.Decimal("5.00"), decimal.Decimal("25.00")),
+    "claude-haiku-4-5": (decimal.Decimal("1.00"), decimal.Decimal("5.00")),
+}
 
-# Dollars per million tokens for claude-opus-5.
-INPUT_PER_MILLION = decimal.Decimal("5.00")
-OUTPUT_PER_MILLION = decimal.Decimal("25.00")
+# One model per step, settled on 3 December against measured runs. The cheap
+# model copies sentences out of a paper and says one sentence again in plain
+# words. The strong model writes what a student reads and scores what reaches
+# the public catalog.
+STEP_MODELS = {
+    "find_gap_sentences": "claude-haiku-4-5",
+    "write_proposal": "claude-opus-5",
+    "plain_summary": "claude-haiku-4-5",
+    "judge": "claude-opus-5",
+}
 
 CACHE = pathlib.Path(__file__).parent / f"paper-{PAPER_ID}.txt"
 
@@ -101,9 +114,11 @@ class Meter:
 
     def call(self, step: str, output_format, prompt: str):
         """Make one call, record what it cost, and return what it produced."""
+        model = STEP_MODELS[step]
+        input_price, output_price = PRICES[model]
         started = time.monotonic()
         response = client.messages.parse(
-            model=MODEL,
+            model=model,
             max_tokens=16000,
             messages=[{"role": "user", "content": prompt}],
             output_format=output_format,
@@ -111,13 +126,13 @@ class Meter:
         took_ms = int((time.monotonic() - started) * 1000)
         usage = response.usage
         cost = (
-            decimal.Decimal(usage.input_tokens) * INPUT_PER_MILLION
-            + decimal.Decimal(usage.output_tokens) * OUTPUT_PER_MILLION
+            decimal.Decimal(usage.input_tokens) * input_price
+            + decimal.Decimal(usage.output_tokens) * output_price
         ) / decimal.Decimal(1_000_000)
         self.rows.append((step, usage.input_tokens, usage.output_tokens, took_ms, cost))
         print(
-            f"  {step:<20} in {usage.input_tokens:>7}  out {usage.output_tokens:>6}  "
-            f"{took_ms/1000:>6.1f}s  ${cost:.4f}"
+            f"  {step:<20} {model:<17} in {usage.input_tokens:>6}  "
+            f"out {usage.output_tokens:>5}  {took_ms/1000:>6.1f}s  ${cost:.4f}"
         )
         return response.parsed_output
 
@@ -126,7 +141,7 @@ class Meter:
         seconds = sum(row[3] for row in self.rows) / 1000
         print()
         print(f"One proposal: ${total:.4f} and {seconds:.0f} seconds across "
-              f"{len(self.rows)} paid calls, on {MODEL}.")
+              f"{len(self.rows)} paid calls, one model per step.")
         print(f"Four proposals, the launch sample: about ${total * 4:.2f}.")
         print(f"A ten pound cap, at about $1.26 to the pound: roughly "
               f"{int(decimal.Decimal('12.60') / total)} proposals.")
@@ -155,11 +170,19 @@ gaps = meter.call(
     f"PAPER:\n{text}",
 ).gaps
 
-print(f"\n{len(gaps)} gap sentences found.")
+flat_text = flattened(text)
+kept = []
+dropped = 0
 for gap in gaps:
-    found = gap.sentence.strip('" ') in text
-    print(f"  [{'in the paper' if found else 'NOT IN THE PAPER'}] "
-          f"({gap.section}) {gap.sentence[:150]}")
+    if appears_in(gap.sentence, flat_text):
+        kept.append(gap)
+    else:
+        dropped += 1
+print(f"\n{len(gaps)} gap sentences found, {len(kept)} really in the paper, "
+      f"{dropped} dropped by the quote check.")
+for gap in kept[:3]:
+    print(f"  ({gap.section}) {gap.sentence[:150]}")
+gaps = kept
 
 if not gaps:
     meter.report()
