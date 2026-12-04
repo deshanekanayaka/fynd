@@ -126,9 +126,10 @@ class SolutionSearch(Protocol):
         ...
 
 
-# One Models seam and not three, because one account, one key and one bill sit
-# behind every paid call. Every method hands back the value the pipeline needs,
-# already in a Fynd type, and the cost facts for the model_calls row.
+# One Models seam and not three, because the step decides the model and the
+# caller decides the provider and the key. Every method hands back the value the
+# pipeline needs, already in a Fynd type, and the cost facts for the
+# model_calls row.
 class Models(Protocol):
     def find_gap_sentences(self, full_text: str) -> tuple[list[Gap], ModelCost]:
         """Pull the gap sentences out of one paper."""

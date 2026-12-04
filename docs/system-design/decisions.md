@@ -4,6 +4,179 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-04: The watched run is the product, and a stranger watches a replay
+
+The home page leads with the run and not with the catalog. A visitor picks a problem domain, starts
+a run, and watches it search for papers, read them, check the quotes and write proposals. The
+proposals from earlier runs sit below as the record of what the machine already produced.
+
+Nothing in the pipeline changes. The decision of 3 December already pays for a run with the
+visitor's own key and already shows each proposal the moment it passes the checks. What changes is
+which half the page leads with, and the reason is that a list of four finished rows reads as a
+static website, while the same work watched live reads as a system.
+
+A stranger has no key, so a stranger gets a replay. One real run is recorded in full, and the page
+plays that recording back step by step when the visitor presses a button. The replay costs nothing,
+works when every outside service is down, and cannot be abused, so it is the demonstration and the
+own-key run is the real thing behind it.
+
+The replay shows the failures as well as the successes. The paper that returned a 404 and the quote
+that failed the strict search and passed the normalized one are the interesting parts, because they
+are the evidence that the checks do work.
+
+Free live runs paid for by the owner were weighed and not chosen. A hundred runs of four proposals
+each costs about £24 at the measured $0.0766 per proposal, which is affordable, and it still breaks
+when the money runs out or a provider is slow. The replay has neither failure, and it can be added
+to later.
+
+Cost to change later: low. The catalog pages of issue 13 are unchanged, and leading with the run is
+one page and the order of two sections.
+
+---
+
+## 2026-12-04: A run writes down its own story, because a replay can only show what was stored
+
+A replay is only as good as the record behind it. Today a finished run leaves `discovery_runs`,
+`model_calls`, the papers, the quotes and the proposals, which gives the totals and the money. It
+does not give the story, so it plays back as a progress bar.
+
+So every run records what happened at each step: the query the search ran, the paper that could not
+be read and the reason, the quote that failed the strict search, the number of quotes dropped, the
+score the judge gave, and the time each step started and finished. The owner's own offline runs
+record the same thing, because one mode is easier to reason about than two.
+
+This work belongs in issues 5 through 8 as each step is built, and not in a ticket after them. A
+step that runs before the record exists leaves nothing behind, and the first real runs are the ones
+worth replaying.
+
+The cost accepted here is one more table and a write on every step of every run. The write is cheap
+beside a paid model call, and the same rows answer a question the project already has, which is why
+a run produced nothing.
+
+Cost to change later: moderate. Adding the record after the pipeline is finished means going back
+through every step, and the runs that already happened stay unreplayable.
+
+---
+
+## 2026-12-04: The skills the job adverts ask for, written down at last
+
+The owner collected twelve job adverts for artificial intelligence engineering roles and nothing in
+this repository recorded what they ask for. They are now counted in
+[target-skills.md](../target-skills.md), which is the input every later plan reads.
+
+The finding is not that the plan misses these skills. The plan names almost all of them, and parks
+every one of them. The Model Context Protocol server and the move to a cloud platform with
+Terraform sit in the Later list of docs/PRD.md. Embeddings reach the file only as a reason to pick
+Postgres. The grading rule in docs/retrieval-set-grading-rule.md carries a working retrieval
+measurement from the earlier project and nothing uses it.
+
+A skill scheduled for after launch is not in the thing a reader opens, so three of them move into
+version 1: retrieval, the agent loop, and the cloud. The entries below say where each one goes.
+
+Cost to change later: none. The file is a list and not a commitment to code.
+
+---
+
+## 2026-12-04: A visitor's run executes on a free scale-to-zero service
+
+A watched run needs a server, and the site is static files on Cloudflare Pages. So the site stays
+where it is and the run moves to one small service with an endpoint that streams its steps.
+
+The owner pays nothing after the deploy, so the service has to be free when idle and free in normal
+use. AWS Lambda and Google Cloud Run both advertise a permanent free allowance rather than a twelve
+month trial, and both scale to zero. A four proposal run takes about three and a half minutes, which
+fits inside the limits of either.
+
+Terraform describes whichever one is chosen, which is the reason this work moves out of the Later
+list and into issue 14. The platform choice waits for issue 14's own design round, because it turns
+on how the run streams its progress and not on preference.
+
+Two guards go with it. A budget alert set at zero, and a read of the current free tier page before
+the commit, because the terms of a free tier change and a document is not a promise.
+
+Cost to change later: moderate. The service is one container behind one endpoint, and moving it
+between the two platforms is a day. Not having it means Option B does not exist.
+
+---
+
+## 2026-12-04: LangGraph on the paper-finding loop, and nowhere else
+
+The 1 December entry left this open. It is now settled in the direction that entry pointed.
+
+The paper-finding part of a run is a loop. A query returns papers, the free checks reject all of
+them, and the sensible next move is a different query. That is tool calling with a stopping rule,
+which is the one shape LangGraph makes shorter. It goes in issues 5 and 6, with three tools: search
+for papers, fetch the full text, check a quote.
+
+The other seven steps stay a straight line, for the reason the 1 December entry gave. A graph over a
+straight line holds the run state a second time, and `discovery_runs` already holds it.
+
+Issue 10, the search for software that already exists, uses the same loop and the same tool pattern
+rather than its own. One agent pattern in the codebase is worth more than two, so the open question
+on issue 10 is closed.
+
+The same three tools are also exposed as a Model Context Protocol server, which the Later list of
+docs/PRD.md already wanted. Writing the tools once and serving them twice is why that work moves
+forward rather than waiting.
+
+Cost to change later: low. The loop sits behind the existing seams, so replacing the framework is
+one file.
+
+---
+
+## 2026-12-04: The vector search ranks papers before it merges gaps
+
+Two jobs want embeddings. Merging gap sentences that repeat is issue 9. Ranking the papers a query
+returns is the job docs/retrieval-set-grading-rule.md already measures, with 60 graded papers,
+recall and nDCG.
+
+Ranking goes first, because the measurement exists. A number computed against a graded set on the
+first try is worth more than a feature with no number, and the rule itself says what a grade of 0, 1
+and 2 mean. Issue 9 then reuses the same vectors to merge.
+
+The vectors live in the Postgres database the project already has, through the pgvector extension
+named in the 1 December entry on Postgres. No separate search service joins the diagram.
+
+Cost to change later: low. The column and the index are a migration, and the ranking sits inside the
+loop of issues 5 and 6.
+
+---
+
+## 2026-12-04: The seed catalog grows to five problem domains
+
+The 3 December entry put the launch sample at one problem domain and four proposals, on the grounds
+that filling more costs money the project does not have. The measurement in the same session says
+one proposal costs $0.0766, so a hundred proposals cost about £6, which the ten pound cap of NFR15
+already allows.
+
+So the sample is five problem domains of about twenty proposals. Five is enough for the domain
+filters to do visible work, and twenty rows is the page length the 26 November entry on pagination
+was written for.
+
+This is the owner's own money and his own runs, once, before launch. It does not change who pays for
+a visitor's run.
+
+Cost to change later: none in code. It is a longer run of the same pipeline.
+
+---
+
+## 2026-12-04: The run record is the trace, and the same events also go to Langfuse
+
+Issue 27 writes a `run_steps` row for every step of every run. That table is what the replay reads,
+so it stays whatever else is added.
+
+A hosted tracing tool cannot be replayed out of the project's own database, which is why it does not
+replace the table. It does answer a different question, which is what the last hundred runs looked
+like, and six of the twelve adverts ask for exactly that. So each step event is written twice, once
+to `run_steps` and once to Langfuse.
+
+The second write is a few lines behind the same seam, and it fails without stopping a run, because a
+trace is not the work.
+
+Cost to change later: low. Dropping the second write is deleting one call.
+
+---
+
 ## 2026-12-03: The product shape, and who pays for a run
 
 Fynd is not a thesis submission. The owner has graduated, and the project exists to show artificial

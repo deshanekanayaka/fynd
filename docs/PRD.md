@@ -1,6 +1,6 @@
 # Fynd: Product Requirements Document
 
-**Status:** v1.0, complete (21 Nov 2026). Amended 28 Nov 2026 and 3 Dec 2026 during system design: see docs/system-design/decisions.md for the reasoning behind every change. The 3 December amendment changes who pays for a discovery run and removes the review queue from version 1. New requirements are appended with the next free number rather than inserted, so every existing reference to a number still points at the same requirement.
+**Status:** v1.0, complete (21 Nov 2026). Amended 28 Nov 2026, 3 Dec 2026 and 4 Dec 2026 during system design: see docs/system-design/decisions.md for the reasoning behind every change. The 3 December amendment changes who pays for a discovery run and removes the review queue from version 1. The 4 December amendment makes the watched run the thing the home page leads with, and brings the agent loop, the retrieval ranking, the tool server and the cloud deploy into version 1 from the Later list. New requirements are appended with the next free number rather than inserted, so every existing reference to a number still points at the same requirement.
 **Owner:** Deshan
 **Last updated:** 21 Nov 2026
 
@@ -186,7 +186,9 @@ There are two kinds of discovery run:
 
 Amended 3 December 2026. A requested run is paid for by the student who asks for it, with their own
 model key, because the project holds no key after launch. The catalog a student browses first is a
-small sample the owner paid for once, which is one problem domain and four proposals at launch.
+small sample the owner paid for once, which is five problem domains of about twenty proposals at
+launch. *(amended 4 Dec 2026: was one domain and four proposals, until the measured $0.0766 per
+proposal showed a hundred of them cost about £6.)*
 
 - **FR9.** The system shall offer a "find more ideas for this topic" panel on every problem domain, and the panel shall ask for the student's own model key. *(amended 3 Dec 2026: the panel is always offered, and the student pays)*
 - **FR10.** The system shall name the provider choices it has measured, with the accuracy, cost and speed of each, and shall refuse a provider it has not measured. *(amended 3 Dec 2026: replaces the rate limit, the CAPTCHA and the daily cost cap, which existed because the project paid)*
@@ -195,6 +197,10 @@ small sample the owner paid for once, which is one problem domain and four propo
 - **FR13.** The system shall tell the student if a run produced no proposals that passed validation.
 - **FR27.** The system shall tell the student, before a run starts, roughly what it will cost them and how long it will take. *(added 3 Dec 2026)*
 - **FR28.** The system shall add a requested proposal to the catalog for every student when its judge score reaches the cut line, and shall mark every such proposal as produced and checked automatically. *(added 3 Dec 2026, replacing the review queue in version 1)*
+- **FR29.** The system shall lead the home page with the run rather than the catalog, so a visitor picks a problem domain and starts a run first, and reads the proposals of earlier runs below it. *(added 4 Dec 2026)*
+- **FR30.** The system shall play one recorded run back step by step for a visitor with no model key, showing the steps that failed as well as the steps that passed. *(added 4 Dec 2026, issue 27)*
+- **FR31.** The system shall find papers with a loop that reads what a query returned and writes a different query when the checks reject everything, and shall expose that loop's three tools as a Model Context Protocol server. *(added 4 Dec 2026, issues 5 and 6)*
+- **FR32.** The system shall rank the papers a query returns by meaning as well as by keyword, and shall publish recall and nDCG against the graded set of docs/retrieval-set-grading-rule.md. *(added 4 Dec 2026, issues 5 and 9)*
 
 ### 5.5 Pipeline (behind the scenes)
 
@@ -260,6 +266,7 @@ small sample the owner paid for once, which is one problem domain and four propo
 - **NFR17.** The admin page is accessible only to the owner. API keys stay on the server, never in the browser. *(proposed)*
 - **NFR18.** Analytics, if used, are cookieless, or a consent banner is shown (UK cookie rules). *(proposed)*
 - **NFR21.** A student's own model key is held in memory for the length of their run only. It is never written to the database, never written to a log, and never stored on the host. *(added 3 Dec 2026)*
+- **NFR22.** The infrastructure that runs a student's discovery run costs nothing when idle and nothing in normal use. It runs inside a permanent free allowance on one cloud platform, it is described in Terraform, and a budget alert set at zero guards it. *(added 4 Dec 2026)*
 
 ### Observability
 
@@ -324,8 +331,8 @@ small sample the owner paid for once, which is one problem domain and four propo
 - Sentry (NFR20)
 - Mobile layout
 - Other universities beyond Westminster
-- MCP server exposing the catalog to AI assistants
-- Moving to AWS with Terraform
+- MCP server exposing the catalog to AI assistants *(amended 4 Dec 2026: the server exposing the paper-finding tools is in v1 as FR31. Exposing the catalog itself stays here.)*
+- ~~Moving to AWS with Terraform~~ *(moved into v1 on 4 Dec 2026, as NFR22 and issue 14, because a watched run needs a server)*
 
 ## 9. Risks and open questions
 
