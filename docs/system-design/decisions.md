@@ -727,13 +727,16 @@ No search box in the first version. A student with no idea does not know what to
 twenty research domains the buttons stop fitting on a phone, and a search box over the lists earns
 its place then.
 
-Each category row shows three things: the one-sentence problem statement, the two domain tags, and
+Each proposal row on a domain page shows three things: the one-sentence problem statement, the two domain tags, and
 how many papers state the same gap. That last number is the thing a chat model cannot give a
 student, and it separates a real gap from one author's opinion.
 
 A sketch of all this is an unsaved HTML page, kept out of the repository on purpose.
 
-Still open: whether a category is its own thing, or only a saved view of one problem domain.
+Settled on 4 December 2026: a category is not its own thing. It is the page you get when you
+filter by one problem domain, which is why the glossary calls it a domain page and the database
+holds `problem_domains` and `research_domains` and no table of categories. The word "category" is
+retired, and the entry above keeps it only where it describes what a row shows.
 
 Cost to change later: low now. After proposals exist, adding a domain value is one row plus a
 backfill of the proposals that said "other".
@@ -756,6 +759,11 @@ Decide that before the category page is built.
 
 A second loose end: docs/PRD.md still lists objective signals in several places, so the product
 requirements need an edit to match this decision.
+
+Both loose ends are closed, checked on 4 December 2026. The filter question was answered by the
+entry of 28 November, "Two domains replace the technology filter", and the words "extra
+technology" appear nowhere in docs/PRD.md or docs/CONTEXT.md. "Objective signals" appears in
+neither file either, and docs/agents/domain.md records the term as dropped.
 
 Cost to change later: none now, because nothing is built. After the first proposals exist, adding
 it back means a migration and a backfill of every stored row.
@@ -858,7 +866,7 @@ Three names changed and every column now carries a type. The diagram is the thir
 [system-design.excalidraw](../../system-design.excalidraw).
 
 The table `runs` became `discovery_runs`, because "run" alone says nothing. A discovery run is one
-execution of the whole pipeline for one category, from the paper search to the routing. The column
+execution of the whole pipeline for one problem domain, from the paper search to the routing. The column
 `run_id` follows it and becomes `discovery_run_id`.
 
 The column "the difference" became `how_it_differs`, which is PRD line 198, the reason a proposal
@@ -1066,11 +1074,15 @@ Cost to change later: low. All of this is inside the pipeline script and the pag
 
 ## 2026-11-26: Pagination, and when to add it
 
-Not in the first version. If any one category passes about 50 proposals, add it then.
+Not in the first version. If any one problem domain passes about 50 proposals, add it then.
 
 The launch target is 3 categories with about 20 proposals each. A list of 20 rows is a short page,
 and a student scrolls it faster than they click through pages. Pagination on 20 rows adds code and
 takes away the ability to use the browser find command on the whole list.
+
+Corrected on 3 December 2026. The launch target is now one problem domain and four proposals, so
+pagination is further away than this entry assumed. The reasoning not to build it holds, and the
+trigger of about 50 proposals in one problem domain holds with it.
 
 The trigger is the number above, not a date. The design note in the entry above says to page by
 published date, so the work stays small at that point.

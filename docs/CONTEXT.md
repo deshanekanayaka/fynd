@@ -33,7 +33,7 @@ category page, because a category and a problem domain were the same idea twice.
 
 ## The work
 
-**Discovery run.** One execution of the whole pipeline for one category, from searching for papers
+**Discovery run.** One execution of the whole pipeline for one problem domain, from searching for papers
 to writing proposals and routing them. The owner starts it, and later a schedule does.
 
 **The free checks.** The four checks that cost nothing and run before any model call: the paper
