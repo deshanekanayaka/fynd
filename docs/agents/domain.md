@@ -23,6 +23,8 @@ Single-context repo.
 │   ├── CONTEXT.md              ← the glossary
 │   ├── PRD.md                  ← product requirements
 │   ├── references.md           ← outside projects this repo borrowed from
+│   ├── target-skills.md        ← the skills the owner's target job adverts ask for
+│   ├── retrieval-set-grading-rule.md  ← how a paper in the graded set is graded
 │   ├── agents/                 ← this folder
 │   ├── reference/              ← saved source material
 │   ├── research/               ← read notes on an outside project, with citations

@@ -43,7 +43,7 @@ date, the quote text, the paper title, and the link.
 with the owner is the number that decides when publishing becomes automatic.
 
 **Review queue.** Proposals that passed the checks but are not published yet, waiting for the owner
-to approve, edit or reject them. Version 1 has no queue, because the judge score is the gate.
+to approve, edit or reject them. In version 1 no person works it, because the judge score decides instead.
 
 **Shown to its requester.** A proposal that the visitor whose key paid for it can read, on the page
 where they watched the run. It appears the moment it passes the checks, and nobody else can see it
@@ -57,6 +57,9 @@ whole site from it and pushes the files to the host.
 is charged to them and not to the project.
 
 **Free sample.** The proposals the owner paid for before launch, which a visitor reads with no key.
+
+**Replay.** One recorded discovery run, played back step by step on a page, so a visitor with no key
+sees the work happen. It shows the steps that failed as well as the ones that passed.
 
 ## The system
 
