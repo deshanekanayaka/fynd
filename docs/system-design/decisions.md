@@ -4,6 +4,234 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-03: The product shape, and who pays for a run
+
+Fynd is not a thesis submission. The owner has graduated, and the project exists to show artificial
+intelligence engineering work to employers. That changes what the catalog has to be. Filling many
+problem domains with checked proposals costs money the project does not have, so the catalog
+becomes a small sample the owner pays for once, and the rest is produced on demand.
+
+A visitor who wants more brings their own model key. Their run searches for papers, finds the gap
+sentences, writes the proposals and scores them, and every call in it is paid for by their key. The
+page shows each proposal the moment it passes the checks, so a visitor reads the first one while the
+fourth is still being written.
+
+What a visitor's run produces joins the catalog. It does not stay private to them. Every visitor
+who brings a key therefore fills a problem domain for the owner, and the free sample grows instead
+of staying frozen at whatever the owner could afford once. The cost accepted here is that strangers'
+runs write to the thing the project publishes.
+
+The launch sample is one problem domain and four proposals. One domain is enough to show the
+filters work, and four is enough to show a real page.
+
+Cost to change later: the pipeline is the same either way. Both shapes search for papers, find a
+gap, write a proposal and score it. What changes is what starts a run and what happens to the
+result, which is one page and some text in docs/PRD.md.
+
+---
+
+## 2026-12-03: No person reviews a proposal after launch, so the score is the gate
+
+The owner will not review proposals after the project is deployed, and will not add them by hand.
+A review queue only works if somebody works it, so the queue stops being the gate.
+
+The gate is the judge score. A proposal scoring 8 or above out of ten joins the catalog on its own.
+A proposal below that does not. Every proposal carries a line saying it was produced and checked
+automatically.
+
+This is issue 22, which was written for later and is now required for version 1. Issue 22 already
+holds the shape: a configuration flag, off by default, that has no effect unless the recorded exam
+result met the switch rule. The change is that the recorded result is now kept per provider, so a
+provider that failed the exam cannot publish automatically even when a visitor picks it. The admin
+review screen in issue 15 largely leaves version 1 with it.
+
+One piece of work by hand survives, and the owner accepted it. Issue 16 needs twenty proposals with
+the owner's verdict beside each one, because that is the only way to know the judge agrees with the
+owner rather than with itself. That grading happens once, before launch.
+
+The risk is named in issue 22 already. A wrong score reaches students with nobody in between.
+
+Cost to change later: low in code and high in trust. Turning the flag off sends every proposal back
+to a queue, and the queue has to exist to go back to.
+
+---
+
+## 2026-12-03: Three providers measured before launch, and the visitor picks one
+
+The owner will hold no key of his own after launch, so every call a visitor's run makes is paid for
+by the visitor. The gate cannot be a model the owner pays for.
+
+Instead, each provider is measured once against the twenty graded proposals of issue 16, and the
+exam result is recorded per provider. A visitor can only pick a provider that passed. The numbers
+go on the site, so a visitor chooses with accuracy, cost and speed in front of them.
+
+A note on what a visitor's choice changes. A provider's price tier changes rate limits and
+throughput. It does not change the quality of an answer. What changes quality is the model, so the
+real choice is between Claude, ChatGPT and Gemini.
+
+The `Models` seam grows a provider dimension. The comment in `src/fynd/adapters.py` saying that one
+account, one key and one bill sit behind every paid call is no longer true.
+
+Cost to change later: the seam is one file, so adding a provider is contained. The exam is one run
+per provider.
+
+---
+
+## 2026-12-03: One model per step, with the measured numbers
+
+Measured against arXiv 2610.04456v1, a crop disease benchmark paper of 5445 words, open access
+under CC BY 4.0. The scripts are on branch `prototype/cost-of-one-proposal`.
+
+Finding the gap sentences on the same paper and the same prompt:
+
+| Model | Quotes | Really in the paper | Cost | Time |
+|---|---|---|---|---|
+| claude-opus-5 | 38 | 38 | $0.2485 | 61s |
+| claude-sonnet-5 | 24 | 23 | $0.0748 | 30s |
+| claude-haiku-4-5 | 9 | 9 | $0.0170 | 11s |
+
+The cheap model trades how many it finds for how many are real. That costs nothing here, because
+one gap sentence per paper is all a proposal needs. Over four more papers of different kinds, Haiku
+returned at least one real gap sentence on every one.
+
+So one model per step:
+
+| Step | Model | Why |
+|---|---|---|
+| find_gap_sentences | claude-haiku-4-5 | Copying sentences out of a paper, not judging |
+| write_proposal | claude-opus-5 | What a student reads and takes to a supervisor |
+| plain_summary | claude-haiku-4-5 | The simplest work in the pipeline |
+| judge | claude-opus-5 | The only thing between a weak idea and the public page |
+
+One proposal then costs $0.0766 and takes 53 seconds across four paid calls, against $0.34 and 117
+seconds with the strong model on every step. Four proposals, the launch sample, is about $0.31. Ten
+pounds is roughly 164 proposals. A visitor asking for four ideas waits about three and a half
+minutes and spends about thirty one cents.
+
+What this means for issue 4. The ten pound cap governs only runs the owner starts himself, because
+a visitor's run spends a visitor's money. The ticket's real value turned out to be the measurement
+and not the ceiling.
+
+Cost to change later: one table. The step and the model are data, not code.
+
+---
+
+## 2026-12-03: The quote check decides more than the model does
+
+Every cited sentence must appear in the paper. How that comparison is made turned out to matter
+more than which model produced the sentence.
+
+A character for character search said a cheap model invented eleven sentences across four papers.
+Every one of those sentences is in the paper. Three things differ between a sentence as a model
+quotes it and the same sentence as the extracted text holds it, and none of them changes a word.
+The paper carries curly quotation marks and long dashes where the model writes plain ones. Stripping
+HTML tags leaves stray spaces, as in "Finally , issues". And the paper writes "field conditions
+[29]." where a model quoting it writes "field conditions.", because a reference marker is not part
+of the sentence.
+
+So the check normalizes runs of whitespace, typography, and reference markers, and then requires an
+exact match. It normalizes nothing else, so a reworded sentence still fails.
+
+Measured on the worst of the papers, a review: 28 of 35 quotes passed the strict search, and 35 of
+35 passed the normalized one. Across four papers it went from 49 of 62 to 61 of 62. The one that
+still fails is a real rewording.
+
+A failed quote drops that quote and keeps the paper, because the other quotes from the same paper
+passed in every run. The number dropped is recorded, so issue 16 can read the rate instead of
+guessing it.
+
+The check is `prototype/quote_check.py` today, and it belongs in the real adapter of issue 7.
+
+Cost to change later: one function. Changing it changes what reaches a page, so it needs its own
+test.
+
+---
+
+## 2026-12-03: Searching for papers is cheaper than reading them
+
+Two facts from the same runs, both of which shape issue 5 and issue 6.
+
+Finding papers through the arXiv API is free and fast. One of the five papers chosen had no HTML
+version at all and returned a 404, so one paper in five could not be read. That is the problem issue
+6 exists to solve, and it is now measured rather than assumed.
+
+Reading the body text matters and the abstract is not enough. Of the gap sentences the runs found,
+most sit in the introduction, the existing work section, the results and the conclusion. A pipeline
+reading abstracts would miss them.
+
+Cost to change later: issue 6 already plans arXiv HTML first, then PubMed Central, then a parser.
+
+---
+
+## 2026-12-03: One transaction per proposal, not per run
+
+The entry of 1 December said a run that dies keeps its record and nothing else. That was written for
+a run nobody watches, where throwing the work away costs a retry. A student now watches their own
+run and sees each proposal the moment it passes, so a proposal has to be committed while the run is
+still going.
+
+What the 1 December rule protects against is a `proposals` row with no `quotes` row behind it, which
+is damage at the level of one proposal and not one run. So the unit becomes one proposal. One
+transaction wraps that proposal's own rows: the quote, the proposal, the `proposal_quotes` link, the
+`existing_solutions` rows and the paper's outcome. A proposal is then whole or absent, and a run that
+dies keeps the whole proposals it finished.
+
+The same rule covers the owner's own offline runs. Two modes would be harder to reason about than
+one, and a finished proposal is equally valid whoever started the run.
+
+What stays from 1 December: the record of the run still rides on the `bookkeeping` connection, so a
+failed run still says why it failed, and the `model_calls` rows still survive, because the money was
+spent either way.
+
+Cost to change later: moderate. It moves the transaction boundary inside `discover`, and the test
+fixtures depend on where that boundary sits. It is cheaper now than after a front end exists.
+
+---
+
+## 2026-12-03: A visitor's key is never stored
+
+A visitor's model key is held in memory for the length of their run. It is never written to the
+database, never written to a log, and never put near a `model_calls` row. A visitor pastes it again
+on their next visit.
+
+Storing it would make Fynd a store of other people's credentials, which needs encryption at rest, a
+plan for a breach, and a reason to exist. The only thing it buys is saving a paste. The run already
+happens while the visitor watches it, so holding the key for that long is enough.
+
+Cost to change later: low to keep, high to reverse. Deciding later to store keys adds encryption, a
+deletion path and a privacy notice.
+
+---
+
+## 2026-12-03: The other two providers are measured inside issue 16
+
+Only Claude has numbers. ChatGPT and Gemini are measured as part of issue 16, the judge exam, and
+not before it.
+
+The numbers that go on a public page have to come from the twenty graded proposals, or they are one
+run on one paper. That graded set does not exist yet, so measuring now would produce numbers to
+throw away. The Claude numbers already did their job, which was saying what a proposal costs.
+
+Cost to change later: none. It is a question of when.
+
+---
+
+## 2026-12-03: The review queue already exists, so the screen does not
+
+Issue 22 promises that turning the automatic flag off sends every proposal back to the queue.
+Nothing has to be built for that. `proposals.status` is a generated column, so a proposal with no
+`published_at` and no `reject_reason` is already queued. The queue is the table.
+
+What issue 15 would have added is a screen to work the queue, and with nobody reviewing after
+launch, the screen has no user. Issue 15 is closed. The one piece of human work that survives is
+grading twenty proposals for the judge exam, which needs a command that shows one proposal and
+records a verdict, and that belongs in issue 16.
+
+Cost to change later: low. The queue is already in the database, so a screen can be built over it
+whenever a person needs one.
+
+---
+
 ## 2026-12-03: Two connections, and what psycopg does with a transaction block
 
 The record of a run rides on its own connection, as the entry of 1 December asked for. The bundle
@@ -499,13 +727,16 @@ No search box in the first version. A student with no idea does not know what to
 twenty research domains the buttons stop fitting on a phone, and a search box over the lists earns
 its place then.
 
-Each category row shows three things: the one-sentence problem statement, the two domain tags, and
+Each proposal row on a domain page shows three things: the one-sentence problem statement, the two domain tags, and
 how many papers state the same gap. That last number is the thing a chat model cannot give a
 student, and it separates a real gap from one author's opinion.
 
 A sketch of all this is an unsaved HTML page, kept out of the repository on purpose.
 
-Still open: whether a category is its own thing, or only a saved view of one problem domain.
+Settled on 4 December 2026: a category is not its own thing. It is the page you get when you
+filter by one problem domain, which is why the glossary calls it a domain page and the database
+holds `problem_domains` and `research_domains` and no table of categories. The word "category" is
+retired, and the entry above keeps it only where it describes what a row shows.
 
 Cost to change later: low now. After proposals exist, adding a domain value is one row plus a
 backfill of the proposals that said "other".
@@ -528,6 +759,11 @@ Decide that before the category page is built.
 
 A second loose end: docs/PRD.md still lists objective signals in several places, so the product
 requirements need an edit to match this decision.
+
+Both loose ends are closed, checked on 4 December 2026. The filter question was answered by the
+entry of 28 November, "Two domains replace the technology filter", and the words "extra
+technology" appear nowhere in docs/PRD.md or docs/CONTEXT.md. "Objective signals" appears in
+neither file either, and docs/agents/domain.md records the term as dropped.
 
 Cost to change later: none now, because nothing is built. After the first proposals exist, adding
 it back means a migration and a backfill of every stored row.
@@ -630,7 +866,7 @@ Three names changed and every column now carries a type. The diagram is the thir
 [system-design.excalidraw](../../system-design.excalidraw).
 
 The table `runs` became `discovery_runs`, because "run" alone says nothing. A discovery run is one
-execution of the whole pipeline for one category, from the paper search to the routing. The column
+execution of the whole pipeline for one problem domain, from the paper search to the routing. The column
 `run_id` follows it and becomes `discovery_run_id`.
 
 The column "the difference" became `how_it_differs`, which is PRD line 198, the reason a proposal
@@ -838,11 +1074,15 @@ Cost to change later: low. All of this is inside the pipeline script and the pag
 
 ## 2026-11-26: Pagination, and when to add it
 
-Not in the first version. If any one category passes about 50 proposals, add it then.
+Not in the first version. If any one problem domain passes about 50 proposals, add it then.
 
 The launch target is 3 categories with about 20 proposals each. A list of 20 rows is a short page,
 and a student scrolls it faster than they click through pages. Pagination on 20 rows adds code and
 takes away the ability to use the browser find command on the whole list.
+
+Corrected on 3 December 2026. The launch target is now one problem domain and four proposals, so
+pagination is further away than this entry assumed. The reasoning not to build it holds, and the
+trigger of about 50 proposals in one problem domain holds with it.
 
 The trigger is the number above, not a date. The design note in the entry above says to page by
 published date, so the work stays small at that point.

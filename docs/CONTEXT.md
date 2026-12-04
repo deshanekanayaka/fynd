@@ -33,7 +33,7 @@ category page, because a category and a problem domain were the same idea twice.
 
 ## The work
 
-**Discovery run.** One execution of the whole pipeline for one category, from searching for papers
+**Discovery run.** One execution of the whole pipeline for one problem domain, from searching for papers
 to writing proposals and routing them. The owner starts it, and later a schedule does.
 
 **The free checks.** The four checks that cost nothing and run before any model call: the paper
@@ -43,10 +43,20 @@ date, the quote text, the paper title, and the link.
 with the owner is the number that decides when publishing becomes automatic.
 
 **Review queue.** Proposals that passed the checks but are not published yet, waiting for the owner
-to approve, edit or reject them.
+to approve, edit or reject them. Version 1 has no queue, because the judge score is the gate.
 
-**Published.** A proposal that students can see. Publishing writes the database first, then
-rebuilds the whole site from it and pushes the files to the host.
+**Shown to its requester.** A proposal that the visitor whose key paid for it can read, on the page
+where they watched the run. It appears the moment it passes the checks, and nobody else can see it
+yet.
+
+**Published.** A proposal that every student can see, in the catalog. A proposal becomes published
+when its judge score reaches the cut line. Publishing writes the database first, then rebuilds the
+whole site from it and pushes the files to the host.
+
+**Own key.** The model key a visitor pastes in to pay for their own run. Every paid call in that run
+is charged to them and not to the project.
+
+**Free sample.** The proposals the owner paid for before launch, which a visitor reads with no key.
 
 ## The system
 

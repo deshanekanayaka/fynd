@@ -1,6 +1,6 @@
 # Fynd: Product Requirements Document
 
-**Status:** v1.0, complete (21 Nov 2026). Amended 28 Nov 2026 during system design: see docs/system-design/decisions.md for the reasoning behind every change.
+**Status:** v1.0, complete (21 Nov 2026). Amended 28 Nov 2026 and 3 Dec 2026 during system design: see docs/system-design/decisions.md for the reasoning behind every change. The 3 December amendment changes who pays for a discovery run and removes the review queue from version 1. New requirements are appended with the next free number rather than inserted, so every existing reference to a number still points at the same requirement.
 **Owner:** Deshan
 **Last updated:** 21 Nov 2026
 
@@ -66,6 +66,12 @@ A well-thought, well-researched idea satisfies the supervisor and gives the stud
 
 **Scope:** Westminster computer science final-year students for v1. Other CS bachelor students later. Students are CS, but project domains vary (healthcare, energy, education, sports, etc.).
 
+**Amended 3 December 2026.** The owner has graduated, and this project now exists to show artificial
+intelligence engineering work to employers. The primary user above does not change, because a
+student with no idea still cannot type a description of what they want, which is why the catalog is
+browsed and not asked. What changes is who pays: the free sample is small, and a student who wants
+more brings their own model key.
+
 ### Constraints
 
 - **Timeline:** the final-year project runs from September to around May. Students have roughly 3 to 4 weeks to get an idea approved before they can start building.
@@ -98,7 +104,8 @@ A well-thought, well-researched idea satisfies the supervisor and gives the stud
 - Preventing plagiarism or duplicate project choices
 - Students who already have an idea
 - Mobile-first design (desktop first)
-- Monetisation in v1 (audience is mostly students with little money; revisit later)
+- Monetisation in v1 (audience is mostly students with little money; revisit later). *(Amended 3 Dec 2026: the project still charges nobody. A student who wants more than the free sample pays their own model provider directly with their own key, and no money reaches the project.)*
+- A person reviewing proposals after launch. *(Added 3 Dec 2026: the judge score is the gate, so there is no review queue in v1. The owner grades twenty proposals once, before launch, to measure the judge.)*
 - User accounts and sign-in: no authentication in v1. Shortlists are saved in the student's browser.
 - Subjective difficulty labels (easy/medium/hard): there's no standard metric, so the two domain tags are shown instead
 
@@ -177,11 +184,17 @@ There are two kinds of discovery run:
 
 ### 5.4 Discovery request
 
-- **FR9.** The system shall offer a "request ideas for this topic" button when a problem domain has 10 or fewer proposals.
-- **FR10.** The system shall protect requests with per-IP rate limiting, a CAPTCHA, and a global daily cost cap, and show a clear message when a limit is reached.
-- **FR11.** The system shall show live progress on the page while a requested run executes (e.g. papers found, checks running).
-- **FR12.** The system shall show newly validated proposals on the page when the run finishes, and add them to the catalog.
-- **FR13.** The system shall tell the student if a run produced no proposals that passed validation. *(proposed)*
+Amended 3 December 2026. A requested run is paid for by the student who asks for it, with their own
+model key, because the project holds no key after launch. The catalog a student browses first is a
+small sample the owner paid for once, which is one problem domain and four proposals at launch.
+
+- **FR9.** The system shall offer a "find more ideas for this topic" panel on every problem domain, and the panel shall ask for the student's own model key. *(amended 3 Dec 2026: the panel is always offered, and the student pays)*
+- **FR10.** The system shall name the provider choices it has measured, with the accuracy, cost and speed of each, and shall refuse a provider it has not measured. *(amended 3 Dec 2026: replaces the rate limit, the CAPTCHA and the daily cost cap, which existed because the project paid)*
+- **FR11.** The system shall show live progress on the page while a requested run executes, naming the step and the count, for example papers found and checks running.
+- **FR12.** The system shall show each new proposal on the page as soon as it passes the checks. *(amended 3 Dec 2026: was "when the run finishes")*
+- **FR13.** The system shall tell the student if a run produced no proposals that passed validation.
+- **FR27.** The system shall tell the student, before a run starts, roughly what it will cost them and how long it will take. *(added 3 Dec 2026)*
+- **FR28.** The system shall add a requested proposal to the catalog for every student when its judge score reaches the cut line, and shall mark every such proposal as produced and checked automatically. *(added 3 Dec 2026, replacing the review queue in version 1)*
 
 ### 5.5 Pipeline (behind the scenes)
 
@@ -239,13 +252,14 @@ There are two kinds of discovery run:
 
 - **NFR13.** Use free tiers wherever possible: hosting, database, CAPTCHA, academic search APIs, GitHub API.
 - **NFR14.** Use a stronger paid model only where quality needs it: plain-English summaries and the LLM judge. Cheaper or free models handle the other steps. Cheap hard checks (link, title, quote present, paper age) run first, so the stronger model is only called on candidates that already passed them.
-- **NFR15.** A hard monthly spending cap of £10 on AI calls. When reached, discovery requests are paused and a banner explains why.
+- **NFR15.** A hard monthly spending cap of £10 on AI calls the project pays for. *(amended 3 Dec 2026: this covers only runs the owner starts, because a student's requested run is paid for by their own key. Measured on 3 December, one proposal costs $0.0766, so ten pounds is roughly 164 proposals.)*
 
 ### Security and privacy
 
 - **NFR16.** No personal data is stored about students.
 - **NFR17.** The admin page is accessible only to the owner. API keys stay on the server, never in the browser. *(proposed)*
 - **NFR18.** Analytics, if used, are cookieless, or a consent banner is shown (UK cookie rules). *(proposed)*
+- **NFR21.** A student's own model key is held in memory for the length of their run only. It is never written to the database, never written to a log, and never stored on the host. *(added 3 Dec 2026)*
 
 ### Observability
 
