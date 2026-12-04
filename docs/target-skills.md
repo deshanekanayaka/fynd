@@ -49,15 +49,18 @@ not a preference. It is the entry fee.
 Every skill below is already written down somewhere. None of them is in version 1. That is the real
 problem, because a skill scheduled for after launch is not in the thing an employer opens.
 
-| Skill | Where it is recorded | Where it sits |
-|---|---|---|
-| Agent loop, tools, stop rule | decisions.md, 1 Dec: LangGraph "only if issue 10 earns it" | An open question on one later issue |
-| Model Context Protocol server | docs/PRD.md line 327, the Later list | After launch |
-| Cloud and infrastructure as code | docs/PRD.md line 328, "Moving to AWS with Terraform" | After launch |
-| Embeddings and vector search | decisions.md: FR25 clustering, pgvector | Issue 18, after launch |
-| Retrieval measurement | docs/retrieval-set-grading-rule.md, from fynd-v1 | Nothing in this repository uses it |
-| Fine-tuning a gap sentence model | docs/PRD.md section 7, the AI engineering row | After launch |
-| Agents and tool calling | docs/PRD.md decision log, "auto-updating via agents and tool calling" | Named as a decision, built by nothing |
+The third column says where each skill sat before the session of 4 December 2026. The fourth says
+where it sits now.
+
+| Skill | Where it is recorded | Where it sat | Where it sits now |
+|---|---|---|---|
+| Agent loop, tools, stop rule | decisions.md, 1 Dec: LangGraph "only if issue 10 earns it" | An open question on one later issue | Version 1, FR31, issues 5 and 6 |
+| Model Context Protocol server | docs/PRD.md section 8, the Later list | After launch | Version 1, FR33, issues 5 and 6 |
+| Cloud and infrastructure as code | docs/PRD.md section 8, "Moving to AWS with Terraform" | After launch | Version 1, NFR22, issue 14 |
+| Embeddings and vector search | decisions.md: FR25 clustering, pgvector | Issue 18, after launch | Version 1, FR32, issues 5 and 9 |
+| Retrieval measurement | docs/retrieval-set-grading-rule.md, from fynd-v1 | Nothing in this repository uses it | Version 1, FR32 publishes against it |
+| Fine-tuning a gap sentence model | docs/PRD.md section 7, the AI engineering row | After launch | After launch, unchanged |
+| Agents and tool calling | docs/PRD.md decision log, "auto-updating via agents and tool calling" | Named as a decision, built by nothing | Version 1, FR31 |
 
 The diagrams agree. `system-design.excalidraw` draws nine numbered steps in a straight line, and its
 own legend has a dashed border meaning "later, not in version 1". No box on any frame is an agent
@@ -70,14 +73,16 @@ for the glue.
 
 ### What to move forward, and where it fits
 
-Retrieval goes into issue 9 and issue 18, which both already have to know when two papers state the
-same gap. Store a vector per gap sentence in the Postgres database that already exists, search it
-beside the keyword search, and publish recall and nDCG against a graded set.
+Retrieval goes into issue 5 first, ranking the papers one query returned, because
+docs/retrieval-set-grading-rule.md already says how to measure that ranking. Issue 9 and issue 18
+reuse the same vectors afterwards, for merging the gaps that repeat and for clustering. The vectors
+live in the Postgres database that already exists, through the pgvector extension.
 
-The agent loop goes into issue 5 and issue 6, not issue 10. A first search returns papers that fail
-the checks, and the loop writes a different query and tries again. Give it three tools: search for
-papers, fetch the full text, check a quote. Expose the same three tools as a Model Context Protocol
-server, which closes two rows for the price of one.
+The agent loop goes into issue 5 and issue 6. A first search returns papers that fail the checks,
+and the loop writes a different query and tries again. Give it three tools: search for papers, fetch
+the full text, check a quote. Issue 10 then uses the same loop and the same tools, so the codebase
+holds one agent pattern and not two. Expose those three tools as a Model Context Protocol server,
+which closes two rows for the price of one.
 
 Cloud and Terraform go into issue 14, the first public deploy, instead of a line in the Later list.
 The platform has to have a permanent free allowance and to scale to zero, because the owner pays
@@ -86,14 +91,16 @@ nothing after the deploy.
 ## What this list does not ask for
 
 No advert asks for a chat interface. Six ask for evaluation and tracing of something that already
-works. A chat box also makes Fynd look like the research assistant it exists to differ from, so the
-interaction a visitor gets is the live progress of their own run, which FR11 already requires.
+works. A chat box also makes Fynd look like the research assistant it exists to differ from. The
+owner weighed a chat box and a search bar on 4 December 2026 and chose neither. So the interaction a
+visitor gets is the live progress of their own run, which FR11 already requires, and the replay of
+FR30 when they hold no key.
 
 ## The order to build in
 
-1. Retrieval, because the measurement method already exists and the catalog quality depends on it.
-2. Agents and the tool server, because they are the largest gap and they change issue 5 and issue 6.
-3. Cloud and infrastructure as code, because a scheduled job needs the pipeline to be finished first.
+Settled on 4 December 2026. Issue 5 is next, because the loop, the three tools, the ranking and the
+first `run_steps` writes all land there, and every later ticket copies that shape. The cloud work of
+issue 14 comes after the pipeline runs, because a service with nothing to run proves nothing.
 
 Evaluation, observability and guardrails are already in the plan. Keep them, and make the numbers
 public, because a number on a page is the evidence an employer reads.

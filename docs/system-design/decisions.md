@@ -25,9 +25,9 @@ that failed the strict search and passed the normalized one are the interesting 
 are the evidence that the checks do work.
 
 Free live runs paid for by the owner were weighed and not chosen. A hundred runs of four proposals
-each costs about £24 at the measured $0.0766 per proposal, which is affordable, and it still breaks
-when the money runs out or a provider is slow. The replay has neither failure, and it can be added
-to later.
+each costs about £24, at the measured $0.0766 a proposal and about $1.26 to the pound. That is
+affordable. It still breaks when the money runs out or a provider is slow, and the replay has
+neither failure. Free live runs can be added later.
 
 Cost to change later: low. The catalog pages of issue 13 are unchanged, and leading with the run is
 one page and the order of two sections.
@@ -80,7 +80,8 @@ Cost to change later: none. The file is a list and not a commitment to code.
 ## 2026-12-04: A visitor's run executes on a free scale-to-zero service
 
 A watched run needs a server, and the site is static files on Cloudflare Pages. So the site stays
-where it is and the run moves to one small service with an endpoint that streams its steps.
+where it is and the run moves to one small service with an endpoint that streams its steps. The
+service scales to zero, which means it stops running, and stops costing, when nobody is using it.
 
 The owner pays nothing after the deploy, so the service has to be free when idle and free in normal
 use. AWS Lambda and Google Cloud Run both advertise a permanent free allowance rather than a twelve
@@ -127,8 +128,9 @@ one file.
 ## 2026-12-04: The vector search ranks papers before it merges gaps
 
 Two jobs want embeddings. Merging gap sentences that repeat is issue 9. Ranking the papers a query
-returns is the job docs/retrieval-set-grading-rule.md already measures, with 60 graded papers,
-recall and nDCG.
+returns is the job docs/retrieval-set-grading-rule.md already measures, with 60 graded papers. It
+measures two things. Recall is the share of the relevant papers the ranking found. nDCG scores the
+ranking for putting the better papers higher.
 
 Ranking goes first, because the measurement exists. A number computed against a graded set on the
 first try is worth more than a feature with no number, and the rule itself says what a grade of 0, 1
@@ -153,6 +155,10 @@ So the sample is five problem domains of about twenty proposals. Five is enough 
 filters to do visible work, and twenty rows is the page length the 26 November entry on pagination
 was written for.
 
+This reverses the correction added to that pagination entry on 3 December, which said the launch
+target is one problem domain and four proposals. The trigger for building pagination does not move.
+It is still about 50 proposals in one problem domain.
+
 This is the owner's own money and his own runs, once, before launch. It does not change who pays for
 a visitor's run.
 
@@ -171,7 +177,7 @@ like, and six of the twelve adverts ask for exactly that. So each step event is 
 to `run_steps` and once to Langfuse.
 
 The second write is a few lines behind the same seam, and it fails without stopping a run, because a
-trace is not the work.
+trace is not the work. This is NFR23 in docs/PRD.md.
 
 Cost to change later: low. Dropping the second write is deleting one call.
 

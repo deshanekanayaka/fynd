@@ -43,7 +43,7 @@ date, the quote text, the paper title, and the link.
 with the owner is the number that decides when publishing becomes automatic.
 
 **Review queue.** Proposals that passed the checks but are not published yet, waiting for the owner
-to approve, edit or reject them. Version 1 has nobody working it, because the judge score is the gate.
+to approve, edit or reject them. In version 1 no person works it, because the judge score decides instead.
 
 **Shown to its requester.** A proposal that the visitor whose key paid for it can read, on the page
 where they watched the run. It appears the moment it passes the checks, and nobody else can see it

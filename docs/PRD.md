@@ -1,8 +1,8 @@
 # Fynd: Product Requirements Document
 
-**Status:** v1.0, complete (21 Nov 2026). Amended 28 Nov 2026, 3 Dec 2026 and 4 Dec 2026 during system design: see docs/system-design/decisions.md for the reasoning behind every change. The 3 December amendment changes who pays for a discovery run and removes the review queue from version 1. The 4 December amendment makes the watched run the thing the home page leads with, and brings the agent loop, the retrieval ranking, the tool server and the cloud deploy into version 1 from the Later list. New requirements are appended with the next free number rather than inserted, so every existing reference to a number still points at the same requirement.
+**Status:** v1.0, complete (21 Nov 2026). Amended 28 Nov 2026, 3 Dec 2026 and 4 Dec 2026 during system design: see docs/system-design/decisions.md for the reasoning behind every change. The 3 December amendment changes who pays for a discovery run and removes the review queue from version 1. The 4 December amendment makes the watched run the thing the home page leads with. It also brings four items into version 1 from the Later list: the agent loop, the retrieval ranking, the tool server and the cloud deploy. New requirements are appended with the next free number rather than inserted, so every existing reference to a number still points at the same requirement.
 **Owner:** Deshan
-**Last updated:** 21 Nov 2026
+**Last updated:** 4 Dec 2026
 
 **One-line summary:** A browsable, auto-updating catalog of research-backed final-year project proposals, so a computer science student with no idea can pick a well-researched, defensible project before their first supervisor meeting.
 
@@ -105,7 +105,7 @@ more brings their own model key.
 - Students who already have an idea
 - Mobile-first design (desktop first)
 - Monetisation in v1 (audience is mostly students with little money; revisit later). *(Amended 3 Dec 2026: the project still charges nobody. A student who wants more than the free sample pays their own model provider directly with their own key, and no money reaches the project.)*
-- A person reviewing proposals after launch. *(Added 3 Dec 2026: the judge score is the gate, so there is no review queue in v1. The owner grades twenty proposals once, before launch, to measure the judge.)*
+- A person reviewing proposals after launch. *(Added 3 Dec 2026, corrected 4 Dec 2026: the judge score is the gate, so no person works the review queue in v1. The queue itself still exists in the data, because `proposals.status` is a generated column and a proposal with no `published_at` and no `reject_reason` is already queued. The owner grades twenty proposals once, before launch, to measure the judge.)*
 - User accounts and sign-in: no authentication in v1. Shortlists are saved in the student's browser.
 - Subjective difficulty labels (easy/medium/hard): there's no standard metric, so the two domain tags are shown instead
 
@@ -197,10 +197,11 @@ proposal showed a hundred of them cost about £6.)*
 - **FR13.** The system shall tell the student if a run produced no proposals that passed validation.
 - **FR27.** The system shall tell the student, before a run starts, roughly what it will cost them and how long it will take. *(added 3 Dec 2026)*
 - **FR28.** The system shall add a requested proposal to the catalog for every student when its judge score reaches the cut line, and shall mark every such proposal as produced and checked automatically. *(added 3 Dec 2026, replacing the review queue in version 1)*
-- **FR29.** The system shall lead the home page with the run rather than the catalog, so a visitor picks a problem domain and starts a run first, and reads the proposals of earlier runs below it. *(added 4 Dec 2026)*
-- **FR30.** The system shall play one recorded run back step by step for a visitor with no model key, showing the steps that failed as well as the steps that passed. *(added 4 Dec 2026, issue 27)*
-- **FR31.** The system shall find papers with a loop that reads what a query returned and writes a different query when the checks reject everything, and shall expose that loop's three tools as a Model Context Protocol server. *(added 4 Dec 2026, issues 5 and 6)*
-- **FR32.** The system shall rank the papers a query returns by meaning as well as by keyword, and shall publish recall and nDCG against the graded set of docs/retrieval-set-grading-rule.md. *(added 4 Dec 2026, issues 5 and 9)*
+- **FR29.** The system shall lead the home page with the run and not the catalog. A visitor picks a problem domain, starts a run, and reads the proposals of earlier runs below it. *(added 4 Dec 2026)*
+- **FR30.** The system shall offer a replay to a visitor with no model key. The replay plays one recorded run back, step by step. It shows the steps that failed and the steps that passed. *(added 4 Dec 2026, issue 27)*
+- **FR31.** The system shall find papers with a loop. The loop shall read what a query returned, and shall write a different query when the checks reject everything. *(added 4 Dec 2026, issues 5 and 6)*
+- **FR32.** The system shall rank the papers a query returns by meaning as well as by keyword. It shall publish two measurements against the graded set of docs/retrieval-set-grading-rule.md. Recall is the share of the relevant papers the ranking found. nDCG scores the ranking for putting the better papers higher. *(added 4 Dec 2026, issues 5 and 9)*
+- **FR33.** The system shall expose the three tools of the paper-finding loop as a Model Context Protocol server. *(added 4 Dec 2026, issues 5 and 6)*
 
 ### 5.5 Pipeline (behind the scenes)
 
@@ -266,11 +267,12 @@ proposal showed a hundred of them cost about £6.)*
 - **NFR17.** The admin page is accessible only to the owner. API keys stay on the server, never in the browser. *(proposed)*
 - **NFR18.** Analytics, if used, are cookieless, or a consent banner is shown (UK cookie rules). *(proposed)*
 - **NFR21.** A student's own model key is held in memory for the length of their run only. It is never written to the database, never written to a log, and never stored on the host. *(added 3 Dec 2026)*
-- **NFR22.** The infrastructure that runs a student's discovery run costs nothing when idle and nothing in normal use. It runs inside a permanent free allowance on one cloud platform, it is described in Terraform, and a budget alert set at zero guards it. *(added 4 Dec 2026)*
+- **NFR22.** The infrastructure that runs a student's discovery run costs nothing when idle and nothing in normal use. It runs inside a permanent free allowance on one cloud platform. Terraform describes it, and a budget alert set at zero guards it. *(added 4 Dec 2026)*
 
 ### Observability
 
 - **NFR19.** Every pipeline run and every AI call is logged with its cost, duration and outcome, so failures and spending can be traced. *(proposed)*
+- **NFR23.** Every step of every run writes a `run_steps` row, and the same step event is also sent to Langfuse, a hosted tracing service. A failed send to Langfuse never stops a run. *(added 4 Dec 2026)*
 - **NFR20.** Use Sentry for error monitoring and user bug reports (crashes and broken features). Content problems (wrong quote, broken paper link) go through the report button in NFR2, into the review queue.
 
 **Parked question for this section:** why would a student trust Fynd's catalog more than ChatGPT?
