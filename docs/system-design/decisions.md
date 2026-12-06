@@ -24,6 +24,22 @@ paper, 20 readable papers is under 6 minutes of model time. That fits the reques
 free service of the 4 December entry, and the run stays watchable, because the first proposal
 appears long before the last paper is read.
 
+Two things were added on the same day, when the code was written, and both belong to this entry.
+
+The run walks one paper at a time, through every step, rather than one step at a time over every
+paper. Draining the papers first would mean the goal stop could never fire first, because the run
+would already have read twenty papers before it wrote its first proposal. A visitor watching the run
+also needs the first proposal early, which the same shape gives.
+
+There is a third stop, which is a guard and not a rule: a run gives up after forty attempts to read
+a paper. The rule counts papers the run could read, so a day on which every fetch fails would
+otherwise read nothing and try forever. Forty is twice the paper limit, which leaves room for the
+measured failure rate of one paper in five.
+
+A run that hit any stop records `capped` in its step counts, because the search window may only move
+past a run that read everything it found. Without it, the papers a stopped run skipped would be out
+of reach for good.
+
 Cost to change later: none. Both numbers are stops in one loop, and the conversion rate from papers
 to proposals is still unmeasured, so both move once issues 6 and 8 run.
 

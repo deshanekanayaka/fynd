@@ -111,7 +111,7 @@ def migrate() -> int:
 
 
 def seed_launch_rows() -> int:
-    """Write the three launch domains and their nine search phrases.
+    """Write the three launch domains and their nine seed queries.
 
     Returns:
         The exit code for the process.
@@ -119,7 +119,7 @@ def seed_launch_rows() -> int:
     with psycopg.connect(database_url()) as connection:
         domains, queries = seed(connection)
         connection.commit()
-    print(f"{domains} launch domains and {queries} search phrases in the database.")
+    print(f"{domains} launch domains and {queries} seed queries in the database.")
     return 0
 
 
@@ -139,7 +139,7 @@ def main(argv: list[str] | None = None) -> int:
     subcommands = parser.add_subparsers(dest="command", required=True)
     subcommands.add_parser("migrate", help="create the tables in the database")
     subcommands.add_parser(
-        "seed", help="write the launch domains and their search phrases"
+        "seed", help="write the launch domains and their seed queries"
     )
 
     args = parser.parse_args(argv)

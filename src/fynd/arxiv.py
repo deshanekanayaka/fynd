@@ -1,7 +1,8 @@
 """The real paper search, which asks arXiv.
 
-arXiv answers in Atom, which is XML, and asks for no key. An answer that
-parses is kept on disk for a day, so running the same search again during
+One search of one seed query, which is one line of search words for a problem
+domain. arXiv answers in Atom, which is XML, and asks for no key. An answer
+that parses is kept on disk for a day, so running the same search again during
 development costs nothing and asks arXiv nothing.
 
 Every paper arXiv holds is free to read, so no second service is asked whether
@@ -84,7 +85,7 @@ class ArxivPaperSearch:
         """Find papers for one search query, published in or after a year.
 
         Args:
-            query: The words to search for, for example "crop disease".
+            query: The seed query to search for, for example "crop disease".
             since_year: The earliest year a paper may carry.
 
         Returns:
@@ -131,11 +132,11 @@ class ArxivPaperSearch:
             if age < CACHE_DAYS * 24 * 60 * 60:
                 return saved.read_text()
         # arXiv asks for a few seconds between calls, and a run makes one call
-        # per search phrase.
+        # per seed query.
         time.sleep(self.pause_seconds)
         body = self.fetch(url)
         # Parsed before it is kept. An error page saved under this name would
-        # be served forever, and every later run for this phrase would fail
+        # be served forever, and every later run for this query would fail
         # with no way out but deleting the file by hand.
         parse(body)
         saved.write_text(body)

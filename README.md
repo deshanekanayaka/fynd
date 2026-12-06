@@ -49,7 +49,7 @@ Create the twelve tables. This command is safe to run twice.
 fynd migrate
 ```
 
-Write the three launch domains and their nine search phrases. This command is safe to run twice, and it never switches a dead phrase back on.
+Write the three launch domains and their nine seed queries (a seed query is one line of search words for a domain). This command is safe to run twice, and it never switches a dead query back on.
 
 ```
 fynd seed
@@ -66,7 +66,7 @@ pytest
 ```
 src/fynd/cli.py                  the fynd command
 src/fynd/arxiv.py                the real paper search, which asks arXiv
-src/fynd/seed.py                 the launch domains and their search phrases
+src/fynd/seed.py                 the launch domains and their seed queries
 src/fynd/migrations/             one SQL file per migration
 tests/                           the promises the code keeps
 docs/PRD.md                      the product requirements

@@ -68,11 +68,12 @@ def test_a_run_writes_down_its_own_story(seeded, bookkeeping, tmp_path):
         "search",
         "full_text",
         "find_gap_sentences",
+        "existing_solutions",
         "write_proposal",
         "judge",
         "route",
     ]
-    # The search step says which phrase it ran. The others run no phrase.
+    # The search step says which seed query it ran. The others run none.
     assert steps[0] == ("search", "crop disease detection", "searched")
 
 
@@ -95,7 +96,7 @@ class ManyPapers:
 
 
 def test_a_run_reads_no_more_papers_than_its_limit(seeded, bookkeeping, tmp_path):
-    """The safety net, for a phrase that returns papers and yields nothing."""
+    """The safety net, for a seed query that returns papers and yields nothing."""
     adapters = dataclasses.replace(
         stubs.adapters(seeded, bookkeeping, tmp_path), papers=ManyPapers(30)
     )
@@ -136,6 +137,54 @@ def test_a_second_run_searches_from_the_year_of_the_first(
     first, second = papers.asked_for
     assert first == datetime.datetime.now(datetime.UTC).year - SEARCH_YEARS
     assert second == datetime.datetime.now(datetime.UTC).year
+
+
+class CountingModels(stubs.StubModels):
+    """The stub models, counting the paid call this run should not make."""
+
+    def __init__(self):
+        self.gap_calls = 0
+
+    def find_gap_sentences(self, full_text):
+        self.gap_calls += 1
+        return super().find_gap_sentences(full_text)
+
+
+def test_a_paper_with_unused_quotes_is_not_read_again(seeded, bookkeeping, tmp_path):
+    """An earlier run stopped before it used them, so this run reuses them."""
+    paper_id = "paper-with-quotes"
+    seeded.execute(
+        "INSERT INTO papers (id, source_id, title, authors, year, url) "
+        "VALUES (%s, 'stub-paper-1', 'A paper read last time', "
+        "ARRAY['Ada Lovelace'], 2026, 'https://example.org/p')",
+        (paper_id,),
+    )
+    earlier_run = "run-that-stopped"
+    seeded.execute(
+        "INSERT INTO discovery_runs (id, problem_domain, status) "
+        "VALUES (%s, 'agriculture', 'finished')",
+        (earlier_run,),
+    )
+    seeded.execute(
+        "INSERT INTO quotes (id, paper_id, sentence, discovery_run_id) "
+        "VALUES ('quote-left-over', %s, %s, %s)",
+        (paper_id, stubs.GAP_SENTENCE, earlier_run),
+    )
+    models = CountingModels()
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path), models=models
+    )
+
+    summary = discover("agriculture", adapters)
+
+    # No paper was read, and no model was paid to find a gap in it.
+    assert models.gap_calls == 0
+    assert summary.step_counts["quotes"] == 0
+    # The stored quote became the proposal instead.
+    assert seeded.execute(
+        "SELECT quote_id FROM proposal_quotes WHERE proposal_id = %s",
+        (summary.proposal_ids[0],),
+    ).fetchone() == ("quote-left-over",)
 
 
 class FallingOverModels(stubs.StubModels):

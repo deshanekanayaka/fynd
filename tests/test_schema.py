@@ -86,7 +86,7 @@ def test_exactly_twelve_columns_accept_null(connection):
         "proposals.reject_reason",
         "quotes.paper_section",
         "quotes.plain_summary",
-        # A step that runs no search phrase, for example the judge.
+        # A step that runs no seed query, for example the judge.
         "run_steps.query",
     ]
 

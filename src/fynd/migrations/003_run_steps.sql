@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS run_steps (
   discovery_run_id text NOT NULL REFERENCES discovery_runs (id),
   -- the name of the step, for example "search" or "judge"
   step             text NOT NULL,
-  -- the search phrase the step ran, empty for a step that runs no phrase
+  -- the seed query the step ran, empty for a step that runs none
   query            text,
   -- what happened in one word, for example "searched", "unreadable", "scored"
   outcome          text NOT NULL,

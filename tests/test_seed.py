@@ -1,7 +1,7 @@
 """The launch rows, written twice.
 
 The promise is that the command can be run again without changing anything,
-because a phrase that switched itself off must stay off.
+because a seed query that switched itself off must stay off.
 """
 
 from fynd.seed import LAUNCH_DOMAINS, LAUNCH_QUERIES, SOURCE, seed
@@ -15,7 +15,7 @@ def test_seeding_twice_leaves_one_set_of_rows(rolled_back):
     assert second == first
 
 
-def test_a_phrase_that_switched_itself_off_stays_off(rolled_back):
+def test_a_query_that_switched_itself_off_stays_off(rolled_back):
     seed(rolled_back)
     problem_domain, query = LAUNCH_QUERIES[0]
     rolled_back.execute(
@@ -33,7 +33,7 @@ def test_a_phrase_that_switched_itself_off_stays_off(rolled_back):
     ).fetchone() == (False,)
 
 
-def test_every_launch_phrase_says_where_it_came_from(rolled_back):
+def test_every_launch_query_says_where_it_came_from(rolled_back):
     seed(rolled_back)
 
     (counted,) = rolled_back.execute(

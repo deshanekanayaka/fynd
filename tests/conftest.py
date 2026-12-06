@@ -1,4 +1,4 @@
-"""The fixtures both test files share.
+"""The fixtures the test files share.
 
 The tests run against a real Postgres, because most of the promises here are
 kept by Postgres and not by Fynd. The work of a test is written inside one
