@@ -7,6 +7,8 @@ import sys
 
 import psycopg
 
+from fynd.seed import seed
+
 MIGRATIONS = pathlib.Path(__file__).parent / "migrations"
 
 
@@ -108,6 +110,19 @@ def migrate() -> int:
     return 0
 
 
+def seed_launch_rows() -> int:
+    """Write the three launch domains and their nine search phrases.
+
+    Returns:
+        The exit code for the process.
+    """
+    with psycopg.connect(database_url()) as connection:
+        domains, queries = seed(connection)
+        connection.commit()
+    print(f"{domains} launch domains and {queries} search phrases in the database.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the fynd command.
 
@@ -123,6 +138,9 @@ def main(argv: list[str] | None = None) -> int:
     )
     subcommands = parser.add_subparsers(dest="command", required=True)
     subcommands.add_parser("migrate", help="create the tables in the database")
+    subcommands.add_parser(
+        "seed", help="write the launch domains and their search phrases"
+    )
 
     args = parser.parse_args(argv)
     # Commands raise, and only this entry point exits, so the review screen can
@@ -130,6 +148,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "migrate":
             return migrate()
+        if args.command == "seed":
+            return seed_launch_rows()
         # argparse refuses an unknown command before this line can run.
         return 1
     except (ConfigError, psycopg.Error) as error:

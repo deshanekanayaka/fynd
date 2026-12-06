@@ -89,6 +89,8 @@ def seed_rows(bookkeeping):
         """
         DELETE FROM model_calls WHERE discovery_run_id IN
             (SELECT id FROM discovery_runs WHERE problem_domain = 'agriculture');
+        DELETE FROM run_steps WHERE discovery_run_id IN
+            (SELECT id FROM discovery_runs WHERE problem_domain = 'agriculture');
         DELETE FROM discovery_runs WHERE problem_domain = 'agriculture';
         DELETE FROM domain_queries WHERE problem_domain = 'agriculture';
         DELETE FROM problem_domains WHERE name = 'agriculture';

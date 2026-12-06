@@ -43,10 +43,16 @@ Create your environment file, then paste your Neon connection string into it. No
 cp .env.example .env
 ```
 
-Create the eleven tables. This command is safe to run twice.
+Create the twelve tables. This command is safe to run twice.
 
 ```
 fynd migrate
+```
+
+Write the three launch domains and their nine search phrases. This command is safe to run twice, and it never switches a dead phrase back on.
+
+```
+fynd seed
 ```
 
 Check the promises the database keeps. The tests write inside a transaction that is rolled back, so they leave nothing behind.
@@ -59,6 +65,8 @@ pytest
 
 ```
 src/fynd/cli.py                  the fynd command
+src/fynd/arxiv.py                the real paper search, which asks arXiv
+src/fynd/seed.py                 the launch domains and their search phrases
 src/fynd/migrations/             one SQL file per migration
 tests/                           the promises the code keeps
 docs/PRD.md                      the product requirements
