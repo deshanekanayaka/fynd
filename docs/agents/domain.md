@@ -34,7 +34,7 @@ Single-context repo.
 │       ├── tickets.excalidraw   ← one section per ticket, options and the choice
 │       ├── method.md
 │       ├── journeys.md
-├── system-design.excalidraw    ← six numbered diagram sections
+├── system-design.excalidraw    ← nine numbered diagram sections, with a reading guide at the end of docs/system-design/method.md
 ├── src/fynd/                   ← the fynd command and its migrations
 ├── tests/                      ← the promises the code keeps
 └── eval/golden/                ← graded sets the pipeline is measured against

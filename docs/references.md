@@ -30,6 +30,15 @@ Crossref and Unpaywall for metadata and open access status, which is the same se
 chunk-then-score-then-cite order is the pattern behind "pull out gap sentences and keep the exact
 quote". Its relevance score cutoff is the pattern behind rejecting a weak quote before a paid call.
 
+How it finds and reads papers, read on 5 December 2026 in the repository itself. Four metadata
+clients sit in `src/paperqa/clients/`, which are `crossref.py`, `openalex.py`,
+`semantic_scholar.py` and `unpaywall.py`. The Unpaywall client reads `best_oa_location` and takes
+`url_for_pdf` from it, with an email parameter and a ten second timeout, so a free copy of a
+paywalled paper is found by the same route Fynd chose on 5 December. The text itself comes from PDF
+readers in separate packages, which are pymupdf, pypdf, docling and nemotron. The main path is
+still a folder of PDFs the user supplies, and the README says the project holds licences for
+papers it cannot share, so even this reference has no automated way past a paywall.
+
 What Fynd does not take: the whole retrieval-augmented generation engine. Fynd does not answer
 free-text questions, so it needs no vector store and no embedding step in version 1. Clustering
 (FR25) is the only place embeddings come back.
@@ -49,6 +58,17 @@ against the ideas it already holds, by semantic similarity with a Jaccard fallba
 cross-run duplicate problem in the decisions file. Its quality score runs on a 1 to 10 scale and
 drops the low scores, which is the same job as Fynd's judge. Its evidence grounding ties each claim
 back to a fetched paper by number, which is the same job as Fynd's quote check.
+
+How it finds and reads papers, read on 5 December 2026 in the repository itself. Eight fetchers sit
+in `src/core/fetchers/`, which are arXiv, OpenAlex, Semantic Scholar, PubMed, Crossref, DOAJ,
+Scopus and DBLP. Every one of them returns a title and an abstract and stops there. The arXiv
+fetcher cuts the abstract at 150 words, the PubMed fetcher asks efetch for `rettype=abstract`, and
+the OpenAlex fetcher rebuilds the abstract from the inverted index. There is no full text fetch, no
+PDF parser and no open access lookup anywhere in the project.
+
+That is the finding that matters for Fynd. The closest project in shape builds its ideas from
+abstracts alone, which is why its ideas cannot carry a quote that a reader finds word for word in
+the paper. Fynd's low fetch rate is the price of the thing that makes it different.
 
 What Fynd does not take: the eight paper sources, the per-request goal input, and the model
 provider list. Fynd publishes a fixed catalog, so the ideas live in a database and not in one
@@ -112,3 +132,56 @@ and takes no year filter.
 What it is missing, and what that teaches: it has no paper search, no retries, no timeouts, no cost
 tracking and no persistence in its own code. Those four are the parts Fynd needs most, so this
 reference teaches prompt shape and not pipeline shape.
+
+
+## The products this one is measured against
+
+Named by the owner on 5 December 2026 as the products he uses daily and is satisfied with. Nothing
+is copied from any of them. They are here because the decision of 5 December on the home page was
+argued from what they have in common. See
+[decisions.md](./system-design/decisions.md).
+
+| Product | Link | What Fynd takes from it |
+|---|---|---|
+| Claude | https://claude.ai | A single box takes any words, and the answer is useful before the user learns any feature. |
+| ChatGPT | https://chatgpt.com | The same shape, and the proof that free text beats a menu for a user who cannot name what they want. |
+| Grammarly | https://www.grammarly.com | The work appears where the user already is, with no screen to visit first. |
+| YouTube | https://www.youtube.com | One job, done well, with a feed that shows something good before the user acts. |
+| Instagram reels | https://www.instagram.com | A ranked feed that keeps improving. Fynd cannot copy this, because it stores no behavior about a visitor, and that limit is recorded in the 5 December decision. |
+| Handy | https://github.com/cjpais/handy | One key press, free, and accurate. The lesson is that a product earns trust through output quality, not through features. |
+| Sleep Calculator | https://sleepcalculator.com | Two ways in, one typed and one that needs no typing, and an answer on the first screen. This is the shape of the run panel: paste a key, or press the replay. |
+
+Licenses: Handy is a public repository, so read its LICENSE file before you copy any code. Nothing
+is copied from the six hosted products, and their names appear only as design references.
+
+
+## The 2026 hiring write-ups behind the launch queries
+
+Read on 6 December 2026, to check the claim that the launch queries aim at work employers hire for.
+Nothing is copied. These are market write-ups and not research, so treat them as weak evidence that
+agrees with itself rather than as a measurement.
+
+- https://www.metaintro.com/blog/software-engineer-job-listings-spike-2026-ai-demand
+- https://jobsbyculture.com/blog/top-ai-ml-skills-employers-hire-for-2026
+- https://interviewkickstart.com/skills/mlops-engineer
+
+What they agree on: artificial intelligence engineer is the fastest growing job title in the United
+States on LinkedIn's list, and the named skills are retrieval-augmented generation, agents,
+evaluation, fine tuning, and model deployment with Docker, Kubernetes and monitoring. That set is
+the research angle of the nine seed queries in
+[decisions.md](./system-design/decisions.md).
+
+
+## System design boards for interview practice
+
+- Repo: https://github.com/swaymun/system-design-excalidraws
+- Fifteen Excalidraw boards for well known systems, for example TinyURL, Netflix, WhatsApp and
+  Ticketmaster. Read on 6 December 2026.
+- License: none stated in the repository. Nothing is copied.
+
+What Fynd takes: the habit of numbering the path through a diagram so a reader follows one request
+from the first box to the last, and the habit of keeping the requirements and the arithmetic on the
+board beside the drawing. Section 1 now carries yellow numbers 1 to 8 for that reason.
+
+What Fynd does not take: the long paragraphs of notes written straight onto the board. Fynd keeps
+reasoning in decisions.md and leaves boxes and labels on the board.

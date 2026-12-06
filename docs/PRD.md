@@ -1,8 +1,8 @@
 # Fynd: Product Requirements Document
 
-**Status:** v1.0, complete (21 Nov 2026). Amended 28 Nov 2026, 3 Dec 2026 and 4 Dec 2026 during system design: see docs/system-design/decisions.md for the reasoning behind every change. The 3 December amendment changes who pays for a discovery run and removes the review queue from version 1. The 4 December amendment makes the watched run the thing the home page leads with. It also brings four items into version 1 from the Later list: the agent loop, the retrieval ranking, the tool server and the cloud deploy. New requirements are appended with the next free number rather than inserted, so every existing reference to a number still points at the same requirement.
+**Status:** v1.0, complete (21 Nov 2026). Amended 28 Nov 2026, 3 Dec 2026, 4 Dec 2026, 5 Dec 2026 and 6 Dec 2026 during system design: see docs/system-design/decisions.md for the reasoning behind every change. The 3 December amendment changes who pays for a discovery run and removes the review queue from version 1. The 4 December amendment makes the watched run the thing the home page leads with. It also brings four items into version 1 from the Later list: the agent loop, the retrieval ranking, the tool server and the cloud deploy. The 6 December amendment names the three launch problem domains and aims their seed queries at three research domains. The 5 December amendment makes the home page one text box over a feed, asks for the model key only after the visitor presses start, gives the visitor a sentence to judge while a run executes, and removes the topic forecast and the tuned gap model from version 1. New requirements are appended with the next free number rather than inserted, so every existing reference to a number still points at the same requirement.
 **Owner:** Deshan
-**Last updated:** 4 Dec 2026
+**Last updated:** 6 Dec 2026
 
 **One-line summary:** A browsable, auto-updating catalog of research-backed final-year project proposals, so a computer science student with no idea can pick a well-researched, defensible project before their first supervisor meeting.
 
@@ -190,18 +190,20 @@ small sample the owner paid for once, which is five problem domains of about twe
 launch. *(amended 4 Dec 2026: was one domain and four proposals, until the measured $0.0766 per
 proposal showed a hundred of them cost about £6.)*
 
-- **FR9.** The system shall offer a "find more ideas for this topic" panel on every problem domain, and the panel shall ask for the student's own model key. *(amended 3 Dec 2026: the panel is always offered, and the student pays)*
+- **FR9.** The system shall offer a "find more ideas for this topic" panel on every problem domain, and the panel shall ask for the student's own model key. *(amended 3 Dec 2026: the panel is always offered, and the student pays. Amended 5 Dec 2026: the key box appears only after the student presses start, so the first screen asks for nothing.)*
 - **FR10.** The system shall name the provider choices it has measured, with the accuracy, cost and speed of each, and shall refuse a provider it has not measured. *(amended 3 Dec 2026: replaces the rate limit, the CAPTCHA and the daily cost cap, which existed because the project paid)*
 - **FR11.** The system shall show live progress on the page while a requested run executes, naming the step and the count, for example papers found and checks running.
 - **FR12.** The system shall show each new proposal on the page as soon as it passes the checks. *(amended 3 Dec 2026: was "when the run finishes")*
 - **FR13.** The system shall tell the student if a run produced no proposals that passed validation.
 - **FR27.** The system shall tell the student, before a run starts, roughly what it will cost them and how long it will take. *(added 3 Dec 2026)*
 - **FR28.** The system shall add a requested proposal to the catalog for every student when its judge score reaches the cut line, and shall mark every such proposal as produced and checked automatically. *(added 3 Dec 2026, replacing the review queue in version 1)*
-- **FR29.** The system shall lead the home page with the run and not the catalog. A visitor picks a problem domain, starts a run, and reads the proposals of earlier runs below it. *(added 4 Dec 2026)*
+- **FR29.** The system shall lead the home page with the run and not the catalog. A visitor starts a run or watches the replay, and reads the proposals of earlier runs below it. *(added 4 Dec 2026, amended 5 Dec 2026: the visitor no longer picks a problem domain from a list, see FR34)*
 - **FR30.** The system shall offer a replay to a visitor with no model key. The replay plays one recorded run back, step by step. It shows the steps that failed and the steps that passed. *(added 4 Dec 2026, issue 27)*
 - **FR31.** The system shall find papers with a loop. The loop shall read what a query returned, and shall write a different query when the checks reject everything. *(added 4 Dec 2026, issues 5 and 6)*
 - **FR32.** The system shall rank the papers a query returns by meaning as well as by keyword. It shall publish two measurements against the graded set of docs/retrieval-set-grading-rule.md. Recall is the share of the relevant papers the ranking found. nDCG scores the ranking for putting the better papers higher. *(added 4 Dec 2026, issues 5 and 9)*
 - **FR33.** The system shall expose the three tools of the paper-finding loop as a Model Context Protocol server. *(added 4 Dec 2026, issues 5 and 6)*
+- **FR34.** *(Open since 6 Dec 2026: the shape of the input is not decided, and the data does not depend on it. What stands is that the feed shows real proposals before the visitor acts.)* The system shall put one text box above the feed on the home page, and the box shall accept any words, for example "I like security but I hate maths". The words shall re-rank the feed. No list of problem domains shall stand between the visitor and the proposals. The two domains stay as tags on each card. *(added 5 Dec 2026)*
+- **FR35.** The system shall show the visitor one real sentence from a paper of the running run, and shall ask whether it states a gap a student could build on, with three answers: a real gap, too broad, not a gap. The system shall then show the model's verdict and the paper link. The system shall store every answer as a labeled sentence. No answer from a visitor shall publish or reject a proposal. *(added 5 Dec 2026)*
 
 ### 5.5 Pipeline (behind the scenes)
 
@@ -223,8 +225,8 @@ proposal showed a hundred of them cost about £6.)*
 - **FR22.** The system shall hold the first 20 proposals in a review queue (launch phase), then switch to queueing only borderline ones (passed all hard checks, middling judge scores). High scores publish, low scores are rejected.
 - **FR23.** The system shall give the operator an admin page to see queued proposals with their judge scores, approve, edit or reject them with a reason, and see pipeline health (runs, cost, failures, funnel numbers).
 - **FR24.** The system shall store operator decisions so they can be used to evaluate how often the judge agrees with a human.
-- **FR25.** The system shall group papers within each problem domain into topics (clustering), forecast whether each topic is emerging or saturated from its publication trend, and show that label on topics on the domain page and on each proposal belonging to that topic.
-- **FR26.** The system shall use a fine-tuned small model to identify gap and limitation sentences in papers.
+- ~~**FR25.**~~ *(removed from version 1 on 5 Dec 2026.)* Grouping papers into topics and forecasting whether each topic is emerging or saturated. A count of papers a year is not evidence that a topic has room left in it, and no graded set exists that would settle it, so the label would carry nothing a student could check.
+- ~~**FR26.**~~ *(removed from version 1 on 5 Dec 2026.)* A tuned small model to find gap and limitation sentences. Fine tuning needs graded sentences, and the project holds none. FR35 is how that set gets built, so the tuned model follows a measurement instead of preceding one.
 - **FR21.** The system shall record pipeline numbers (candidates found, passed, rejected by reason). *(proposed: supports showing the pipeline's quality and the "why trust this over ChatGPT" answer)*
 
 ## 6. Non-functional requirements
@@ -259,7 +261,7 @@ proposal showed a hundred of them cost about £6.)*
 
 - **NFR13.** Use free tiers wherever possible: hosting, database, CAPTCHA, academic search APIs, GitHub API.
 - **NFR14.** Use a stronger paid model only where quality needs it: plain-English summaries and the LLM judge. Cheaper or free models handle the other steps. Cheap hard checks (link, title, quote present, paper age) run first, so the stronger model is only called on candidates that already passed them.
-- **NFR15.** A hard monthly spending cap of £10 on AI calls the project pays for. *(amended 3 Dec 2026: this covers only runs the owner starts, because a student's requested run is paid for by their own key. Measured on 3 December, one proposal costs $0.0766, so ten pounds is roughly 164 proposals.)*
+- **NFR15.** A hard monthly spending cap of £10 on AI calls the project pays for. *(amended 3 Dec 2026: this covers only runs the owner starts, because a student's requested run is paid for by their own key. Measured on 3 December, one proposal costs $0.0766, so ten pounds is roughly 164 proposals.)* *(amended 6 Dec 2026: the owner's key is prepaid, so the provider enforces the ceiling and Fynd writes no cap check of its own. The cost logging of NFR19 stands.)*
 
 ### Security and privacy
 
@@ -314,14 +316,14 @@ proposal showed a hundred of them cost about £6.)*
 
 ### MVP
 
-**Launch content:** 3 problem domains, about 20 published proposals each (about 60 in total).
+**Launch content:** 3 problem domains, about 20 published proposals each (about 60 in total). The three are healthcare, agriculture and energy, and the nine seed queries that fill them aim at three research domains: applied machine learning, retrieval and agents, and deployment and monitoring. *(Added 6 Dec 2026.)* Two reasons, and both are measurable. Work in those research domains is published on arXiv with full text in the open, which lifts the fetch rate that limits every later step. A proposal in those areas also demonstrates skills employers hire for, where another full-stack application does not. The queries and the demand evidence are in docs/system-design/decisions.md.
 
 | Area | In the MVP |
 |---|---|
-| Student-facing | Browse problem domains (FR1, FR2, FR4); proposal detail page (FR5); PDF export, one per proposal (FR8); emerging / saturated topic labels (FR25) |
-| Pipeline | Owner-triggered discovery run (script or admin button) to generate candidates; validation with hard checks and LLM judge (FR15 to FR20); cost logging and the £10 cap (NFR15, NFR19) |
-| Operator | Review queue and admin page (FR22 to FR24) |
-| AI engineering | Clustering papers into topics within each problem domain; forecasting which topics are emerging or saturated; fine-tuning a small model to spot gap and limitation sentences |
+| Student-facing | One box over a feed (FR34); the two domain filters (FR4); proposal detail page (FR5); PDF export, one per proposal (FR8) |
+| Pipeline | Owner-triggered discovery run (script or admin button) to generate candidates; validation with hard checks and LLM judge (FR15 to FR20); cost logging (NFR19), with the £10 ceiling enforced by prepaid credit (NFR15) |
+| Operator | The grading screen: twenty proposals graded once, before launch (FR24) |
+| AI engineering | The search loop that rewrites its own query (FR31); ranking by meaning, measured as recall and nDCG against a graded set (FR32); the judge, measured as agreement with the owner on twenty graded proposals; the visitor labels of FR35; the cost per published proposal; the per step trace (NFR23) |
 
 ### Later
 
@@ -333,6 +335,8 @@ proposal showed a hundred of them cost about £6.)*
 - Sentry (NFR20)
 - Mobile layout
 - Other universities beyond Westminster
+- Topic clustering and the emerging or saturated forecast *(moved out of v1 on 5 Dec 2026, was FR25, because the label cannot be shown to be right)*
+- The tuned small model for gap sentences *(moved out of v1 on 5 Dec 2026, was FR26, because the labels do not exist yet. FR35 builds the set.)*
 - MCP server exposing the catalog to AI assistants *(amended 4 Dec 2026: the server exposing the paper-finding tools is in v1 as FR31. Exposing the catalog itself stays here.)*
 - ~~Moving to AWS with Terraform~~ *(moved into v1 on 4 Dec 2026, as NFR22 and issue 14, because a watched run needs a server)*
 
@@ -344,7 +348,7 @@ proposal showed a hundred of them cost about £6.)*
 |---|---|---|
 | R1 | **Extracting text from paper PDFs.** Unclear whether code or a model should do it. | Prefer structured full text where it exists (e.g. arXiv HTML, PubMed Central XML). Otherwise use a code-based scientific PDF parser (e.g. GROBID). Use a model only as a fallback for papers the parser fails on, to protect the £10 cap. Final choice in system design. |
 | R2 | **Paper layouts vary.** Columns, headers, footnotes and hyphenation can break extracted text, so a real quote may fail the "quote appears in the paper" check. | Normalise text before matching (whitespace, line breaks, hyphenation) and allow near-exact matching. Track false rejections in the review queue. |
-| R3 | **Paywalls.** Some papers only expose the abstract, and limitations are usually in the discussion or conclusion, not the abstract. | Decided: open-access papers with full text only. Tools like Unpaywall can find legal open-access copies of otherwise paywalled papers. |
+| R3 | **Paywalls.** Some papers only expose the abstract, and limitations are usually in the discussion or conclusion, not the abstract. | Decided: open-access papers with full text only. Tools like Unpaywall can find legal open-access copies of otherwise paywalled papers. *(Decided 5 Dec 2026: OpenAlex `best_oa_location` is the route, because OpenAlex is already in the search and needs no key. See issue 6.)* |
 | R4 | **Storing downloaded papers.** Keeping full papers may break copyright or licence terms. | Decided: always store metadata, short quotes and links. Store full text only when the paper's licence allows it (e.g. CC BY); otherwise process it temporarily and re-fetch when re-verifying. |
 | R5 | **Copyright of quotes.** Quoting from papers. | Keep quotes short (a sentence or two), always attributed and linked to the source. Never reproduce whole paragraphs or sections. (Not legal advice.) |
 | R6 | **Domain demand.** Students will probably pick the technology-heavy problem domains most. | Accepted. Not a problem for the MVP. |

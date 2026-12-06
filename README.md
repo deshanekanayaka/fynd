@@ -64,7 +64,7 @@ tests/                           the promises the code keeps
 docs/PRD.md                      the product requirements
 docs/CONTEXT.md                  the glossary of Fynd words
 docs/system-design/decisions.md  every design decision and its cost to change
-system-design.excalidraw         six numbered diagram sections
+system-design.excalidraw         nine numbered diagram sections
 eval/golden/                     graded sets used as exams
 ```
 

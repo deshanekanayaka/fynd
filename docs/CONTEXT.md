@@ -58,6 +58,37 @@ is charged to them and not to the project.
 
 **Free sample.** The proposals the owner paid for before launch, which a visitor reads with no key.
 
+**Seed query.** One line of search words for a problem domain, stored in `domain_queries`. A query
+pairs the problem domain with a research angle, and it switches itself off when it never produces
+a usable quote.
+
+**Chunk.** One piece of a paper's full text, usually one section, stored with its embedding. The
+writer reads the chunks nearest a gap sentence.
+
+**Embedding model.** The model that turns a piece of text into a list of numbers. Fynd records
+which model made every vector, because two models produce numbers that cannot be compared.
+
+**Retriever.** The step that fetches the chunks nearest a piece of text. Fynd ranks papers with it,
+and hands the best chunks to the writer.
+
+**Catalog server.** A read-only Model Context Protocol server over the published proposals, so a
+student inside an AI assistant can search the catalog. It calls no model and writes nothing.
+
+**Visitor label.** One answer a visitor gave while a run executed, saying whether a sentence from a
+paper states a gap or not. The labels measure the judge and build the set a tuned model would need.
+
+**The search loop.** The search step choosing its next query from what the last one returned. A
+query whose quotes all failed the four checks is rewritten rather than accepted.
+
+**Graded paper set.** A fixed set of papers that the owner marked relevant or not for one query.
+Recall and nDCG are measured against it, so a change to the search can be shown to help.
+
+**Recall and nDCG.** Recall is the share of the relevant papers the search found. nDCG scores the
+order, so a ranking that puts the better papers first scores higher.
+
+**The cut line.** The judge score a proposal must reach to publish. Below it, the proposal is
+rejected with a reason.
+
 **Replay.** One recorded discovery run, played back step by step on a page, so a visitor with no key
 sees the work happen. It shows the steps that failed as well as the ones that passed.
 

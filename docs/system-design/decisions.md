@@ -4,6 +4,456 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-06: Prepaid credit is the cap, so issue 4 ships as logging only
+
+The ten pound monthly cap of NFR15 leaves version 1 as code. The owner's model key is prepaid, so
+the provider refuses the next call once the credit runs out. That ceiling is harder than any check
+Fynd can write. A run that meets the refusal already keeps its row and its reason, because migration
+002 added `failure_reason` and `discover` writes it on the way out.
+
+So a cap inside Fynd buys a tidier stop message and nothing else. What issue 4 was worth was the
+measurement, and that landed on 3 December. One proposal costs $0.0766 and 53 seconds, so ten pounds
+is about 164 proposals.
+
+The payer column goes with the cap. A monthly sum across runs counts a visitor's spend against the
+owner's ceiling, so `discovery_runs` needed a column saying whose key paid. Nothing else asks that
+question. FR27 reports the cost of one run to the visitor who paid for it, and that sum filters by
+`discovery_run_id` alone.
+
+What stays is the logging issue 3 built. Every paid call writes a `model_calls` row with the model,
+the token counts, the cost and the duration. The row goes through the `bookkeeping` connection, so
+it survives the rollback of the work.
+
+Cost to change later: low. The rows a cap reads are already written on every run. A cap becomes one
+query over `model_calls`, plus a payer column on `discovery_runs`, on the day the owner moves from a
+prepaid key to a billed one.
+
+---
+
+## 2026-12-05: One box and a feed, not a dropdown of domains
+
+*(Reopened 6 December 2026. The part that stands is the cheap half: the home page shows real
+proposals before it asks the visitor for anything. Whether the input is a text box, the two
+filters, or something else is now an open question against the front end ticket, because the data
+is identical either way: every proposal carries both domains as columns whatever the page offers.
+The ranking mechanism below is deferred with it.)*
+
+The home page asks for nothing before it shows something. A visitor lands on a feed of real
+proposals, and one text box above the feed takes any words at all, for example "I like security but
+I hate maths". The words re-rank the feed. The problem domain and the research domain stay in the
+data and stay on the cards as tags, and they stop being the way in.
+
+The question behind this was whether a dropdown of five problem domains gives a visitor enough to
+do. It does not, and more domains do not fix it. A dropdown demands that the visitor already knows
+the answer, and the user this product is built for is the student who does not. A text box costs
+them nothing to produce, because a half formed sentence is still a useful signal.
+
+The products the owner named as the standard were checked for a shared shape: Claude, ChatGPT,
+Grammarly, YouTube, Instagram, Handy and sleepcalculator.com. See
+[references.md](../references.md). None of them opens with a list of categories. Each one is
+excellent at a single job, and each one either takes free text, takes one key press, or shows
+something good before the visitor does anything.
+
+What a student discards on is not the domain. It is themselves, and the three sentences they would
+use are "I cannot build that in six months", "I do not want to touch that technology" and "that
+looks like the generic application again". A text box can carry all three. A dropdown carries none.
+
+Cost to change later: low, and lower now than after the catalog pages exist. The ranking is one
+query over a few hundred rows, and the feed is the domain page with the filter removed.
+
+---
+
+## 2026-12-05: The model key is asked for after the visitor presses start
+
+The first screen holds no key box. The replay is what a new visitor meets, and the key is asked for
+only after they press start on a real run.
+
+Asking a stranger for a paid key before they have read one proposal is the single step on the home
+page that loses them. Nothing else changes, because NFR21 already holds the key in memory for the
+length of the run only.
+
+Cost to change later: none. It is the order of two fields on one page.
+
+---
+
+## 2026-12-05: A visitor judges a sentence while the run executes
+
+A run takes about three minutes, and the run screen now gives the visitor something to do that is
+part of the product rather than beside it. The screen shows one real sentence from a paper the run
+just fetched and asks whether it states a gap that a student could build on. Three buttons answer:
+a real gap, too broad, not a gap. The screen then shows what the model judged, and links the paper
+so the visitor can find the sentence in place.
+
+This replaces the idea of a game in the waiting time. The owner saw that idea in ScholarScout,
+which he describes as running a small arcade game while the agent works, in the style of the Chrome
+offline game. See [references.md](../references.md). A game fills the wait and nothing else. Judging a sentence fills the wait, teaches the one skill the student arrived
+without, and leaves a labeled sentence behind. The labels are the training set that does not exist
+yet, and they are a second opinion to measure the judge against.
+
+Nothing is published from a visitor tap. The labels are stored and compared, and the judge score
+stays the gate.
+
+Cost to change later: low. It is one table of labels and one panel on the run screen.
+
+---
+
+## 2026-12-05: The topic forecast and the tuned gap model leave version 1
+
+FR25 forecast whether a topic is emerging or saturated from its publication trend. FR26 used a
+tuned small model to find gap sentences. Both leave version 1.
+
+The forecast cannot be shown to be right. A count of papers a year is not evidence that a topic has
+room left in it, and there is no graded set that would settle it, so the label would sit on a
+student's screen with nothing behind it. Fynd publishes only claims it can check, and that rule
+already removed the dataset claims on 28 November.
+
+The tuned model has no labels. Fine tuning needs graded gap sentences, and the project holds none
+today. The visitor labels of the decision above are how that set gets built, so the tuned model
+becomes work that follows a measurement instead of work that precedes one.
+
+What stays is the part that an employer can read a number from: the search loop, the retrieval
+measurements of recall and nDCG against a graded set, the judge agreement against twenty graded
+proposals, the four free checks, the cost per published proposal and the per step trace.
+
+Cost to change later: none, because neither was built. Both return by writing the issue again.
+
+---
+
+## 2026-12-06: The board was checked against the documents, and five things were wrong
+
+Every section was read against docs/PRD.md, this file, docs/CONTEXT.md and the open issues. Five
+errors were found and fixed, and one of them was a real conflict rather than a stale label.
+
+Section 5 said a proposal publishes because "you approved it, in version 1", and that the published
+date comes from the approve click. The review queue left version 1 on 3 December. The score is the
+gate, and the date comes from the publish that the score triggered.
+
+Section 6 listed the shortlist and the report button on the proposal page. Both sit in the Later
+list of docs/PRD.md, so they are marked as later and only the PDF export stands.
+
+Section 3 had no `run_steps`, which issue 27 adds and which the replay reads. It is on the board
+now, beside `chunks` and `sentence_labels`.
+
+Sections 8 and 9 carried no number, and the catalog server of issue 30 appeared nowhere. Both have
+numbers now, the run service names its two MCP servers, and section 9 holds a fourth flow for a
+student calling the catalog from inside an assistant.
+
+The real conflict. The cost rule says nothing paid runs until a quote has passed the four free
+checks, and section 2 repeated it. That is not true of the pipeline as drawn: step 3 calls a model
+to find gap sentences, and steps 1 and 2 now call an embedding model, all before the checks at step
+4. The rule holds for the two expensive calls, which are the writer at step 7 and the judge at step
+8, and it never held for the cheap ones. The board now says that, and so does this entry. The money
+the cheap calls spend is small and it is still counted in `model_calls`, so the cap still sees it.
+
+One thing deliberately not changed: the nine steps keep their numbers. Ranking by meaning folds
+into step 1 and chunking folds into step 2, because the step numbers are written into code
+comments, the ticket board and this file, and renaming them would cost more than it buys.
+
+Cost to change later: none. These were labels, except the cost rule, which is now stated correctly
+in one place instead of two.
+
+---
+
+## 2026-12-06: The overview is redrawn, and the board is readable by a beginner
+
+Section 1 was two weeks behind. It showed a laptop pipeline and a static site, and nothing else,
+so a reader could not see the run service, the visitor who brings a key, the chunks and their
+vectors, the trace, or the free copy route. It is redrawn.
+
+What is new in it: three people instead of two, the run service beside the laptop with the note
+that the same code runs in both, a Neon container with four groups of tables, Langfuse as a dashed
+box, the nine steps re-written to match today, and an outside band that names the full text routes
+in order.
+
+The readability rule is the part worth keeping. A yellow number marks each stage of one run, 1 to
+8, and a line of plain words under the diagram says what each number means. A beginner can follow
+the numbers and get the whole story. Every technical name stays on the board beside its plain line,
+so nothing is dumbed down, and the legend now says in one line what a box is: a thing you deploy,
+pay for, and debug.
+
+The idea of numbering the path came from the interview boards at
+https://github.com/swaymun/system-design-excalidraws, which build a design in stages and keep the
+requirements and the arithmetic on the board beside the drawing. What is not taken from them is the
+wall of paragraphs: the reasoning lives in this file, and the board holds boxes and labels, which
+is the rule from 1 December.
+
+Cost to change later: none. It is boxes and labels.
+
+---
+
+## 2026-12-06: Visitor answers live in sentence_labels
+
+The judge panel of FR35 writes one `sentence_labels` row per answer: `id`, `quote_id`,
+`answer`, `model_answer`, `discovery_run_id` and `labeled_at`. No identity for the person is
+stored, which keeps NFR16 true.
+
+Storing the model's answer beside the visitor's is the whole point. The pair is what measures
+agreement, and the same pair is the labeled example a tuned model would train on later. A row that
+held only the visitor's answer would have to be joined back to a model call that may never be
+repeated.
+
+The panel shows sentences from the run that is executing first, because those are on screen for a
+reason, and falls back to the least labeled sentences in the database when the run has none ready.
+That keeps a quiet day useful and keeps the replay honest.
+
+Nothing a visitor taps publishes or rejects a proposal. The judge score stays the gate.
+
+Cost to change later: low. It is one table and one panel.
+
+---
+
+## 2026-12-06: The launch queries aim at three research domains
+
+The queries that seed the launch catalog aim at the research domains employers hire for, and the
+problem domain falls out of whatever papers come back.
+
+Two problems share one answer. The first is the fetch rate of the 5 December entry: work on
+retrieval, agents, evaluation and model deployment is published on arXiv first, with full text in
+the open, where much of clinical and mechanical engineering sits behind a publisher. The second is
+what a student gets out of Fynd: a proposal in these areas demonstrates skills that are in demand,
+where another full-stack application does not.
+
+The demand is checked and not assumed. AI engineer is the fastest growing job title in the United
+States on LinkedIn's own list, and the skills named repeatedly across the 2026 hiring write-ups are
+retrieval-augmented generation, agents, evaluation, fine tuning, and model deployment with Docker,
+Kubernetes and monitoring. The links are in [references.md](../references.md).
+
+The vocabulary matters here, because the first draft of this idea got it backwards. Machine
+learning, artificial intelligence engineering and model deployment are **research domains** in
+[CONTEXT.md](../CONTEXT.md), not problem domains. The catalog is still browsed by problem domain,
+every proposal still carries one of each, and `domain_queries` still keys on the problem domain.
+What changes is only the words inside a query: each one pairs a problem domain with a research
+angle.
+
+Forward deployed engineering is not on the list. It is a job title and not a discipline, and it has
+no literature behind it, so no query can find a paper that states a gap in it. The paper-backed
+neighbors are agent evaluation, retrieval systems and model serving, and a student who builds one of
+those can still use the job title on a CV.
+
+The three launch problem domains are healthcare, agriculture and energy. Each already has material
+in this repository: the graded retrieval set is United Kingdom household energy forecasting, and the
+five papers in `prototype/` are crop disease work.
+
+The nine seed queries, written by hand, with `domain_queries.source` set to `hand, research domain
+seed`:
+
+| Problem domain | Research angle | Query |
+|---|---|---|
+| healthcare | applied machine learning | clinical decision support machine learning limitations |
+| healthcare | retrieval and agents | retrieval augmented generation clinical notes evaluation |
+| healthcare | deployment and monitoring | machine learning model drift hospital deployment |
+| agriculture | applied machine learning | crop disease detection model generalisation across regions |
+| agriculture | retrieval and agents | agricultural advisory language model grounding |
+| agriculture | deployment and monitoring | plant disease model on embedded devices limitations |
+| energy | applied machine learning | household energy forecasting limitations |
+| energy | retrieval and agents | energy data question answering over documents |
+| energy | deployment and monitoring | load forecasting model retraining in production |
+
+These are starting words and not a commitment. The off switch of the 1 December entry still runs:
+a query with at least 3 runs and at least 20 papers and no quote kept turns itself off, so a bad
+line in this table removes itself.
+
+The measurement moves with them. The fetch rate before and after the OpenAlex route, in issue 6, is
+re-run against one of these topics as well as the energy set, because a rate measured only on
+energy says nothing about where the launch catalog will come from.
+
+Cost to change later: none. These are rows, and the off switch already expects some of them to be
+wrong.
+
+---
+
+## 2026-12-05: Ask where a free copy lives, before dropping a paper
+
+The measured runs say 5 of 20 papers reach a full text Fynd can read. That number limits every step
+that comes after it, including the retrieval chain of the entry below, so it is fixed first.
+
+The cause is the route list and not the parser. Today a paper is read from arXiv HTML or from
+PubMed Central XML, and a paper in neither place is dropped. Those are two repositories, and most
+open-access papers live somewhere else, often as the accepted manuscript in a university
+repository while the publisher's own page stays behind a paywall.
+
+So a third route goes in. OpenAlex returns `best_oa_location` for a paper, which names a free copy
+when one exists, and the PDF parser reads it. OpenAlex is chosen over Unpaywall, which holds the
+same kind of answer, because OpenAlex already sits in the paper search and needs no key and no
+email parameter. PaperQA2 calls Unpaywall for exactly this job, which is recorded in
+[references.md](../references.md).
+
+The search asks only for papers with an open copy, and the run still records how many the query
+returned in total. One number without the other cannot say whether the query is wrong or the pool
+is closed.
+
+Europe PubMed Central and CORE are not added yet. The rule is to measure the three routes first.
+If the rate reaches roughly 12 of 20, the papers still missing are closed in earnest, and a fourth
+adapter buys little for its own failure modes.
+
+The fetch rate becomes a published number, per route, on the pipeline health screen. It is one
+query over `papers.full_text_source` and `papers.outcome`, it says where the next day of work
+belongs, and it is measured before and after this change against the same graded set.
+
+Cost to change later: low. A route is one branch in the adapter, and the rate is one query.
+
+---
+
+## 2026-12-05: LangChain owns split, embed and retrieve, and nothing else
+
+LangChain enters the project for one job, which is the retrieval chain around the writer. It splits
+a paper into chunks, embeds them, and fetches the chunks nearest a gap sentence. It sits behind the
+`FullText` and `Models` seams, so `stubs.py` and the tests do not change.
+
+Three parts of it earn their place. The splitter handles the work nobody enjoys writing twice,
+which is splitting on paragraph, then sentence, then word, keeping an overlap so a cut sentence
+still appears whole in one chunk, and carrying the section heading onto every chunk. The embeddings
+interface keeps one call shape, which is what makes a comparison of two embedding models a one line
+change instead of two token counting paths. The retriever interface is what the evaluation helpers
+expect.
+
+Storage does not enter. The LangChain Postgres store creates its own tables beside the schema this
+project designed, and a quote here already has identity, a paper, a section and a run. The vector
+goes in a Fynd column through psycopg, as the 4 December entry on pgvector says.
+
+LangGraph stays out. It would turn the nine steps into nodes and save state between them, and the
+state is already saved: `run_steps` is the trace, `papers.outcome` and `papers.retry_after` are the
+resume, and the savepoints keep a failed run's record. A checkpointer would be a second copy of
+those facts in a store that SQL cannot read.
+
+The writer now reads retrieved text and not one sentence. `write_proposal` receives the gap and the
+chunks nearest it, for example the limitations paragraph beside the sentence, so the proposal can
+say what the authors already tried. Four chunks of about 400 words add roughly 2,000 tokens, which
+is a few cents on the measured $0.0766 a proposal. The quote rule does not move: the quote still
+has to appear word for word in the paper.
+
+The number that decides whether this stays: the same twenty gaps run through the writer with and
+without the chunks, and the two mean judge scores published side by side. A flat result means the
+chunks go, and the flat result is itself worth publishing.
+
+One honest limit sits over all of it. The measured runs say 5 of 20 papers reach a full text Fynd
+can read, so this chain touches about a quarter of what a run finds. If the experiment above comes
+back flat, the fetch rate is the suspect before the chain is.
+
+Cost to change later: low. The splitter is one module behind a seam, the chunk table is a
+migration, and dropping LangChain is rewriting that one module.
+
+---
+
+## 2026-12-05: Chunks, the licence, and whose key pays for an embedding
+
+Three rules go with the chain above.
+
+A chunk is one section where the source has headings, which arXiv HTML and PubMed Central XML both
+do, and a fixed window of about 1,000 characters with 150 of overlap where it does not. A section
+chunk is also what makes `quotes.paper_section` mean something.
+
+The chunk row stores the embedding and the section name always, and the chunk text only when the
+licence allows it, which is the rule R4 in docs/PRD.md already sets for full text. A paragraph is
+not a short quote. A column records which case the row is, and a chunk with no stored text is
+re-fetched the way NFR3 already re-fetches for verification.
+
+The embedding model is a second provider choice, separate from the writer and the judge. A visitor
+who pastes a key for a provider that serves no embedding model of its own gets keyword ranking for
+that run, and the run screen says so in one line. Nobody is charged for a service their key cannot
+reach, and both paths publish their own measurement.
+
+Every row records the embedding model name and the vector dimension, and every published recall and
+nDCG names the model beside the number. Without that, re-embedding silently invalidates every
+number the project ever published.
+
+Cost to change later: low. All four are columns and one branch.
+
+---
+
+## 2026-12-05: The catalog becomes an MCP server
+
+The catalog moves out of the Later list and becomes a read-only Model Context Protocol server, so a
+student inside Claude or ChatGPT adds one URL and reads Fynd proposals there. Three tools:
+`search_proposals` with the two domain filters, `get_proposal`, and `list_domains`.
+
+It is the cheapest thing this project can ship. The queries are the ones the catalog pages already
+need, nothing writes, and no model is called, so a call costs nothing and can break nothing. What
+it buys is the sentence that separates Fynd from a web search agent: the proposal it returns holds
+a quote that was checked against the real paper.
+
+Public, with no key, and a rate limit per address and a cap of 20 results a call. A key would stop
+nobody from reading the same proposals on the website, so it would buy only a feeling of control.
+The limit exists for the database and not for the content.
+
+It runs beside the run service on whatever issue 14 picks, which keeps one deploy, one Terraform
+file and one budget alert. It is split out only if a measurement shows a hammered catalog slowing a
+watched run, and `run_steps` shows that before a visitor feels it.
+
+It is built after the catalog pages of issue 13, because the tools return what those pages show.
+This is separate from FR33, which exposes the paper finding tools of the loop. Those call models and
+spend money, so they stay their own question.
+
+Cost to change later: low. It is a read-only service over existing queries.
+
+---
+
+## 2026-12-05: Four claims in these entries are unverified
+
+Written down so nobody builds on them without looking. One: no embedding model of its own at
+Anthropic. Two: the price of a small OpenAI embedding model, used here as about $0.02 for a million
+tokens. Three: the LangChain Postgres store creating its own tables. Four: the size LangChain adds
+to a deployment, guessed at 50 to 100 MB.
+
+Prices and model lineups move. Read the provider's own pricing page before the ticket is written,
+and install the library once to measure the last two.
+
+Cost to change later: none. They are facts, and a wrong one changes a ticket and not a design.
+
+---
+
+## 2026-12-05: An architecture section and a flow section, drawn like the reference board
+
+Section 8 draws one box per running piece, with the technology written under the name. Section 9
+draws three flows as numbered strips. Section 1 already shows the shape, but it names Neon and
+Cloudflare Pages only, so a reader cannot see what the project is built with without reading the
+whole decisions file.
+
+Both sections copy the drawing style of the MarshalDesk board in
+[references.md](../references.md): a name in bold with one line of role under it, a color per
+piece, a dashed border for a piece that is not built yet, a bordered container for the database and
+its tables, and a short label on every arrow.
+
+Section 8 groups the pieces as the browser, the run service, the pipeline, the database, and the
+outside services. The run endpoint keeps both candidates on the board, AWS Lambda and Cloud Run,
+because issue 14 has not had its design round yet, and a board that names a choice nobody made is a
+lie on the wall.
+
+Section 9 holds the three flows: a visitor with no key watching a recorded run, a visitor running
+with their own key, and a proposal reaching every student. Each strip ends with the line that
+matters most about it, which is where a run stops, what a failed push costs, and what the replay
+proves.
+
+The red border carries the same meaning it carries in section 1, so the paid steps and the models
+are the only red boxes. The free tier of every hosted piece is written beside its name, because
+NFR22 promises the deploy costs nothing.
+
+Cost to change later: none. These are boxes and labels.
+
+---
+
+## 2026-12-05: Diagram draft 6, and a seventh section for the loop
+
+The board had drifted behind the written decisions, so four sections changed.
+
+Section 1 names the run server beside the laptop, shows the visitor who brings a key, renames the
+review screen to the grading screen, and drops the tuned model from the outside services.
+
+Section 4 starts the publish path at the judge score instead of at an approve click, which is what
+the 3 December decision already said in words.
+
+Section 6 replaces the admin review screen with the run screen, leads the home page with the run,
+and adds the grading screen as its own box.
+
+Section 7 is new. It draws the search loop as a loop, with the arrow from the checks back to the
+query writer, and it holds the three stored sets that measure the work: the graded paper set, the
+twenty graded proposals, and the visitor labels. The cut items sit under it in a dashed box, so the
+board records what was removed and why.
+
+Cost to change later: none. These are boxes and labels.
+
+---
+
 ## 2026-12-04: The watched run is the product, and a stranger watches a replay
 
 The home page leads with the run and not with the catalog. A visitor picks a problem domain, starts

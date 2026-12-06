@@ -117,3 +117,47 @@ the payment service, and the realtime chat layer. Do not copy a frame because th
 |---|---|
 | Draw the overview frame first, at low detail | It tells us how many detail frames the project needs. |
 | Three running pieces in the first version: a pipeline script on the laptop, a hosted site, one database | No queue and no second host. Scheduled runs move the same script into a worker later. |
+
+## What each section of the board holds, as of 6 December 2026
+
+Read this beside the board. Nine sections, and each one answers a different question.
+
+**1. Fynd: system overview.** Who starts the work, and what the work touches. The people on the
+left, the pages and the run service in the middle, the database on the right, and the nine
+pipeline steps across the band below. A yellow letter, A to F, marks each stage of one run, and the
+six lines under the drawing say what each letter means. The red border means a box costs money, and
+the dashed border means a box is planned and not built.
+
+**2. The four checks, in order.** The date, the quote, the title and the link. Nothing paid runs
+until a quote passes all four. A failed check says whether it drops one quote or the whole paper.
+
+**3. Data model.** Every table and every column, with the keys marked. The newest three are
+`chunks`, which holds a piece of a paper and its embedding, `sentence_labels`, which holds what a
+visitor answered when the run asked them to judge a sentence, and `run_steps`, which is the row per
+step that the replay reads.
+
+**4. The publish path.** Six steps from the judge score to the student seeing the page. The
+database is written before the files are pushed, so a failed push loses nothing.
+
+**5. The proposal record.** The one agreed shape of a published proposal: what it must hold, where
+each part comes from, the rules it passes first, and what is never allowed.
+
+**6. The screens.** The pages a student reads, the run screen, and the grading screen you open once
+before launch. The home page says that the shape of its input is not decided yet.
+
+**7. The search loop, and the numbers.** The loop that writes a new query when the checks reject
+everything, and the three stored sets that measure the work: the graded paper set, the twenty
+graded proposals, and the visitor labels. The dashed box under it records what was cut from version
+1 and why.
+
+**8. Architecture.** One box per running piece, with the technology under its name. The browser and
+the static host on the left, the run service in the middle, the paper and solution services, and
+the Neon container on the right.
+
+**9. The flows.** Four strips: a visitor with no key watching a recorded run, a visitor running
+with their own key, a proposal reaching every student, and a student inside an AI assistant calling
+the catalog server. Each strip ends with the one line that matters about it.
+
+Sections 1 to 6 were drawn before 5 December and describe the shape. Sections 7 to 9 were added on
+5 December and describe the machine work and the technologies. When the two disagree, the newer
+section is right and the older one is a bug on the wall.
