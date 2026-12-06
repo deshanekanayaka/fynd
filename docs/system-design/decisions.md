@@ -4,6 +4,31 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-06: A run stops at 4 proposals or 20 readable papers
+
+A run needs a stop, and the stop is not about money. The owner's key is prepaid and a visitor pays
+with their own key, so the thing a limit protects is the visitor's patience and the request timeout
+of the free service that executes the run.
+
+So a run has two stops, and the first one to fire wins. The goal stop is 4 proposals, which is the
+launch sample size of the 3 December entry, so a healthy run ends when it has produced what it came
+for. The safety net is 20 papers the run could read, which catches a phrase that reads papers and
+yields nothing.
+
+The net counts papers it could read, not papers it found, because the measurement of 3 December says
+one paper in five has no readable full text.
+
+Twenty is the same number the off switch already uses as enough evidence to judge a phrase, so the
+system holds one number instead of two. At the measured 17 seconds to pull gap sentences from one
+paper, 20 readable papers is under 6 minutes of model time. That fits the request timeout of the
+free service of the 4 December entry, and the run stays watchable, because the first proposal
+appears long before the last paper is read.
+
+Cost to change later: none. Both numbers are stops in one loop, and the conversion rate from papers
+to proposals is still unmeasured, so both move once issues 6 and 8 run.
+
+---
+
 ## 2026-12-06: Prepaid credit is the cap, so issue 4 ships as logging only
 
 The ten pound monthly cap of NFR15 leaves version 1 as code. The owner's model key is prepaid, so
