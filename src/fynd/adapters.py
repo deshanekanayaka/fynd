@@ -194,8 +194,11 @@ def live(connection: psycopg.Connection, bookkeeping: psycopg.Connection) -> Ada
     Raises:
         NotImplementedError: Always, for now. Issues 6 to 12 fill in one
             adapter each, and this function is where each one is wired in.
+            Issue 5 built the first, fynd.arxiv.ArxivPaperSearch, and a bundle
+            needs all five, so this stays unavailable until the full text
+            adapter of issue 6 joins it.
     """
     raise NotImplementedError(
-        "No real adapter exists yet. Use fynd.stubs.adapters to run the path "
-        "with no outside service."
+        "Only the paper search is real so far, in fynd.arxiv. Use "
+        "fynd.stubs.adapters to run the path with no outside service."
     )

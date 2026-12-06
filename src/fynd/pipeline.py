@@ -9,11 +9,27 @@ import uuid
 import psycopg
 from psycopg.types.json import Jsonb
 
-from fynd.adapters import Adapters, ModelCost
+from fynd.adapters import Adapters, Gap, ModelCost
 
-# How far back a search looks. A student needs a project nobody has finished
-# yet, and a gap stated ten years ago has usually been filled since.
+# How far back the first search for a domain looks. A student needs a project
+# nobody has finished yet, and a gap stated ten years ago has usually been
+# filled since. Every later run starts from the last run that finished.
 SEARCH_YEARS = 5
+
+# The two stops of the 6 December decision. The first one to fire wins.
+#
+# PROPOSAL_LIMIT is the goal, and it is the launch sample size, so a healthy
+# run ends when it has produced what it came for. PAPER_LIMIT is the safety
+# net, and it catches a query that reads papers and yields nothing. The net
+# counts papers the run could read, not papers it found, because one paper in
+# five has no readable full text.
+PROPOSAL_LIMIT = 4
+PAPER_LIMIT = 20
+
+# How many papers a run tries to read before it gives up. One paper in five
+# has no readable full text, so twice the paper limit leaves room for the
+# normal failure rate and still stops a run on the day every fetch fails.
+FETCH_LIMIT = PAPER_LIMIT * 2
 
 # How long a paper nobody could read waits before another try. A retry is one
 # free request, so there is no need to give up on it.
@@ -21,6 +37,15 @@ RETRY_AFTER_DAYS = 90
 
 # The outcomes that never change, so a later run skips the paper for good.
 SETTLED_OUTCOMES = ("used", "no_gap", "too_old", "title_mismatch")
+
+
+@dataclasses.dataclass(frozen=True)
+class OpenStep:
+    """The step a run is inside, held until the step ends or raises."""
+
+    step: str
+    started_at: datetime.datetime
+    query: str | None
 
 
 @dataclasses.dataclass
@@ -93,6 +118,121 @@ def finish_run(
     )
 
 
+def search_since(
+    bookkeeping: psycopg.Connection,
+    problem_domain: str,
+    now: datetime.datetime,
+) -> int:
+    """Work out the earliest year this run asks for.
+
+    The window starts at the last run that finished, so a second run for the
+    same domain reads what has been published since the first one, and pays
+    nothing to look at papers it has already seen. A failed run does not move
+    the window, because the papers it found were thrown away with its work.
+
+    Args:
+        bookkeeping: The connection the run records ride on.
+        problem_domain: The field this run searches in.
+        now: The moment the run started.
+
+    Returns:
+        The year to search from. For the first run in a domain that is five
+        years back.
+    """
+    # A run that hit one of its two stops left papers it never read, and
+    # moving the window past them would put those years out of reach for
+    # good. Only a run that finished everything it found moves the window.
+    (last_finished,) = bookkeeping.execute(
+        """
+        SELECT max(started_at) FROM discovery_runs
+        WHERE problem_domain = %s AND status = 'finished'
+          AND coalesce(step_counts ->> 'capped', '0') = '0'
+        """,
+        (problem_domain,),
+    ).fetchone()
+    if last_finished is None:
+        return now.year - SEARCH_YEARS
+    return last_finished.year
+
+
+def stored_gaps(
+    connection: psycopg.Connection, paper_id: str
+) -> list[tuple[str, Gap]]:
+    """Read the quotes a paper already carries and no proposal has used.
+
+    A run that stopped at one of its two stops left papers with quotes and no
+    proposal. Reading them back saves a full text fetch and a paid call, and
+    it is the reason the quotes were stored at all.
+
+    Args:
+        connection: The connection the work rides on.
+        paper_id: The paper to read quotes for.
+
+    Returns:
+        One pair of quote id and gap for each unused quote, oldest first.
+    """
+    rows = connection.execute(
+        """
+        SELECT quotes.id, quotes.sentence, quotes.paper_section
+        FROM quotes
+        LEFT JOIN proposal_quotes ON proposal_quotes.quote_id = quotes.id
+        WHERE quotes.paper_id = %s AND proposal_quotes.quote_id IS NULL
+        ORDER BY quotes.id
+        """,
+        (paper_id,),
+    ).fetchall()
+    return [
+        (quote_id, Gap(sentence=sentence, paper_section=paper_section))
+        for quote_id, sentence, paper_section in rows
+    ]
+
+
+def record_step(
+    bookkeeping: psycopg.Connection,
+    run_id: str,
+    step: str,
+    started_at: datetime.datetime,
+    outcome: str,
+    query: str | None = None,
+    detail: dict | None = None,
+) -> None:
+    """Write the run_steps row for one step that just ended.
+
+    The row goes on the bookkeeping connection, like every other record of a
+    run, so the story of a run that died is still there to read.
+
+    Args:
+        bookkeeping: The connection that commits on its own.
+        run_id: The run the step belongs to.
+        step: The name of the step, for example "search".
+        started_at: When the step started.
+        outcome: What happened, in one word.
+        query: The seed query the step ran, or None.
+        detail: The numbers the replay of issue 27 shows.
+    """
+    # Both times come from the same clock, which is this one. Postgres now()
+    # is the moment the transaction opened and not the moment of the write, so
+    # a run whose records ride inside one transaction would store an end time
+    # earlier than the start time it was handed.
+    bookkeeping.execute(
+        """
+        INSERT INTO run_steps (
+            id, discovery_run_id, step, query, outcome, started_at, ended_at, detail
+        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+        """,
+        (
+            new_id(),
+            run_id,
+            step,
+            query,
+            outcome,
+            started_at,
+            datetime.datetime.now(datetime.UTC),
+            Jsonb(detail or {}),
+        ),
+    )
+
+
 def record_cost(
     bookkeeping: psycopg.Connection, run_id: str, step: str, cost: ModelCost
 ) -> None:
@@ -151,9 +291,42 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
     """
     connection = adapters.connection
     bookkeeping = adapters.bookkeeping
-    step_counts = {"papers": 0, "skipped": 0, "quotes": 0, "proposals": 0}
+    # "capped" says a stop fired, which is what keeps search_since from moving
+    # the window past papers this run never read.
+    step_counts = {"papers": 0, "skipped": 0, "quotes": 0, "proposals": 0, "capped": 0}
     proposal_ids: list[str] = []
     now = datetime.datetime.now(datetime.UTC)
+
+    # The step the run is inside right now, so the step that raises still
+    # leaves a row for the replay to show. Without it the story stops one step
+    # early, exactly where the reader most needs it.
+    open_step: OpenStep | None = None
+
+    def begin(step: str, query: str | None = None) -> None:
+        """Say which step the run has entered, and which seed query it ran."""
+        nonlocal open_step
+        open_step = OpenStep(
+            step=step, started_at=datetime.datetime.now(datetime.UTC), query=query
+        )
+
+    def end(outcome: str, detail: dict | None = None) -> None:
+        """Write the row for the step that just ended, and close it."""
+        nonlocal open_step
+        assert open_step is not None, "end was called with no step open"
+        record_step(
+            bookkeeping,
+            run_id,
+            open_step.step,
+            open_step.started_at,
+            outcome,
+            query=open_step.query,
+            detail=detail,
+        )
+        open_step = None
+
+    # Read before this run's own row says finished, so a run never reads its
+    # own window.
+    since_year = search_since(bookkeeping, problem_domain, now)
 
     run_id = start_run(bookkeeping, problem_domain)
     try:
@@ -169,10 +342,12 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 "WHERE problem_domain = %s AND is_active ORDER BY query",
                 (problem_domain,),
             ).fetchall()
+            seen: set[str] = set()
             for (query,) in queries:
-                for found in adapters.papers.search(
-                    query, since_year=now.year - SEARCH_YEARS
-                ):
+                begin("search", query)
+                found_for_query = 0
+                for found in adapters.papers.search(query, since_year=since_year):
+                    found_for_query += 1
                     connection.execute(
                         """
                         INSERT INTO papers (id, source_id, title, authors, year, url)
@@ -201,132 +376,195 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                         # come round yet.
                         skipped += 1
                         continue
+                    # Two queries often return the same paper, and reading
+                    # it twice in one run would pay twice for one answer.
+                    if paper_id in seen:
+                        skipped += 1
+                        continue
+                    seen.add(paper_id)
                     fresh_papers.append((paper_id, found))
+                end("searched", {"found": found_for_query})
         # Counted after the savepoint and not inside it, so a step that rolls
         # back cannot leave a count of rows that are no longer there.
         step_counts["papers"] = len(fresh_papers)
         step_counts["skipped"] = skipped
 
-        # 2. Read the full text. A paper nobody can read says so in its own
-        #    row, with a date for the next free try, and goes no further.
-        readable = []
+        # Steps 2 to 9 run one paper at a time, and not one step at a time.
+        # The goal stop can only fire first if a proposal is finished before
+        # the next paper is read, and a visitor watching the run sees the
+        # first proposal while the rest are still being read.
+        readable = 0
+        attempted = 0
         for paper_id, paper in fresh_papers:
-            with connection.transaction():
-                full_text = adapters.full_text.fetch(paper)
+            if len(proposal_ids) >= PROPOSAL_LIMIT:
+                # The goal stop. The run has what it came for.
+                step_counts["capped"] = 1
+                break
+            if readable >= PAPER_LIMIT or attempted >= FETCH_LIMIT:
+                # The safety net, counted two ways. Papers it could read is
+                # the rule, and attempts is the guard for the day every fetch
+                # fails, because each failed attempt is still a request.
+                step_counts["capped"] = 1
+                break
+
+            # Quotes this paper already carries, from an earlier run that
+            # stopped before it used them. Reusing them skips a fetch and a
+            # paid call, which is the whole point of storing them.
+            gaps = stored_gaps(connection, paper_id)
+            if gaps:
+                begin("find_gap_sentences")
+                end("reused", {"quotes": len(gaps)})
+            else:
+                # 2. Read the full text. A paper nobody can read says so in
+                #    its own row, with a date for the next free try, and goes
+                #    no further.
+                begin("full_text")
+                attempted += 1
+                with connection.transaction():
+                    full_text = adapters.full_text.fetch(paper)
+                    if full_text is None:
+                        connection.execute(
+                            "UPDATE papers SET outcome = 'unreadable', "
+                            "retry_after = now() + %s WHERE id = %s",
+                            (datetime.timedelta(days=RETRY_AFTER_DAYS), paper_id),
+                        )
+                    else:
+                        connection.execute(
+                            "UPDATE papers SET full_text_source = %s WHERE id = %s",
+                            (paper.url, paper_id),
+                        )
                 if full_text is None:
-                    connection.execute(
-                        "UPDATE papers SET outcome = 'unreadable', "
-                        "retry_after = now() + %s WHERE id = %s",
-                        (datetime.timedelta(days=RETRY_AFTER_DAYS), paper_id),
-                    )
+                    end("unreadable")
                     continue
-                connection.execute(
-                    "UPDATE papers SET full_text_source = %s WHERE id = %s",
-                    (paper.url, paper_id),
-                )
-                readable.append((paper_id, full_text))
+                readable += 1
+                end("read")
 
-        # 3. Pull the gap sentences out of each paper. Each one is stored word
-        #    for word with no plain summary yet, because a summary is paid work
-        #    and the free checks below may still throw the quote away.
-        gaps = []
-        for paper_id, full_text in readable:
-            stored = []
-            with connection.transaction():
-                found_gaps, cost = adapters.models.find_gap_sentences(full_text)
-                record_cost(bookkeeping, run_id, "find_gap_sentences", cost)
-                for gap in found_gaps:
-                    quote_id = new_id()
+                # 3. Pull the gap sentences out of the paper. Each one is
+                #    stored word for word with no plain summary yet, because a
+                #    summary is paid work and the free checks below may still
+                #    throw the quote away.
+                begin("find_gap_sentences")
+                with connection.transaction():
+                    found_gaps, cost = adapters.models.find_gap_sentences(full_text)
+                    record_cost(bookkeeping, run_id, "find_gap_sentences", cost)
+                    for gap in found_gaps:
+                        quote_id = new_id()
+                        connection.execute(
+                            "INSERT INTO quotes (id, paper_id, sentence, "
+                            "paper_section, discovery_run_id) "
+                            "VALUES (%s, %s, %s, %s, %s)",
+                            (
+                                quote_id,
+                                paper_id,
+                                gap.sentence,
+                                gap.paper_section,
+                                run_id,
+                            ),
+                        )
+                        gaps.append((quote_id, gap))
+                step_counts["quotes"] += len(gaps)
+                end("quoted" if gaps else "no_gap", {"quotes": len(gaps)})
+
+            # 4. Run the four free checks on the date, the quote, the title
+            #    and the link, and drop what fails. Issue 8 owns them. They
+            #    sit here, ahead of every paid step, so no model is paid to
+            #    write about a quote a free check is about to throw away.
+
+            # 5. Merge the gaps that say the same thing. Issue 9 owns it.
+
+            # Steps 6 to 9 run once per gap, because one gap becomes one
+            # proposal.
+            for quote_id, gap in gaps:
+                if len(proposal_ids) >= PROPOSAL_LIMIT:
+                    step_counts["capped"] = 1
+                    break
+
+                # 6. Find what already exists. This runs before the proposal
+                #    is written, because "how it differs" cannot be written
+                #    before you know what it differs from. The rows wait for
+                #    step 9, which is where the proposal they hang off is
+                #    inserted.
+                begin("existing_solutions")
+                solutions = adapters.solutions.search(gap)
+                end("searched", {"found": len(solutions)})
+
+                # 7. Write the proposal, and say its quote again in plain
+                #    words.
+                begin("write_proposal")
+                with connection.transaction():
+                    draft, cost = adapters.models.write_proposal(gap, solutions)
+                    record_cost(bookkeeping, run_id, "write_proposal", cost)
+                    summary, cost = adapters.models.plain_summary(gap.sentence)
+                    record_cost(bookkeeping, run_id, "plain_summary", cost)
                     connection.execute(
-                        "INSERT INTO quotes (id, paper_id, sentence, paper_section, "
-                        "discovery_run_id) VALUES (%s, %s, %s, %s, %s)",
-                        (quote_id, paper_id, gap.sentence, gap.paper_section, run_id),
+                        "UPDATE quotes SET plain_summary = %s WHERE id = %s",
+                        (summary, quote_id),
                     )
-                    stored.append((quote_id, paper_id, gap))
-            gaps.extend(stored)
-            step_counts["quotes"] += len(stored)
+                end("written")
 
-        # 4. Run the four free checks on the date, the quote, the title and the
-        #    link, and drop what fails. Issue 8 owns them. They sit here, ahead
-        #    of every paid step, so no model is paid to write about a quote a
-        #    free check is about to throw away.
+                # 8. Score the proposal, so step 9 can store the score with it.
+                begin("judge")
+                with connection.transaction():
+                    score, cost = adapters.models.judge(draft)
+                    record_cost(bookkeeping, run_id, "judge", cost)
+                end("scored", {"score": str(score)})
 
-        # 5. Merge the gaps that say the same thing. Issue 9 owns it.
-
-        # Steps 6 to 9 run once per gap, because one gap becomes one proposal.
-        for quote_id, paper_id, gap in gaps:
-            # 6. Find what already exists. This runs before the proposal is
-            #    written, because "how it differs" cannot be written before you
-            #    know what it differs from. The rows wait for step 9, which is
-            #    where the proposal they hang off is inserted.
-            solutions = adapters.solutions.search(gap)
-
-            # 7. Write the proposal, and say its quote again in plain words.
-            with connection.transaction():
-                draft, cost = adapters.models.write_proposal(gap, solutions)
-                record_cost(bookkeeping, run_id, "write_proposal", cost)
-                summary, cost = adapters.models.plain_summary(gap.sentence)
-                record_cost(bookkeeping, run_id, "plain_summary", cost)
-                connection.execute(
-                    "UPDATE quotes SET plain_summary = %s WHERE id = %s",
-                    (summary, quote_id),
-                )
-
-            # 8. Score the proposal, so step 9 can store the score with it.
-            with connection.transaction():
-                score, cost = adapters.models.judge(draft)
-                record_cost(bookkeeping, run_id, "judge", cost)
-
-            # 9. Route it. The proposal row is written once and complete, with
-            #    its score already in it, and is left queued, which means no
-            #    published date and no reject reason. The owner reviews the
-            #    first twenty by hand.
-            with connection.transaction():
-                proposal_id = new_id()
-                connection.execute(
-                    """
-                    INSERT INTO proposals (
-                        id, title, problem, how_it_differs, getting_started,
-                        problem_domain, research_domain, judge_score,
-                        discovery_run_id
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
-                    """,
-                    (
-                        proposal_id,
-                        draft.title,
-                        draft.problem,
-                        draft.how_it_differs,
-                        draft.getting_started,
-                        problem_domain,
-                        draft.research_domain,
-                        score,
-                        run_id,
-                    ),
-                )
-                connection.execute(
-                    "INSERT INTO proposal_quotes (proposal_id, quote_id) "
-                    "VALUES (%s, %s)",
-                    (proposal_id, quote_id),
-                )
-                for solution in solutions:
+                # 9. Route it. The proposal row is written once and complete,
+                #    with its score already in it, and is left queued, which
+                #    means no published date and no reject reason.
+                begin("route")
+                with connection.transaction():
+                    proposal_id = new_id()
                     connection.execute(
-                        "INSERT INTO existing_solutions (id, proposal_id, name, "
-                        "url, kind) VALUES (%s, %s, %s, %s, %s)",
+                        """
+                        INSERT INTO proposals (
+                            id, title, problem, how_it_differs, getting_started,
+                            problem_domain, research_domain, judge_score,
+                            discovery_run_id
+                        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        """,
                         (
-                            new_id(),
                             proposal_id,
-                            solution.name,
-                            solution.url,
-                            solution.kind,
+                            draft.title,
+                            draft.problem,
+                            draft.how_it_differs,
+                            draft.getting_started,
+                            problem_domain,
+                            draft.research_domain,
+                            score,
+                            run_id,
                         ),
                     )
-                # The paper paid off, so a later run leaves it alone.
-                connection.execute(
-                    "UPDATE papers SET outcome = 'used' WHERE id = %s", (paper_id,)
-                )
-            proposal_ids.append(proposal_id)
-            step_counts["proposals"] += 1
+                    connection.execute(
+                        "INSERT INTO proposal_quotes (proposal_id, quote_id) "
+                        "VALUES (%s, %s)",
+                        (proposal_id, quote_id),
+                    )
+                    for solution in solutions:
+                        connection.execute(
+                            "INSERT INTO existing_solutions (id, proposal_id, "
+                            "name, url, kind) VALUES (%s, %s, %s, %s, %s)",
+                            (
+                                new_id(),
+                                proposal_id,
+                                solution.name,
+                                solution.url,
+                                solution.kind,
+                            ),
+                        )
+                    # The paper paid off, so a later run leaves it alone.
+                    connection.execute(
+                        "UPDATE papers SET outcome = 'used' WHERE id = %s",
+                        (paper_id,),
+                    )
+                end("queued", {"proposal_id": proposal_id})
+                proposal_ids.append(proposal_id)
+                step_counts["proposals"] += 1
     except Exception as error:
+        # The step that died says so first, so the replay of issue 27 ends on
+        # the step that broke rather than on the last one that worked.
+        if open_step is not None:
+            end("failed", {"error": str(error)})
         # The record goes on its own connection, so it survives the rollback
         # that throws the work away. Every step also wrote inside its own
         # savepoint, which keeps the work transaction usable, so a step that

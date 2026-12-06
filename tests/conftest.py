@@ -1,4 +1,4 @@
-"""The fixtures both test files share.
+"""The fixtures the test files share.
 
 The tests run against a real Postgres, because most of the promises here are
 kept by Postgres and not by Fynd. The work of a test is written inside one
@@ -88,6 +88,8 @@ def seed_rows(bookkeeping):
     bookkeeping.execute(
         """
         DELETE FROM model_calls WHERE discovery_run_id IN
+            (SELECT id FROM discovery_runs WHERE problem_domain = 'agriculture');
+        DELETE FROM run_steps WHERE discovery_run_id IN
             (SELECT id FROM discovery_runs WHERE problem_domain = 'agriculture');
         DELETE FROM discovery_runs WHERE problem_domain = 'agriculture';
         DELETE FROM domain_queries WHERE problem_domain = 'agriculture';

@@ -7,11 +7,12 @@ its row, and a failure record written where the rollback takes it away.
 """
 
 import dataclasses
+import datetime
 
 import pytest
 
 from fynd import stubs
-from fynd.pipeline import discover
+from fynd.pipeline import PAPER_LIMIT, PROPOSAL_LIMIT, SEARCH_YEARS, discover
 
 ROWS = """
 SELECT
@@ -32,6 +33,8 @@ def test_a_stub_run_stores_one_paper_one_quote_and_one_proposal(
         "skipped": 0,
         "quotes": 1,
         "proposals": 1,
+        # No stop fired, so the next run searches from this run's year.
+        "capped": 0,
     }
     assert seeded.execute(ROWS, {"run": summary.run_id}).fetchone() == (1, 1, 1)
 
@@ -47,6 +50,141 @@ def test_a_stub_run_stores_one_paper_one_quote_and_one_proposal(
     assert seeded.execute(
         "SELECT status FROM proposals WHERE id = %s", (summary.proposal_ids[0],)
     ).fetchone() == ("queued",)
+
+
+def test_a_run_writes_down_its_own_story(seeded, bookkeeping, tmp_path):
+    """Issue 27 replays these rows, so a step with no row cannot be replayed."""
+    summary = discover("agriculture", stubs.adapters(seeded, bookkeeping, tmp_path))
+
+    # Read through the other connection, so the rows are the committed ones a
+    # replay would find the next morning.
+    steps = bookkeeping.execute(
+        "SELECT step, query, outcome FROM run_steps "
+        "WHERE discovery_run_id = %s ORDER BY started_at",
+        (summary.run_id,),
+    ).fetchall()
+
+    assert [step for step, _, _ in steps] == [
+        "search",
+        "full_text",
+        "find_gap_sentences",
+        "existing_solutions",
+        "write_proposal",
+        "judge",
+        "route",
+    ]
+    # The search step says which seed query it ran. The others run none.
+    assert steps[0] == ("search", "crop disease detection", "searched")
+
+
+class ManyPapers:
+    """A search that finds more papers than a run is allowed to read."""
+
+    def __init__(self, count: int):
+        self.count = count
+        self.asked_for: list[int] = []
+
+    def search(self, query, since_year):
+        self.asked_for.append(since_year)
+        return [
+            dataclasses.replace(
+                stubs.StubPaperSearch().search(query, since_year)[0],
+                source_id=f"many-paper-{number}",
+            )
+            for number in range(self.count)
+        ]
+
+
+def test_a_run_reads_no_more_papers_than_its_limit(seeded, bookkeeping, tmp_path):
+    """The safety net, for a seed query that returns papers and yields nothing."""
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path), papers=ManyPapers(30)
+    )
+
+    summary = discover("agriculture", adapters)
+
+    assert summary.step_counts["papers"] == 30
+    # Step 3 stops once the run holds the gaps it came for, so it pays for
+    # four papers and not for twenty.
+    assert summary.step_counts["quotes"] == PROPOSAL_LIMIT
+    assert summary.step_counts["capped"] == 1
+
+
+def test_a_run_stops_at_the_proposal_it_came_for(seeded, bookkeeping, tmp_path):
+    """The goal stop, which fires before the safety net on a healthy run."""
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path), papers=ManyPapers(10)
+    )
+
+    summary = discover("agriculture", adapters)
+
+    assert len(summary.proposal_ids) == PROPOSAL_LIMIT
+    assert summary.step_counts["proposals"] == PROPOSAL_LIMIT
+
+
+def test_a_second_run_searches_from_the_year_of_the_first(
+    seeded, bookkeeping, tmp_path
+):
+    """A finished run moves the window, so the next run reads less."""
+    papers = ManyPapers(1)
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path), papers=papers
+    )
+
+    discover("agriculture", adapters)
+    discover("agriculture", adapters)
+
+    first, second = papers.asked_for
+    assert first == datetime.datetime.now(datetime.UTC).year - SEARCH_YEARS
+    assert second == datetime.datetime.now(datetime.UTC).year
+
+
+class CountingModels(stubs.StubModels):
+    """The stub models, counting the paid call this run should not make."""
+
+    def __init__(self):
+        self.gap_calls = 0
+
+    def find_gap_sentences(self, full_text):
+        self.gap_calls += 1
+        return super().find_gap_sentences(full_text)
+
+
+def test_a_paper_with_unused_quotes_is_not_read_again(seeded, bookkeeping, tmp_path):
+    """An earlier run stopped before it used them, so this run reuses them."""
+    paper_id = "paper-with-quotes"
+    seeded.execute(
+        "INSERT INTO papers (id, source_id, title, authors, year, url) "
+        "VALUES (%s, 'stub-paper-1', 'A paper read last time', "
+        "ARRAY['Ada Lovelace'], 2026, 'https://example.org/p')",
+        (paper_id,),
+    )
+    earlier_run = "run-that-stopped"
+    seeded.execute(
+        "INSERT INTO discovery_runs (id, problem_domain, status) "
+        "VALUES (%s, 'agriculture', 'finished')",
+        (earlier_run,),
+    )
+    seeded.execute(
+        "INSERT INTO quotes (id, paper_id, sentence, discovery_run_id) "
+        "VALUES ('quote-left-over', %s, %s, %s)",
+        (paper_id, stubs.GAP_SENTENCE, earlier_run),
+    )
+    models = CountingModels()
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path), models=models
+    )
+
+    summary = discover("agriculture", adapters)
+
+    # No paper was read, and no model was paid to find a gap in it.
+    assert models.gap_calls == 0
+    assert summary.step_counts["quotes"] == 0
+    # The stored quote became the proposal instead.
+    assert seeded.execute(
+        "SELECT quote_id FROM proposal_quotes WHERE proposal_id = %s",
+        (summary.proposal_ids[0],),
+    ).fetchone() == ("quote-left-over",)
 
 
 class FallingOverModels(stubs.StubModels):
@@ -75,10 +213,23 @@ def test_a_failed_run_keeps_its_record_and_nothing_else(seeded, bookkeeping, tmp
     assert failure_reason == "the judge fell over"
     # The counts say how far the run got, so the next morning the record alone
     # answers the question.
-    assert step_counts == {"papers": 1, "skipped": 0, "quotes": 1, "proposals": 0}
+    assert step_counts == {
+        "papers": 1,
+        "skipped": 0,
+        "quotes": 1,
+        "proposals": 0,
+        "capped": 0,
+    }
 
     # And nothing else. The work is thrown away, because half an idea in the
     # database is worse than no idea.
     assert bookkeeping.execute(
         "SELECT count(*) FROM quotes WHERE discovery_run_id = %s", (run_id,)
     ).fetchone() == (0,)
+
+    # The step that died says so, so the replay ends where the run broke.
+    assert bookkeeping.execute(
+        "SELECT step, outcome FROM run_steps WHERE discovery_run_id = %s "
+        "ORDER BY started_at DESC LIMIT 1",
+        (run_id,),
+    ).fetchone() == ("judge", "failed")
