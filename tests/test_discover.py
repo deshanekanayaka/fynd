@@ -12,7 +12,13 @@ import datetime
 import pytest
 
 from fynd import stubs
-from fynd.pipeline import PAPER_LIMIT, PROPOSAL_LIMIT, SEARCH_YEARS, discover
+from fynd.pipeline import (
+    PAPER_LIMIT,
+    PROPOSAL_LIMIT,
+    RETRY_AFTER_DAYS,
+    SEARCH_YEARS,
+    discover,
+)
 
 ROWS = """
 SELECT
@@ -25,12 +31,13 @@ SELECT
 def test_a_stub_run_stores_one_paper_one_quote_and_one_proposal(
     seeded, bookkeeping, tmp_path
 ):
-    summary = discover("agriculture", stubs.adapters(seeded, bookkeeping, tmp_path))
+    summary = discover("test-domain", stubs.adapters(seeded, bookkeeping, tmp_path))
 
     assert summary.status == "finished"
     assert summary.step_counts == {
         "papers": 1,
         "skipped": 0,
+        "unreadable": 0,
         "quotes": 1,
         "proposals": 1,
         # No stop fired, so the next run searches from this run's year.
@@ -54,7 +61,7 @@ def test_a_stub_run_stores_one_paper_one_quote_and_one_proposal(
 
 def test_a_run_writes_down_its_own_story(seeded, bookkeeping, tmp_path):
     """Issue 27 replays these rows, so a step with no row cannot be replayed."""
-    summary = discover("agriculture", stubs.adapters(seeded, bookkeeping, tmp_path))
+    summary = discover("test-domain", stubs.adapters(seeded, bookkeeping, tmp_path))
 
     # Read through the other connection, so the rows are the committed ones a
     # replay would find the next morning.
@@ -101,7 +108,7 @@ def test_a_run_reads_no_more_papers_than_its_limit(seeded, bookkeeping, tmp_path
         stubs.adapters(seeded, bookkeeping, tmp_path), papers=ManyPapers(30)
     )
 
-    summary = discover("agriculture", adapters)
+    summary = discover("test-domain", adapters)
 
     assert summary.step_counts["papers"] == 30
     # Step 3 stops once the run holds the gaps it came for, so it pays for
@@ -116,7 +123,7 @@ def test_a_run_stops_at_the_proposal_it_came_for(seeded, bookkeeping, tmp_path):
         stubs.adapters(seeded, bookkeeping, tmp_path), papers=ManyPapers(10)
     )
 
-    summary = discover("agriculture", adapters)
+    summary = discover("test-domain", adapters)
 
     assert len(summary.proposal_ids) == PROPOSAL_LIMIT
     assert summary.step_counts["proposals"] == PROPOSAL_LIMIT
@@ -131,8 +138,8 @@ def test_a_second_run_searches_from_the_year_of_the_first(
         stubs.adapters(seeded, bookkeeping, tmp_path), papers=papers
     )
 
-    discover("agriculture", adapters)
-    discover("agriculture", adapters)
+    discover("test-domain", adapters)
+    discover("test-domain", adapters)
 
     first, second = papers.asked_for
     assert first == datetime.datetime.now(datetime.UTC).year - SEARCH_YEARS
@@ -162,7 +169,7 @@ def test_a_paper_with_unused_quotes_is_not_read_again(seeded, bookkeeping, tmp_p
     earlier_run = "run-that-stopped"
     seeded.execute(
         "INSERT INTO discovery_runs (id, problem_domain, status) "
-        "VALUES (%s, 'agriculture', 'finished')",
+        "VALUES (%s, 'test-domain', 'finished')",
         (earlier_run,),
     )
     seeded.execute(
@@ -175,7 +182,7 @@ def test_a_paper_with_unused_quotes_is_not_read_again(seeded, bookkeeping, tmp_p
         stubs.adapters(seeded, bookkeeping, tmp_path), models=models
     )
 
-    summary = discover("agriculture", adapters)
+    summary = discover("test-domain", adapters)
 
     # No paper was read, and no model was paid to find a gap in it.
     assert models.gap_calls == 0
@@ -185,6 +192,31 @@ def test_a_paper_with_unused_quotes_is_not_read_again(seeded, bookkeeping, tmp_p
         "SELECT quote_id FROM proposal_quotes WHERE proposal_id = %s",
         (summary.proposal_ids[0],),
     ).fetchone() == ("quote-left-over",)
+
+
+class NothingReadable:
+    """A full text seam that can read none of the papers it is given."""
+
+    def fetch(self, paper):
+        return None
+
+
+def test_a_paper_nobody_could_read_says_so_and_waits(seeded, bookkeeping, tmp_path):
+    """A 404 today may be a readable paper in ninety days, so it is not lost."""
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path), full_text=NothingReadable()
+    )
+
+    summary = discover("test-domain", adapters)
+
+    assert summary.step_counts["unreadable"] == 1
+    assert summary.step_counts["proposals"] == 0
+    outcome, retry_after = seeded.execute(
+        "SELECT outcome, retry_after FROM papers WHERE source_id = 'stub-paper-1'"
+    ).fetchone()
+    assert outcome == "unreadable"
+    days = (retry_after - datetime.datetime.now(datetime.UTC)).days
+    assert days == RETRY_AFTER_DAYS - 1
 
 
 class FallingOverModels(stubs.StubModels):
@@ -200,14 +232,14 @@ def test_a_failed_run_keeps_its_record_and_nothing_else(seeded, bookkeeping, tmp
     )
 
     with pytest.raises(RuntimeError):
-        discover("agriculture", adapters)
+        discover("test-domain", adapters)
 
     # Read through the other connection, which cannot see a row the work
     # transaction has not committed. Whatever it can see was committed on its
     # own, which is the promise.
     run_id, status, failure_reason, step_counts = bookkeeping.execute(
         "SELECT id, status, failure_reason, step_counts FROM discovery_runs "
-        "WHERE problem_domain = 'agriculture'"
+        "WHERE problem_domain = 'test-domain'"
     ).fetchone()
     assert status == "failed"
     assert failure_reason == "the judge fell over"
@@ -216,6 +248,7 @@ def test_a_failed_run_keeps_its_record_and_nothing_else(seeded, bookkeeping, tmp
     assert step_counts == {
         "papers": 1,
         "skipped": 0,
+        "unreadable": 0,
         "quotes": 1,
         "proposals": 0,
         "capped": 0,

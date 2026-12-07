@@ -75,10 +75,10 @@ def seed_rows(bookkeeping):
     # one command when it also has to bind a parameter.
     bookkeeping.execute(
         """
-        INSERT INTO problem_domains (name) VALUES ('agriculture');
+        INSERT INTO problem_domains (name) VALUES ('test-domain');
         INSERT INTO research_domains (name) VALUES ('computer vision');
         INSERT INTO domain_queries (problem_domain, query, source)
-            VALUES ('agriculture', 'crop disease detection', 'the test');
+            VALUES ('test-domain', 'crop disease detection', 'the test');
         """
     )
     yield
@@ -88,12 +88,12 @@ def seed_rows(bookkeeping):
     bookkeeping.execute(
         """
         DELETE FROM model_calls WHERE discovery_run_id IN
-            (SELECT id FROM discovery_runs WHERE problem_domain = 'agriculture');
+            (SELECT id FROM discovery_runs WHERE problem_domain = 'test-domain');
         DELETE FROM run_steps WHERE discovery_run_id IN
-            (SELECT id FROM discovery_runs WHERE problem_domain = 'agriculture');
-        DELETE FROM discovery_runs WHERE problem_domain = 'agriculture';
-        DELETE FROM domain_queries WHERE problem_domain = 'agriculture';
-        DELETE FROM problem_domains WHERE name = 'agriculture';
+            (SELECT id FROM discovery_runs WHERE problem_domain = 'test-domain');
+        DELETE FROM discovery_runs WHERE problem_domain = 'test-domain';
+        DELETE FROM domain_queries WHERE problem_domain = 'test-domain';
+        DELETE FROM problem_domains WHERE name = 'test-domain';
         DELETE FROM research_domains WHERE name = 'computer vision';
         """
     )

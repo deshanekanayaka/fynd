@@ -293,7 +293,14 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
     bookkeeping = adapters.bookkeeping
     # "capped" says a stop fired, which is what keeps search_since from moving
     # the window past papers this run never read.
-    step_counts = {"papers": 0, "skipped": 0, "quotes": 0, "proposals": 0, "capped": 0}
+    step_counts = {
+        "papers": 0,
+        "skipped": 0,
+        "unreadable": 0,
+        "quotes": 0,
+        "proposals": 0,
+        "capped": 0,
+    }
     proposal_ids: list[str] = []
     now = datetime.datetime.now(datetime.UTC)
 
@@ -421,23 +428,27 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 begin("full_text")
                 attempted += 1
                 with connection.transaction():
-                    full_text = adapters.full_text.fetch(paper)
-                    if full_text is None:
+                    read = adapters.full_text.fetch(paper)
+                    if read is None:
                         connection.execute(
                             "UPDATE papers SET outcome = 'unreadable', "
                             "retry_after = now() + %s WHERE id = %s",
                             (datetime.timedelta(days=RETRY_AFTER_DAYS), paper_id),
                         )
                     else:
+                        # The route and not the paper's page, because the
+                        # fetch rate per route is what issue 6 is measured by.
                         connection.execute(
                             "UPDATE papers SET full_text_source = %s WHERE id = %s",
-                            (paper.url, paper_id),
+                            (read.route, paper_id),
                         )
-                if full_text is None:
-                    end("unreadable")
+                if read is None:
+                    step_counts["unreadable"] += 1
+                    end("unreadable", {"route": None})
                     continue
                 readable += 1
-                end("read")
+                full_text = read.text
+                end("read", {"route": read.route})
 
                 # 3. Pull the gap sentences out of the paper. Each one is
                 #    stored word for word with no plain summary yet, because a

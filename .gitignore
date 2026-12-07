@@ -25,4 +25,5 @@ prototype/
 # A local script for watching one run end to end
 walk.py
 run-cache/
+run-papers/
 run-pages/

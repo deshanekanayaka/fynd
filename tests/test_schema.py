@@ -29,10 +29,10 @@ def insert_domains_and_run(connection):
     # about two hundred milliseconds.
     connection.execute(
         """
-        INSERT INTO problem_domains (name) VALUES ('agriculture');
+        INSERT INTO problem_domains (name) VALUES ('test-domain');
         INSERT INTO research_domains (name) VALUES ('computer vision');
         INSERT INTO discovery_runs (id, problem_domain, status)
-            VALUES ('r1', 'agriculture', 'running');
+            VALUES ('r1', 'test-domain', 'running');
         """
     )
 
@@ -45,7 +45,7 @@ def insert_proposal(connection, **overrides):
         "problem": "A large farm cannot inspect every row by hand.",
         "how_it_differs": "It works on photos taken from above.",
         "getting_started": "Start with a public crop photo set.",
-        "problem_domain": "agriculture",
+        "problem_domain": "test-domain",
         "research_domain": "computer vision",
         "judge_score": 8,
         "discovery_run_id": "r1",
