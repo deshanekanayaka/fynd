@@ -37,8 +37,17 @@ CACHE_DAYS = 30
 PAUSE_SECONDS = 3
 TRIES = 3
 
-# The answers that mean "ask again later", rather than "this paper is gone".
-BUSY = (429, 500, 502, 503, 504)
+# The two answers that are a fact about the paper: arXiv has no readable
+# version of it. Every other refusal, 403 and 401 among them, is a fact about
+# the asker or the server, and must never settle a paper for ninety days.
+MISSING = (404, 410)
+
+# Tags that never close, so counting them in would leave the reader stuck
+# inside a section it meant to skip, and silently drop the rest of the paper.
+VOID_TAGS = frozenset(
+    {"area", "base", "br", "col", "embed", "hr", "img", "input", "link",
+     "meta", "param", "source", "track", "wbr"}
+)
 
 # Tags whose text is not the paper.
 SKIPPED_TAGS = frozenset({"script", "style", "math", "nav", "head"})
@@ -79,6 +88,8 @@ class Reader(html.parser.HTMLParser):
             return
         if not self.in_article:
             return
+        if tag in VOID_TAGS:
+            return
         self.depth += 1
         classes = dict(attrs).get("class") or ""
         if tag in SKIPPED_TAGS or any(name in classes for name in SKIPPED_CLASSES):
@@ -91,7 +102,7 @@ class Reader(html.parser.HTMLParser):
         if tag == "article":
             self.in_article = False
             return
-        if not self.in_article:
+        if not self.in_article or tag in VOID_TAGS:
             return
         if self.skipping and self.depth <= self.skipping:
             self.skipping = 0
@@ -176,10 +187,11 @@ class ArxivFullText:
             no readable version of this paper.
 
         Raises:
-            urllib.error.HTTPError: If the server stayed busy after every try,
-                or refused for a reason that is not a missing paper. A busy
-                server is not a missing paper, so the caller must be able to
-                tell the two apart.
+            urllib.error.URLError: If every try failed for a reason that is
+                not a missing paper, such as a timeout, a refusal or a server
+                that stayed busy. None of those is a fact about the paper, so
+                the caller must be able to tell them from None, and leave the
+                paper to a later run.
         """
         url = ARXIV_HTML.format(source_id=paper.source_id)
 
@@ -189,12 +201,19 @@ class ArxivFullText:
                 try:
                     return self.read_url(url)
                 except urllib.error.HTTPError as error:
-                    if error.code not in BUSY:
-                        # 404 is the ordinary answer for a paper arXiv holds
-                        # only as a PDF, so it is a result and not a fault.
-                        # The empty body then fails the check below, nothing
-                        # is kept, and the caller is told None.
+                    if error.code in MISSING:
+                        # The ordinary answer for a paper arXiv holds only as
+                        # a PDF, so it is a result and not a fault. The empty
+                        # body fails the check below, nothing is kept, and
+                        # the caller is told None.
                         return ""
+                    if attempt == self.tries:
+                        raise
+                except (urllib.error.URLError, TimeoutError):
+                    # A timeout, a refused connection or a name that would
+                    # not resolve. None of those is a fact about the paper,
+                    # so they are tried again and then handed on.
+                    # HTTPError is a URLError, so its branch sits first.
                     if attempt == self.tries:
                         raise
             return ""

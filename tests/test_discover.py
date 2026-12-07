@@ -38,6 +38,7 @@ def test_a_stub_run_stores_one_paper_one_quote_and_one_proposal(
         "papers": 1,
         "skipped": 0,
         "unreadable": 0,
+        "unreachable": 0,
         "quotes": 1,
         "proposals": 1,
         # No stop fired, so the next run searches from this run's year.
@@ -215,8 +216,9 @@ def test_a_paper_nobody_could_read_says_so_and_waits(seeded, bookkeeping, tmp_pa
         "SELECT outcome, retry_after FROM papers WHERE source_id = 'stub-paper-1'"
     ).fetchone()
     assert outcome == "unreadable"
+    # A range, because the database clock and this one are not the same clock.
     days = (retry_after - datetime.datetime.now(datetime.UTC)).days
-    assert days == RETRY_AFTER_DAYS - 1
+    assert RETRY_AFTER_DAYS - 1 <= days <= RETRY_AFTER_DAYS
 
 
 class FallingOverModels(stubs.StubModels):
@@ -249,6 +251,7 @@ def test_a_failed_run_keeps_its_record_and_nothing_else(seeded, bookkeeping, tmp
         "papers": 1,
         "skipped": 0,
         "unreadable": 0,
+        "unreachable": 0,
         "quotes": 1,
         "proposals": 0,
         "capped": 0,

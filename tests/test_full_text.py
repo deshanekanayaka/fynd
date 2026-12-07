@@ -114,6 +114,50 @@ def test_a_server_that_is_too_busy_is_asked_again(tmp_path):
     assert len(fetch.calls) == 3
 
 
+def test_a_refusal_is_never_mistaken_for_a_missing_paper(tmp_path):
+    """403 is a fact about the asker, and would settle 20 papers for 90 days."""
+    refused = urllib.error.HTTPError(
+        "https://arxiv.org/html/2610.04456", 403, "Forbidden", {}, None
+    )
+    fetch = SavedPage(raises=refused)
+    fetch.fail_times = 10
+
+    with pytest.raises(urllib.error.HTTPError):
+        read(tmp_path, fetch)
+
+
+def test_a_timeout_is_tried_again_and_then_handed_on(tmp_path):
+    """A timeout raises no HTTPError, so it used to escape and kill the run."""
+    fetch = SavedPage(raises=TimeoutError("the read timed out"))
+    fetch.fail_times = 2
+
+    assert read(tmp_path, fetch) is not None
+    assert len(fetch.calls) == 3
+
+    # Its own folder, because the paper above is now cached under this URL.
+    gives_up = SavedPage(raises=urllib.error.URLError("connection refused"))
+    gives_up.fail_times = 10
+    with pytest.raises(urllib.error.URLError):
+        read(tmp_path / "second", gives_up)
+
+
+def test_a_picture_in_the_references_does_not_eat_the_appendix(tmp_path):
+    """A tag that never closes used to leave the reader stuck in the skip."""
+    page = PAGE.replace(
+        "<p>Turing, A. Computing machinery. 1950.</p>",
+        '<p>Turing, A. <img src="x.png"> Computing machinery. 1950.</p>',
+    ).replace(
+        "</article>",
+        '<section class="ltx_section"><h2>Appendix</h2>'
+        "<p>The appendix sentence that matters.</p></section></article>",
+    )
+
+    result = read(tmp_path, SavedPage(page))
+
+    assert "The appendix sentence that matters." in result.text
+    assert "Computing machinery" not in result.text
+
+
 def test_a_server_that_stays_busy_gives_up_and_says_so(tmp_path):
     busy = urllib.error.HTTPError(
         "https://arxiv.org/html/2610.04456", 503, "Service Unavailable", {}, None

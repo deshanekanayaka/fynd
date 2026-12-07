@@ -10,7 +10,6 @@ a paper is open access. Issue 6 adds the first source where that is not true,
 and the check belongs with it.
 """
 
-import hashlib
 import pathlib
 import re
 import time
@@ -19,6 +18,7 @@ import urllib.request
 import xml.etree.ElementTree as ElementTree
 from collections.abc import Callable
 
+from fynd import cache
 from fynd.adapters import Paper
 
 API = "https://export.arxiv.org/api/query"
@@ -123,24 +123,24 @@ class ArxivPaperSearch:
 
     def _answer(self, url: str) -> str:
         """Read one answer, from disk if it was read recently."""
-        self.cache_dir.mkdir(parents=True, exist_ok=True)
-        # The name is a hash of the URL, because a query holds spaces, slashes
-        # and colons, and none of those belong in a file name.
-        saved = self.cache_dir / f"{hashlib.sha256(url.encode()).hexdigest()}.xml"
-        if saved.exists():
-            age = time.time() - saved.stat().st_mtime
-            if age < CACHE_DAYS * 24 * 60 * 60:
-                return saved.read_text()
-        # arXiv asks for a few seconds between calls, and a run makes one call
-        # per seed query.
-        time.sleep(self.pause_seconds)
-        body = self.fetch(url)
-        # Parsed before it is kept. An error page saved under this name would
-        # be served forever, and every later run for this query would fail
+
+        def ask() -> str:
+            # arXiv asks for a few seconds between calls, and a run makes one
+            # call per seed query.
+            time.sleep(self.pause_seconds)
+            return self.fetch(url)
+
+        # parse is the check: an error page is never kept, because it would
+        # be served forever and every later run for this query would fail
         # with no way out but deleting the file by hand.
-        parse(body)
-        saved.write_text(body)
-        return body
+        return cache.answer(
+            self.cache_dir,
+            url,
+            ask,
+            check=parse,
+            max_age_days=CACHE_DAYS,
+            suffix=".xml",
+        )
 
 
 def parse(body: str) -> list[Paper]:

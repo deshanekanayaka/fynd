@@ -4,6 +4,7 @@ missing, then write and score an idea for each one.
 
 import dataclasses
 import datetime
+import urllib.error
 import uuid
 
 import psycopg
@@ -297,6 +298,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
         "papers": 0,
         "skipped": 0,
         "unreadable": 0,
+        "unreachable": 0,
         "quotes": 0,
         "proposals": 0,
         "capped": 0,
@@ -427,8 +429,17 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 #    no further.
                 begin("full_text")
                 attempted += 1
-                with connection.transaction():
+                try:
                     read = adapters.full_text.fetch(paper)
+                except (urllib.error.URLError, TimeoutError) as error:
+                    # The service could not be reached, which says nothing
+                    # about the paper. Its row keeps outcome 'pending', so a
+                    # later run starts it again, and this run carries on with
+                    # the papers it can still read.
+                    step_counts["unreachable"] += 1
+                    end("unreachable", {"error": str(error)})
+                    continue
+                with connection.transaction():
                     if read is None:
                         connection.execute(
                             "UPDATE papers SET outcome = 'unreadable', "
@@ -448,7 +459,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                     continue
                 readable += 1
                 full_text = read.text
-                end("read", {"route": read.route})
+                end("read", {"route": read.route, "address": read.source_url})
 
                 # 3. Pull the gap sentences out of the paper. Each one is
                 #    stored word for word with no plain summary yet, because a

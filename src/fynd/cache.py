@@ -47,9 +47,9 @@ def answer(
     # colons, and none of those belong in a file name.
     saved = cache_dir / f"{hashlib.sha256(key.encode()).hexdigest()}{suffix}"
     if saved.exists() and time.time() - saved.stat().st_mtime < max_age_days * 86400:
-        return saved.read_text()
+        return saved.read_text(encoding="utf-8")
     body = fetch()
     if check is not None:
         check(body)
-    saved.write_text(body)
+    saved.write_text(body, encoding="utf-8")
     return body
