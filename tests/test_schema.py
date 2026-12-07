@@ -29,10 +29,10 @@ def insert_domains_and_run(connection):
     # about two hundred milliseconds.
     connection.execute(
         """
-        INSERT INTO problem_domains (name) VALUES ('agriculture');
+        INSERT INTO problem_domains (name) VALUES ('test-domain');
         INSERT INTO research_domains (name) VALUES ('computer vision');
         INSERT INTO discovery_runs (id, problem_domain, status)
-            VALUES ('r1', 'agriculture', 'running');
+            VALUES ('r1', 'test-domain', 'running');
         """
     )
 
@@ -45,7 +45,7 @@ def insert_proposal(connection, **overrides):
         "problem": "A large farm cannot inspect every row by hand.",
         "how_it_differs": "It works on photos taken from above.",
         "getting_started": "Start with a public crop photo set.",
-        "problem_domain": "agriculture",
+        "problem_domain": "test-domain",
         "research_domain": "computer vision",
         "judge_score": 8,
         "discovery_run_id": "r1",
@@ -73,7 +73,7 @@ def test_running_the_migration_twice_changes_nothing(connection):
     assert connection.execute(SCHEMA).fetchall() == before
 
 
-def test_exactly_twelve_columns_accept_null(connection):
+def test_exactly_thirteen_columns_accept_null(connection):
     assert [name for (name,) in connection.execute(NULLABLE).fetchall()] == [
         "decisions.reason",
         "discovery_runs.failure_reason",
@@ -86,6 +86,8 @@ def test_exactly_twelve_columns_accept_null(connection):
         "proposals.reject_reason",
         "quotes.paper_section",
         "quotes.plain_summary",
+        # A step that acts on no single paper, for example the search.
+        "run_steps.paper_id",
         # A step that runs no seed query, for example the judge.
         "run_steps.query",
     ]

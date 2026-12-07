@@ -4,6 +4,27 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-07: full_text_source holds the route, and run_steps points at a paper without a key
+
+Two column decisions, both made while issue 6 was written.
+
+`papers.full_text_source` used to hold the address of the page a run read. It now holds the route
+that produced the words, for example `arxiv html`. The ticket asks for the share each route reads,
+and that is one query over this column. The address of the copy rides in the `run_steps` row for
+that fetch instead, which is where a reader looks when they want the page itself.
+
+`run_steps.paper_id` carries an id and no foreign key. It is the only such column in the schema,
+and the reason is the two connections of the 3 December entry. The record of a run rides on the
+`bookkeeping` connection so that it survives the rollback of the work. Papers live in the work
+transaction. The bookkeeping connection cannot see a paper the work has not committed, so a
+foreign key refuses every row, which is what the first version of this column did in the tests. A
+key would also tie the record of a run to rows a failed run is meant to throw away.
+
+Cost to change later: low for the first one, because the route is written in one place and read in
+one query. The second one is a property of the two connections, so it stands as long as they do.
+
+---
+
 ## 2026-12-06: A run stops at 4 proposals or 20 readable papers
 
 A run needs a stop, and the stop is not about money. The owner's key is prepaid and a visitor pays

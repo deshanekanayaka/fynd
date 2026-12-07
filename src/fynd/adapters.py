@@ -22,6 +22,20 @@ class Paper:
 
 
 @dataclasses.dataclass(frozen=True)
+class FullTextResult:
+    """The words of one paper, and where they came from.
+
+    The route rides with the text because the pipeline stores it on the paper
+    row, and the fetch rate per route is the number issue 6 is measured by.
+    The text itself never reaches the database.
+    """
+
+    text: str
+    route: str
+    source_url: str
+
+
+@dataclasses.dataclass(frozen=True)
 class Gap:
     """One sentence where a paper says what is still missing."""
 
@@ -115,8 +129,8 @@ class PaperSearch(Protocol):
 
 
 class FullText(Protocol):
-    def fetch(self, paper: Paper) -> str | None:
-        """Read the full text of a paper, or None for a paywall or a dead link."""
+    def fetch(self, paper: Paper) -> "FullTextResult | None":
+        """Read the words of a paper, or None when no free copy can be read."""
         ...
 
 

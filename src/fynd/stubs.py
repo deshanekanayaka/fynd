@@ -9,6 +9,7 @@ from html import escape
 
 from fynd.adapters import (
     Adapters,
+    FullTextResult,
     Gap,
     ModelCost,
     Paper,
@@ -59,8 +60,8 @@ class StubPaperSearch:
 class StubFullText:
     """Returns a short text that holds the stub gap sentence."""
 
-    def fetch(self, paper: Paper) -> str | None:
-        return FULL_TEXT
+    def fetch(self, paper: Paper) -> FullTextResult | None:
+        return FullTextResult(text=FULL_TEXT, route="stub", source_url=paper.url)
 
 
 class StubSolutionSearch:

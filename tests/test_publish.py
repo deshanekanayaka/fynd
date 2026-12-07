@@ -28,13 +28,13 @@ def test_a_summarized_proposal_goes_live_with_three_pages(
     seeded, bookkeeping, tmp_path
 ):
     adapters = stubs.adapters(seeded, bookkeeping, tmp_path)
-    proposal_id = discover("agriculture", adapters).proposal_ids[0]
+    proposal_id = discover("test-domain", adapters).proposal_ids[0]
 
     written = publish(proposal_id, adapters)
 
     assert [path.relative_to(tmp_path).as_posix() for path in written] == [
         "index.html",
-        "domains/agriculture.html",
+        "domains/test-domain.html",
         f"proposals/{proposal_id}.html",
     ]
     assert seeded.execute(
@@ -46,7 +46,7 @@ def test_a_proposal_whose_quote_has_no_summary_is_refused(
     seeded, bookkeeping, tmp_path
 ):
     adapters = stubs.adapters(seeded, bookkeeping, tmp_path)
-    summary = discover("agriculture", adapters)
+    summary = discover("test-domain", adapters)
     proposal_id = summary.proposal_ids[0]
     # Take the plain summary back off, which is the state a run that stopped
     # between step 3 and step 7 leaves behind.
@@ -66,7 +66,7 @@ def test_a_proposal_whose_quote_has_no_summary_is_refused(
 
 def test_a_rejected_proposal_is_refused(seeded, bookkeeping, tmp_path):
     adapters = stubs.adapters(seeded, bookkeeping, tmp_path)
-    proposal_id = discover("agriculture", adapters).proposal_ids[0]
+    proposal_id = discover("test-domain", adapters).proposal_ids[0]
     seeded.execute(
         "UPDATE proposals SET reject_reason = 'weak' WHERE id = %s", (proposal_id,)
     )

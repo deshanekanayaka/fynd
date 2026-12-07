@@ -62,6 +62,17 @@ is charged to them and not to the project.
 pairs the problem domain with a research angle, and it switches itself off when it never produces
 a usable quote.
 
+**Route.** One way of reaching the words of a paper, for example arXiv's HTML rendering. A paper
+that was read stores the winning route in `papers.full_text_source`, so the share each route reads
+is one query.
+
+**Unreadable.** A paper outcome. No route produced the words of this paper, and the paper itself
+is the reason. It carries `retry_after` ninety days ahead, because a paper that is closed today
+can open later.
+
+**Unreachable.** A fetch that failed for a reason that is not about the paper, such as a timeout
+or a refusal. The paper keeps the outcome `pending`, so the next run starts it again.
+
 **Chunk.** One piece of a paper's full text, usually one section, stored with its embedding. The
 writer reads the chunks nearest a gap sentence.
 

@@ -10,15 +10,14 @@ a paper is open access. Issue 6 adds the first source where that is not true,
 and the check belongs with it.
 """
 
-import hashlib
 import pathlib
 import re
 import time
 import urllib.parse
-import urllib.request
 import xml.etree.ElementTree as ElementTree
 from collections.abc import Callable
 
+from fynd import cache, web
 from fynd.adapters import Paper
 
 API = "https://export.arxiv.org/api/query"
@@ -31,16 +30,10 @@ ATOM = "{http://www.w3.org/2005/Atom}"
 # is the smallest page that can still fill a run.
 PAGE_SIZE = 25
 
-# arXiv asks for a descriptive agent and a way to reach the person behind it.
-USER_AGENT = "fynd/0.1 (https://github.com/deshanekanayaka/fynd)"
-
 # How long a saved answer is served before arXiv is asked again. A day keeps a
 # morning of development free, and still lets a scheduled run see what was
 # published since yesterday.
 CACHE_DAYS = 1
-
-# What arXiv asks for between calls.
-PAUSE_SECONDS = 3
 
 
 def fetch_over_http(url: str) -> str:
@@ -63,21 +56,21 @@ class ArxivPaperSearch:
     def __init__(
         self,
         cache_dir: pathlib.Path,
-        fetch: Callable[[str], str] = fetch_over_http,
+        read_url: Callable[[str], str] = web.read,
         page_size: int = PAGE_SIZE,
-        pause_seconds: float = PAUSE_SECONDS,
+        pause_seconds: float = web.PAUSE_SECONDS,
     ):
         """
         Args:
             cache_dir: Where the answers are kept. It is created if it is
                 missing.
-            fetch: What reads one URL. A test hands in its own, so the suite
-                needs no network.
+            read_url: What reads one address. A test hands in its own, so the
+                suite needs no network.
             page_size: How many papers one search asks for.
             pause_seconds: How long to wait before each call to arXiv.
         """
         self.cache_dir = cache_dir
-        self.fetch = fetch
+        self.read_url = read_url
         self.page_size = page_size
         self.pause_seconds = pause_seconds
 
@@ -123,24 +116,24 @@ class ArxivPaperSearch:
 
     def _answer(self, url: str) -> str:
         """Read one answer, from disk if it was read recently."""
-        self.cache_dir.mkdir(parents=True, exist_ok=True)
-        # The name is a hash of the URL, because a query holds spaces, slashes
-        # and colons, and none of those belong in a file name.
-        saved = self.cache_dir / f"{hashlib.sha256(url.encode()).hexdigest()}.xml"
-        if saved.exists():
-            age = time.time() - saved.stat().st_mtime
-            if age < CACHE_DAYS * 24 * 60 * 60:
-                return saved.read_text()
-        # arXiv asks for a few seconds between calls, and a run makes one call
-        # per seed query.
-        time.sleep(self.pause_seconds)
-        body = self.fetch(url)
-        # Parsed before it is kept. An error page saved under this name would
-        # be served forever, and every later run for this query would fail
+
+        def ask() -> str:
+            # arXiv asks for a few seconds between calls, and a run makes one
+            # call per seed query.
+            time.sleep(self.pause_seconds)
+            return self.read_url(url)
+
+        # parse is the check: an error page is never kept, because it would
+        # be served forever and every later run for this query would fail
         # with no way out but deleting the file by hand.
-        parse(body)
-        saved.write_text(body)
-        return body
+        return cache.answer(
+            self.cache_dir,
+            url,
+            ask,
+            check=parse,
+            max_age_days=CACHE_DAYS,
+            suffix=".xml",
+        )
 
 
 def parse(body: str) -> list[Paper]:
