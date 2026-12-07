@@ -46,19 +46,33 @@ Used by `/wayfinder`. The **map** is a single issue with **child** issues as tic
 
 ## The shape of a ticket
 
-Three sections, in this order, and nothing else.
+Six sections, in this order, and nothing else. Settled 7 December 2026, after the old three
+section shape proved unreadable: it put an action, a condition and a constraint on neighboring
+lines of one checklist, where all three looked the same.
 
-**The type, as the heading.** One of: `Feature`, `Bug fix`, `Refactor`, `Error handling`,
-`Performance`, `Docs`, `Chore`. Under it, one sentence saying what the ticket is, in developer
-language. Name the real ends of the work, for example "Hardcoded end-to-end run of the pipeline,
-from paper search to a published proposal page". Never write "the whole program" without saying
-what that means.
+**Parent.** The link to the parent issue, and nothing else.
 
-**What to build.** One checklist. Each line is a thing to build with its constraint in the same
-line, and it names real functions, tables and columns. There is no separate acceptance criteria
-section, because then a reader does not have to match two lists against each other.
+**TL;DR.** One sentence, from beginning to end, naming the real ends of the work. Say the type of
+ticket in it: feature, bug fix, refactor, error handling, performance, docs or chore.
 
-**Done when.** One sentence naming the state that ends the ticket.
+**The happy path.** Five to seven numbered checkboxes. Every line is one action that happens, in
+the order it happens, written the way you would describe making a sandwich. No "if", no "unless",
+no failure, no constraint. Plain words, so the line reads without knowing the schema. This list is
+what to build, and there is no second list beside it.
 
-The reader is a developer, so technical names are the clearest words available. Use them. What to
-avoid is padding, repetition, and any term the project itself invented and never defined.
+**When it goes wrong.** One checkbox per failure. The condition first, then what happens, in one
+line. For example: "arXiv has no HTML version: ask PubMed Central for the XML instead."
+
+**The rules.** One checkbox per thing that must always hold and is not a step, such as a cache, a
+limit, a licence or a row that every step writes. Name the decision entry that set it.
+
+**Done when.** One sentence naming a state you could check by running something.
+
+**Notes**, at the bottom, is optional, and holds links and outside references only.
+
+Plain words in the happy path, and real names in the rules. A reader should be able to follow the
+happy path with no knowledge of the tables, then meet `papers.full_text_source` in the rules. What
+to avoid is padding, repetition, and any term the project invented and never defined.
+
+A ticket that cannot fit one happy path is more than one ticket. That is the test for splitting:
+if two unrelated stories have to be told, cut it in two.
