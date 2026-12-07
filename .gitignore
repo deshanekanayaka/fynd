@@ -21,3 +21,8 @@ npm-debug.log*
 
 # Local measurement scratch: paper texts and prompts, kept out of the repository
 prototype/
+
+# A local script for watching one run end to end
+walk.py
+run-cache/
+run-pages/
