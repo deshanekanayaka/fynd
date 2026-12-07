@@ -5,152 +5,182 @@ the morning, and understand it without opening another file.
 
 Newest first. Five lines each, in this order.
 
-1. **What broke.** One or two sentences, in words a stranger knows.
-2. **How we saw it.** The message on the screen, or the thing that looked wrong.
-3. **Why.** The logic that was wrong, stated as logic.
-4. **Fix.** The new logic, then the file.
-5. **Next time.** The rule as logic, then the test that holds it.
+1. **What broke.** What the code did, with the real values in it.
+2. **How we saw it.** What a person actually read on a screen.
+3. **Why.** The rule the code followed, and the case nobody planned for.
+4. **Fix.** The new rule, then the files.
+5. **Next time.** One blunt instruction you can follow without reading the entry again.
 
-The title says the effect, not the internals. "Be careful" is never an answer on line five.
-
----
-
-## 2026-12-07: A single refusal from arXiv wrote off twenty good papers
-
-**What broke.** arXiv is allowed to refuse a request for reasons that have nothing to do with the
-paper. Fynd read every refusal as "this paper has no free copy".
-
-**How we saw it.** The review of issue 6 found it. One 403 answer inside a run of twenty papers
-marks all twenty `unreadable` and hides them for ninety days.
-
-**Why.** The code asked "was this answer a busy signal?" and treated every other answer as a
-missing paper. The right question is narrower: only "no such page" and "gone for good", which are
-404 and 410, say anything about the paper.
-
-**Fix.** `src/fynd/fulltext.py` names those two answers. Every other refusal goes to the caller,
-and the paper stays `pending` for a later run.
-
-**Next time.** A service can refuse for its own reasons. Split "no such thing" from "not now"
-before anything is written to the database. The test is
-`test_a_refusal_is_never_mistaken_for_a_missing_paper`.
+The title names the exact values: the status code, the host, the column that changed, the cost.
+Name no functions. Say what the code did, with verbs.
 
 ---
 
-## 2026-12-07: A slow server threw away two finished proposals
+## 2026-12-07: 403 from arxiv.org/html was handled like 404, so the paper was filed as unreadable and parked for ninety days
 
-**What broke.** One paper that never answered ended the run, and the proposals that run had
-already written disappeared with it.
+**What broke.** arXiv answers 403 when it refuses the request itself, for example after too many
+requests from one address. That answer says nothing about the paper, and the paper is usually
+still there and still readable. Fynd read 403 as "no readable copy exists", filed the paper as
+unreadable, and parked it for ninety days.
 
-**How we saw it.** The same review found it. The run row says `failed`, and the two proposals are
-not in the database.
+**How we saw it.** No run hit it. The review of issue 6 read the list of answers the code tries
+again, which is 429, 500, 502, 503 and 504. It then asked what the code does with 403. It does
+the same thing it does with 404: gives up on the paper and files it as unreadable.
 
-**Why.** The code tried again after a server said "I am busy". A server that says nothing at all
-raises a different kind of error, and the code only caught the first kind. The second kind
-travelled all the way out of the run.
+**Why.** The code split answers two ways. "Try again later" was 429, 500, 502, 503 and 504.
+Everything else, which includes 400 bad request, 401 not signed in and 403 forbidden, was taken
+as proof that the paper is missing. Only two answers are that proof: 404 no such page, and 410
+gone for good.
 
-**Fix.** The retry in `src/fynd/fulltext.py` now covers silence as well as a busy answer. After
-three tries it hands the error up, and `src/fynd/pipeline.py` leaves that one paper for later and
-moves to the next.
+We planned for two cases: arXiv rate limiting us or being temporarily unavailable, which is 429
+and 503, and arXiv holding no HTML rendering of that paper, which is 404. We never planned for
+the third one: arXiv forbidding the request itself, which is 403, for example after too many
+requests from one address.
 
-**Next time.** "The server said no" and "the server said nothing" are two different events. Test
-both for every outside service. The test is `test_a_timeout_is_tried_again_and_then_handed_on`.
+**Fix.** Only 404 and 410 now mean the paper is missing. Every other refusal is tried three
+times. It is then raised as an error for the run to deal with, and nothing is written down about
+the paper. The run leaves that paper's record saying pending, and moves to the next paper. The two
+files are `src/fynd/fulltext.py` and `src/fynd/pipeline.py`.
 
----
-
-## 2026-12-07: A picture in the reference list deleted the rest of the paper
-
-**What broke.** Fynd read the start of a paper and silently dropped everything after its reference
-list, including the appendix.
-
-**How we saw it.** The review found it, with a page that repeats it. Nothing failed and nothing
-was logged. The text was just short.
-
-**Why.** To skip the reference list, the reader counts tags. It adds one for every tag that
-opens, and takes one away for every tag that closes. When the count comes back down, the skip
-ends. A picture tag opens and never closes, so the count never came back down.
-
-**Fix.** `VOID_TAGS` in `src/fynd/fulltext.py` lists the tags that never close, and the counter
-ignores them.
-
-**Next time.** Counting up and down needs a down for every up. Test the case that has none. The
-test is `test_a_picture_in_the_references_does_not_eat_the_appendix`.
+**Next time.** Never let "everything else" carry a meaning. Name the answers that mean
+something, which here are 404 and 410, and let every other answer change nothing. An answer you
+did not plan for is unknown, and unknown must never be written down as a fact.
 
 ---
 
-## 2026-12-06: A step was saved as ending before it started
+## 2026-12-07: A read timeout from arxiv.org/html ended the whole run, and two finished proposals were rolled back with it
 
-**What broke.** The database refused to store a step of a run, because its end time came before
-its start time.
+**What broke.** A request to arxiv.org/html waited sixty seconds and got nothing back. That ended
+the run. Two proposals the run had already written and scored went away with it. The work of a
+run lives in one transaction, and a dead run rolls that transaction back.
 
-**How we saw it.** The first real run after the table existed died with
-`violates check constraint "run_steps_ends_after_it_starts"`. Thirty tests had passed minutes
-before.
+**How we saw it.** No run hit it. The review of issue 6 read the retry code. It waits for an
+answer that says "busy", and nothing at all catches an answer that never arrives.
 
-**Why.** The start time came from Python and the end time came from the database. The database
-clock does not read "now": inside a transaction it reads the moment that transaction opened. Each
-test wrote on its own, so the two were close. The real run put both inside one transaction, so the
-end time landed in the past.
+**Why.** A server that refuses you still sends an answer, and Python raises one kind of error for
+that. A server that goes quiet sends nothing, and Python raises a different kind: a read timeout,
+a refused connection, a name that does not resolve. The retry only knew the first kind.
 
-**Fix.** `src/fynd/pipeline.py` takes both times from Python.
+We planned for arXiv saying no. We never planned for arXiv saying nothing.
 
-**Next time.** Two times in one row come from one clock. And thirty green tests proved nothing
-here, so a ticket is finished only after it runs for real.
+**Fix.** The retry now covers silence as well as a refusal. After three tries it raises the error,
+and the run treats that paper as unreached: the record stays pending, the run counts it, and the
+next paper starts. The two files are `src/fynd/fulltext.py` and `src/fynd/pipeline.py`.
 
----
-
-## 2026-12-06: A run that stopped early hid five years of papers for ever
-
-**What broke.** A run that stopped at its limit still moved the search window forward. The
-papers it never read are then out of reach of every later run.
-
-**How we saw it.** The review found it before it ran. Run one searches from 2021 and reads twenty
-of thirty papers. Run two searches 2026 only, and the other ten are gone.
-
-**Why.** One rule said "start from the last run that finished". Another rule said "stop at four
-proposals". The first rule read "finished" as "read everything", and that stopped being true on
-the day the second rule arrived.
-
-**Fix.** `src/fynd/pipeline.py` records `capped` on a run that hit a stop, and `search_since` only
-moves the window past a run that was not capped.
-
-**Next time.** A rule that ends work early breaks every rule that assumed the work was complete.
-List those rules the same day. The test is `test_a_second_run_searches_from_the_year_of_the_first`.
+**Next time.** One paper is allowed to fail. A run is not. Any call to an outside service that
+can hang must leave the loop able to carry on without it.
 
 ---
 
-## 2026-12-06: One bad minute at arXiv poisoned the saved answers for ever
+## 2026-12-07: An img tag inside the reference list stopped the reader, so every word after the references was dropped
 
-**What broke.** An error page was saved as though it were a real answer, and served from then on.
-Only deleting the file by hand cleared it.
+**What broke.** Fynd reads the words of a paper out of the arXiv page, and skips the reference
+list. A sentence quoted from a reference is another author's title and not a gap. One `<img>`
+tag inside that reference list stopped the reader from ever leaving the skip. The conclusion and
+the appendix were thrown away with the references.
 
-**How we saw it.** The review found it. Every later run for that search reads the same unusable
-page and never asks arXiv again.
+**How we saw it.** No error, no log line, nothing red. The text handed to the model was just
+shorter than the paper. The review of issue 6 found it, with a page that repeats it.
 
-**Why.** The code saved the answer first and read it second. In that order a bad answer is kept
-exactly like a good one, and one bad minute becomes permanent.
+**Why.** To leave a skipped part, the reader counts tags. Every tag that opens adds one. Every
+tag that closes takes one away. When the count comes back down to where the skip started, the
+skip ends.
 
-**Fix.** `src/fynd/cache.py` reads the answer first and saves only what made sense. Both adapters
-use it.
+`<img>`, `<br>` and `<hr>` never close. The count went up and never came down.
 
-**Next time.** A cache holds answers you already checked. Check, then write, never the other way
-round. The test is `test_an_answer_that_is_not_a_feed_is_not_kept`.
+**Fix.** Those tags are now listed as tags that never close, and the counter ignores them. The
+file is `src/fynd/fulltext.py`.
+
+**Next time.** Counting up and down is safe only if every up has a down. HTML has tags that
+never close. Before you write a count over HTML, list those tags.
 
 ---
 
-## 2026-12-07: Not a bug, and it looked exactly like one
+## 2026-12-06: Postgres now() inside one transaction wrote a step that ended before it started, and the insert was refused
 
-**What broke.** Nothing in Fynd. Twenty three tests failed in setup and the suite took fifteen
+**What broke.** Every step of a run writes a row with a start time and an end time. The start time
+came from Python and the end time came from the database. For a run whose records all sat inside
+one transaction, the end time landed in the past, and the database refused the row.
+
+**How we saw it.** The first real run after the table existed stopped with this line:
+
+```
+new row for relation "run_steps" violates check constraint "run_steps_ends_after_it_starts"
+```
+
+Thirty tests had passed minutes earlier.
+
+**Why.** `now()` in Postgres does not read the clock. It reads the moment the current transaction
+opened, and it returns that same value until the transaction ends. In the tests each write was its
+own transaction, so `now()` stayed close to the real clock and nothing looked wrong. The real run
+opened one transaction and kept it open, so `now()` froze at a moment before the steps ran.
+
+**Fix.** Both times come from Python, which is one clock. The file is `src/fynd/pipeline.py`.
+
+**Next time.** Two times that get compared come from one clock. And thirty green tests proved
+nothing here, so a ticket is finished only after it runs for real.
+
+---
+
+## 2026-12-06: A run that stopped at four proposals still moved its search window, hiding the papers from 2021 to 2025 for ever
+
+**What broke.** A run searches papers published since the last run that finished. A run also stops
+as soon as it has four proposals. A run that stopped early still counted as finished. The next run
+then started its search after it, and the papers the first run never opened are out of reach of
+every future run.
+
+**How we saw it.** No run hit it. The review of issue 5 put the two rules side by side: run one
+searches from 2021 and reads twenty of the thirty papers it found, run two searches 2026 only, and
+the other ten are gone.
+
+**Why.** "Finished" meant "read everything it found" on the day the window rule was written. The
+stop rule arrived weeks later and made that untrue, and the window rule was never read again.
+
+**Fix.** A run that hits a stop records that it was capped, and the window only moves past a run
+that was not capped. The file is `src/fynd/pipeline.py`.
+
+**Next time.** A new rule that ends work early makes every older rule that assumed finished work
+wrong. Read those older rules the same day, not later.
+
+---
+
+## 2026-12-06: An arXiv error page was saved to the cache and served for ever, so that search never ran again
+
+**What broke.** Every answer from arXiv is saved to disk so a repeated search costs nothing. The
+saving happened before anything checked the answer, so an error page was kept under the name of a
+real search. From then on every run read the error page, failed, and never asked arXiv again.
+
+**How we saw it.** No run hit it. The review of issue 5 read the order of the two lines: write the
+file, then parse it.
+
+**Why.** A cache is built on the promise that what it holds is a real answer. The code saved first
+and checked second, so a bad minute at arXiv became a fault that only a person deleting the file
+can clear.
+
+**Fix.** The answer is checked first, and only a good answer is written. Both adapters use the
+same code. The file is `src/fynd/cache.py`.
+
+**Next time.** Check, then write. Never the other way round, because a cache turns one bad minute
+into a permanent one.
+
+---
+
+## 2026-12-07: Not a bug: twenty three tests failed in setup because the route to Neon stopped answering
+
+**What broke.** Nothing in Fynd. The suite took fifteen minutes and twenty three tests failed
+before any test body ran.
+
+**How we saw it.** Every test that needs the database failed. The nineteen tests that need no
+database passed. A direct connection then timed out after sixty seconds.
+
+**Why.** Each failing test waited for a connection that never opened, then gave up. The failure
+was the network between this machine and the database host, and it cleared on its own in a few
 minutes.
 
-**How we saw it.** Every test that needs the database failed. The nineteen that need no database
-passed. That split is the clue.
+**Fix.** None.
 
-**Why.** The route to the database stopped answering, so each test waited sixty seconds for a
-connection and gave up.
-
-**Fix.** None. It came back on its own after a few minutes.
-
-**Next time.** Before reading any test output, try one connection on its own:
+**Next time.** Before reading any test output, open one connection on its own. If that hangs, the
+test output tells you nothing about your code.
 
 ```
 .venv/bin/python -c "import sys; sys.path.insert(0,'src'); import psycopg; from fynd.cli import database_url; print(psycopg.connect(database_url(), connect_timeout=15).execute('select 1').fetchone())"
