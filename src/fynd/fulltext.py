@@ -14,10 +14,10 @@ import html.parser
 import pathlib
 import time
 import urllib.error
-import urllib.request
 from collections.abc import Callable
+from functools import partial
 
-from fynd import cache
+from fynd import cache, web
 from fynd.adapters import FullTextResult, Paper
 
 # Where arXiv keeps the readable version. The id carries no version number,
@@ -26,15 +26,12 @@ ARXIV_HTML = "https://arxiv.org/html/{source_id}"
 
 ROUTE = "arxiv html"
 
-USER_AGENT = "fynd/0.1 (https://github.com/deshanekanayaka/fynd)"
+# How long a fetched page is reused before it is read again. R4 of
+# docs/PRD.md allows a temporary working copy and not a stored one, so this
+# stays short enough to be temporary and long enough to save a week's work.
+CACHE_DAYS = 7
 
-# How long a fetched paper is reused before it is read again. A paper changes
-# far more rarely than a search answer does.
-CACHE_DAYS = 30
-
-# What to wait between calls, and how many times to try a server that is busy
-# rather than missing.
-PAUSE_SECONDS = 3
+# How many times to ask a server that is busy rather than missing.
 TRIES = 3
 
 # The two answers that are a fact about the paper: arXiv has no readable
@@ -138,18 +135,8 @@ def read_paper(page: str) -> str | None:
     return text or None
 
 
-def fetch_over_http(url: str) -> str:
-    """Read one page.
-
-    Args:
-        url: The address to read.
-
-    Returns:
-        The body of the page, as text.
-    """
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=60) as answer:
-        return answer.read().decode("utf-8", "replace")
+# A paper is a bigger page than a search answer, so it gets longer to arrive.
+read_page = partial(web.read, timeout=60)
 
 
 class ArxivFullText:
@@ -158,21 +145,20 @@ class ArxivFullText:
     def __init__(
         self,
         cache_dir: pathlib.Path,
-        fetch: Callable[[str], str] = fetch_over_http,
-        pause_seconds: float = PAUSE_SECONDS,
+        read_url: Callable[[str], str] = read_page,
+        pause_seconds: float = web.PAUSE_SECONDS,
         tries: int = TRIES,
     ):
         """
         Args:
-            cache_dir: Where fetched papers sit. It is created if missing.
-            fetch: What reads one URL. A test hands in its own, so the suite
-                needs no network. It is kept as read_url, because fetch is
-                the name of the seam's own method.
+            cache_dir: Where fetched pages sit. It is created if missing.
+            read_url: What reads one address. A test hands in its own, so the
+                suite needs no network.
             pause_seconds: How long to wait between calls to arXiv.
             tries: How many times to ask a server that is busy.
         """
         self.cache_dir = cache_dir
-        self.read_url = fetch
+        self.read_url = read_url
         self.pause_seconds = pause_seconds
         self.tries = tries
 

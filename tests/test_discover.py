@@ -84,6 +84,15 @@ def test_a_run_writes_down_its_own_story(seeded, bookkeeping, tmp_path):
     # The search step says which seed query it ran. The others run none.
     assert steps[0] == ("search", "crop disease detection", "searched")
 
+    # Every step after the search names the paper it acted on, because the
+    # replay of #27 shows a story about papers.
+    named = bookkeeping.execute(
+        "SELECT step, paper_id FROM run_steps WHERE discovery_run_id = %s "
+        "AND step <> 'search' ORDER BY started_at",
+        (summary.run_id,),
+    ).fetchall()
+    assert all(paper_id is not None for _, paper_id in named)
+
 
 class ManyPapers:
     """A search that finds more papers than a run is allowed to read."""
@@ -216,6 +225,16 @@ def test_a_paper_nobody_could_read_says_so_and_waits(seeded, bookkeeping, tmp_pa
         "SELECT outcome, retry_after FROM papers WHERE source_id = 'stub-paper-1'"
     ).fetchone()
     assert outcome == "unreadable"
+    # The row says which paper and which route, so the fetch rate can count
+    # the papers a route dropped.
+    step, paper_id, detail = bookkeeping.execute(
+        "SELECT step, paper_id, detail FROM run_steps "
+        "WHERE discovery_run_id = %s AND outcome = 'unreadable'",
+        (summary.run_id,),
+    ).fetchone()
+    assert step == "full_text"
+    assert paper_id is not None
+    assert detail["route"] == "arxiv html"
     # A range, because the database clock and this one are not the same clock.
     days = (retry_after - datetime.datetime.now(datetime.UTC)).days
     assert RETRY_AFTER_DAYS - 1 <= days <= RETRY_AFTER_DAYS

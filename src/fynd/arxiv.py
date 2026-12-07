@@ -14,11 +14,10 @@ import pathlib
 import re
 import time
 import urllib.parse
-import urllib.request
 import xml.etree.ElementTree as ElementTree
 from collections.abc import Callable
 
-from fynd import cache
+from fynd import cache, web
 from fynd.adapters import Paper
 
 API = "https://export.arxiv.org/api/query"
@@ -31,16 +30,10 @@ ATOM = "{http://www.w3.org/2005/Atom}"
 # is the smallest page that can still fill a run.
 PAGE_SIZE = 25
 
-# arXiv asks for a descriptive agent and a way to reach the person behind it.
-USER_AGENT = "fynd/0.1 (https://github.com/deshanekanayaka/fynd)"
-
 # How long a saved answer is served before arXiv is asked again. A day keeps a
 # morning of development free, and still lets a scheduled run see what was
 # published since yesterday.
 CACHE_DAYS = 1
-
-# What arXiv asks for between calls.
-PAUSE_SECONDS = 3
 
 
 def fetch_over_http(url: str) -> str:
@@ -63,21 +56,21 @@ class ArxivPaperSearch:
     def __init__(
         self,
         cache_dir: pathlib.Path,
-        fetch: Callable[[str], str] = fetch_over_http,
+        read_url: Callable[[str], str] = web.read,
         page_size: int = PAGE_SIZE,
-        pause_seconds: float = PAUSE_SECONDS,
+        pause_seconds: float = web.PAUSE_SECONDS,
     ):
         """
         Args:
             cache_dir: Where the answers are kept. It is created if it is
                 missing.
-            fetch: What reads one URL. A test hands in its own, so the suite
-                needs no network.
+            read_url: What reads one address. A test hands in its own, so the
+                suite needs no network.
             page_size: How many papers one search asks for.
             pause_seconds: How long to wait before each call to arXiv.
         """
         self.cache_dir = cache_dir
-        self.fetch = fetch
+        self.read_url = read_url
         self.page_size = page_size
         self.pause_seconds = pause_seconds
 
@@ -128,7 +121,7 @@ class ArxivPaperSearch:
             # arXiv asks for a few seconds between calls, and a run makes one
             # call per seed query.
             time.sleep(self.pause_seconds)
-            return self.fetch(url)
+            return self.read_url(url)
 
         # parse is the check: an error page is never kept, because it would
         # be served forever and every later run for this query would fail

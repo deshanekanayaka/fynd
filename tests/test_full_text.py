@@ -61,7 +61,7 @@ class SavedPage:
 
 
 def read(tmp_path, fetch) -> object:
-    return ArxivFullText(tmp_path, fetch=fetch, pause_seconds=0).fetch(PAPER)
+    return ArxivFullText(tmp_path, read_url=fetch, pause_seconds=0).fetch(PAPER)
 
 
 def test_the_body_of_the_paper_comes_back(tmp_path):
@@ -173,7 +173,7 @@ def test_a_server_that_stays_busy_gives_up_and_says_so(tmp_path):
 
 def test_the_same_paper_twice_asks_arxiv_once(tmp_path):
     fetch = SavedPage()
-    adapter = ArxivFullText(tmp_path, fetch=fetch, pause_seconds=0)
+    adapter = ArxivFullText(tmp_path, read_url=fetch, pause_seconds=0)
 
     first = adapter.fetch(PAPER)
     second = adapter.fetch(PAPER)
@@ -185,7 +185,7 @@ def test_the_same_paper_twice_asks_arxiv_once(tmp_path):
 def test_a_page_with_no_article_is_not_kept(tmp_path):
     """arXiv serving a holding page must not poison the folder."""
     fetch = SavedPage("<html><body><p>arXiv is down for maintenance</p></body></html>")
-    adapter = ArxivFullText(tmp_path, fetch=fetch, pause_seconds=0)
+    adapter = ArxivFullText(tmp_path, read_url=fetch, pause_seconds=0)
 
     assert adapter.fetch(PAPER) is None
     assert adapter.fetch(PAPER) is None

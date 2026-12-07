@@ -36,6 +36,10 @@ FETCH_LIMIT = PAPER_LIMIT * 2
 # free request, so there is no need to give up on it.
 RETRY_AFTER_DAYS = 90
 
+# What the full text seam tried. One route exists today, and issue 6 adds the
+# rest, so a run_steps row names it rather than assuming it.
+ROUTE_TRIED = "arxiv html"
+
 # The outcomes that never change, so a later run skips the paper for good.
 SETTLED_OUTCOMES = ("used", "no_gap", "too_old", "title_mismatch")
 
@@ -47,6 +51,7 @@ class OpenStep:
     step: str
     started_at: datetime.datetime
     query: str | None
+    paper_id: str | None
 
 
 @dataclasses.dataclass
@@ -195,6 +200,7 @@ def record_step(
     started_at: datetime.datetime,
     outcome: str,
     query: str | None = None,
+    paper_id: str | None = None,
     detail: dict | None = None,
 ) -> None:
     """Write the run_steps row for one step that just ended.
@@ -209,6 +215,7 @@ def record_step(
         started_at: When the step started.
         outcome: What happened, in one word.
         query: The seed query the step ran, or None.
+        paper_id: The paper the step acted on, or None.
         detail: The numbers the replay of issue 27 shows.
     """
     # Both times come from the same clock, which is this one. Postgres now()
@@ -218,14 +225,16 @@ def record_step(
     bookkeeping.execute(
         """
         INSERT INTO run_steps (
-            id, discovery_run_id, step, query, outcome, started_at, ended_at, detail
-        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            id, discovery_run_id, step, query, paper_id, outcome,
+            started_at, ended_at, detail
+        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
         """,
         (
             new_id(),
             run_id,
             step,
             query,
+            paper_id,
             outcome,
             started_at,
             datetime.datetime.now(datetime.UTC),
@@ -311,11 +320,16 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
     # early, exactly where the reader most needs it.
     open_step: OpenStep | None = None
 
-    def begin(step: str, query: str | None = None) -> None:
-        """Say which step the run has entered, and which seed query it ran."""
+    def begin(
+        step: str, query: str | None = None, paper_id: str | None = None
+    ) -> None:
+        """Say which step the run entered, which query it ran, which paper."""
         nonlocal open_step
         open_step = OpenStep(
-            step=step, started_at=datetime.datetime.now(datetime.UTC), query=query
+            step=step,
+            started_at=datetime.datetime.now(datetime.UTC),
+            query=query,
+            paper_id=paper_id,
         )
 
     def end(outcome: str, detail: dict | None = None) -> None:
@@ -329,6 +343,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
             open_step.started_at,
             outcome,
             query=open_step.query,
+            paper_id=open_step.paper_id,
             detail=detail,
         )
         open_step = None
@@ -421,13 +436,13 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
             # paid call, which is the whole point of storing them.
             gaps = stored_gaps(connection, paper_id)
             if gaps:
-                begin("find_gap_sentences")
+                begin("find_gap_sentences", paper_id=paper_id)
                 end("reused", {"quotes": len(gaps)})
             else:
                 # 2. Read the full text. A paper nobody can read says so in
                 #    its own row, with a date for the next free try, and goes
                 #    no further.
-                begin("full_text")
+                begin("full_text", paper_id=paper_id)
                 attempted += 1
                 try:
                     read = adapters.full_text.fetch(paper)
@@ -437,7 +452,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                     # later run starts it again, and this run carries on with
                     # the papers it can still read.
                     step_counts["unreachable"] += 1
-                    end("unreachable", {"error": str(error)})
+                    end("unreachable", {"route": ROUTE_TRIED, "error": str(error)})
                     continue
                 with connection.transaction():
                     if read is None:
@@ -455,7 +470,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                         )
                 if read is None:
                     step_counts["unreadable"] += 1
-                    end("unreadable", {"route": None})
+                    end("unreadable", {"route": ROUTE_TRIED, "found": False})
                     continue
                 readable += 1
                 full_text = read.text
@@ -465,7 +480,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 #    stored word for word with no plain summary yet, because a
                 #    summary is paid work and the free checks below may still
                 #    throw the quote away.
-                begin("find_gap_sentences")
+                begin("find_gap_sentences", paper_id=paper_id)
                 with connection.transaction():
                     found_gaps, cost = adapters.models.find_gap_sentences(full_text)
                     record_cost(bookkeeping, run_id, "find_gap_sentences", cost)
@@ -506,13 +521,13 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 #    before you know what it differs from. The rows wait for
                 #    step 9, which is where the proposal they hang off is
                 #    inserted.
-                begin("existing_solutions")
+                begin("existing_solutions", paper_id=paper_id)
                 solutions = adapters.solutions.search(gap)
                 end("searched", {"found": len(solutions)})
 
                 # 7. Write the proposal, and say its quote again in plain
                 #    words.
-                begin("write_proposal")
+                begin("write_proposal", paper_id=paper_id)
                 with connection.transaction():
                     draft, cost = adapters.models.write_proposal(gap, solutions)
                     record_cost(bookkeeping, run_id, "write_proposal", cost)
@@ -525,7 +540,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 end("written")
 
                 # 8. Score the proposal, so step 9 can store the score with it.
-                begin("judge")
+                begin("judge", paper_id=paper_id)
                 with connection.transaction():
                     score, cost = adapters.models.judge(draft)
                     record_cost(bookkeeping, run_id, "judge", cost)
@@ -534,7 +549,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 # 9. Route it. The proposal row is written once and complete,
                 #    with its score already in it, and is left queued, which
                 #    means no published date and no reject reason.
-                begin("route")
+                begin("route", paper_id=paper_id)
                 with connection.transaction():
                     proposal_id = new_id()
                     connection.execute(

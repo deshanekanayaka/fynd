@@ -29,13 +29,14 @@ Single-context repo.
 │   ├── reference/              ← saved source material
 │   ├── research/               ← read notes on an outside project, with citations
 │   └── system-design/
+│   ├── bugs.md                 ← every bug that reached the code, and its lesson
 │       ├── decisions.md        ← design decisions, newest first
 │       ├── how-to-design-a-ticket.md  ← the method the ticket board follows
 │       ├── tickets.excalidraw   ← one section per ticket, options and the choice
 │       ├── method.md
 │       ├── journeys.md
-├── system-design.excalidraw    ← nine numbered diagram sections, with a reading guide at the end of docs/system-design/method.md
-├── src/fynd/                   ← the fynd command and its migrations
+├── system-design.excalidraw    ← ten numbered diagram sections, with a reading guide at the end of docs/system-design/method.md
+├── src/fynd/                   ← the fynd command, its adapters and its migrations
 ├── tests/                      ← the promises the code keeps
 └── eval/golden/                ← graded sets the pipeline is measured against
 ```

@@ -66,12 +66,16 @@ pytest
 ```
 src/fynd/cli.py                  the fynd command
 src/fynd/arxiv.py                the real paper search, which asks arXiv
+src/fynd/fulltext.py             the words of a paper, read from arXiv's HTML
+src/fynd/cache.py                one answer kept on disk, with its rules
+src/fynd/web.py                  reading one address over HTTP
 src/fynd/seed.py                 the launch domains and their seed queries
 src/fynd/migrations/             one SQL file per migration
 tests/                           the promises the code keeps
 docs/PRD.md                      the product requirements
 docs/CONTEXT.md                  the glossary of Fynd words
 docs/system-design/decisions.md  every design decision and its cost to change
+docs/bugs.md                     every bug that reached the code, and its lesson
 system-design.excalidraw         ten numbered diagram sections
 eval/golden/                     graded sets used as exams
 ```

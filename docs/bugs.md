@@ -3,7 +3,7 @@
 One entry per defect that reached a file that ships. Read one entry in under a minute, at two in
 the morning, and understand it without opening another file.
 
-Newest first. Five lines each, in this order.
+Newest first. Five parts each, in this order.
 
 1. **What broke.** What the code did, with the real values in it.
 2. **How we saw it.** What a person actually read on a screen.
@@ -13,6 +13,37 @@ Newest first. Five lines each, in this order.
 
 The title names the exact values: the status code, the host, the column that changed, the cost.
 Name no functions. Say what the code did, with verbs.
+
+A last section, **Not bugs**, holds the failures that were not ours. They are here because they
+cost an hour each time, and because the fastest way to recognize one is to have read the last.
+
+---
+
+## 2026-12-07: A foreign key on run_steps.paper_id refused every row, because the two connections cannot see each other
+
+**What broke.** A new column on the record of a run pointed at the papers table with a foreign
+key. Every run then died on the first paper it read, because the row it wrote named a paper the
+database said did not exist.
+
+**How we saw it.** Eight tests failed within a minute of the migration, all with the same line:
+
+```
+insert or update on table "run_steps" violates foreign key constraint "run_steps_paper_id_fkey"
+DETAIL: Key (paper_id)=(ed791982ab...) is not present in table "papers".
+```
+
+**Why.** A run writes through two connections on purpose. The work goes on one, inside a
+transaction that a failed run throws away. The record of the run goes on the other, which commits
+each line on its own so the record survives that rollback. A connection cannot see rows another
+connection has not committed. The paper existed, and the connection writing the record could not
+see it.
+
+**Fix.** The column keeps the id and drops the key. The file is
+`src/fynd/migrations/004_run_steps_paper.sql`, and the comment there says why it is the only id in
+the schema without one.
+
+**Next time.** Two connections cannot be joined by a foreign key. Before adding one, ask which
+connection writes each side, and whether one of them is allowed to disappear.
 
 ---
 
@@ -165,7 +196,9 @@ into a permanent one.
 
 ---
 
-## 2026-12-07: Not a bug: twenty three tests failed in setup because the route to Neon stopped answering
+# Not bugs
+
+## 2026-12-07: Twenty three tests failed in setup because the route to Neon stopped answering
 
 **What broke.** Nothing in Fynd. The suite took fifteen minutes and twenty three tests failed
 before any test body ran.

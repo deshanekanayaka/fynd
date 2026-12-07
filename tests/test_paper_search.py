@@ -43,7 +43,7 @@ class SavedAnswer:
 
 def test_a_paper_carries_the_five_fields_the_pipeline_needs(tmp_path):
     fetch = SavedAnswer()
-    papers = ArxivPaperSearch(tmp_path, fetch=fetch, pause_seconds=0).search("crop disease", 2022)
+    papers = ArxivPaperSearch(tmp_path, read_url=fetch, pause_seconds=0).search("crop disease", 2022)
 
     assert len(papers) == 1
     paper = papers[0]
@@ -57,14 +57,14 @@ def test_a_paper_carries_the_five_fields_the_pipeline_needs(tmp_path):
 
 def test_a_paper_older_than_the_window_is_dropped(tmp_path):
     """arXiv sorts by date and does not promise the window, so Fynd checks."""
-    papers = ArxivPaperSearch(tmp_path, fetch=SavedAnswer(), pause_seconds=0).search("crop disease", 2022)
+    papers = ArxivPaperSearch(tmp_path, read_url=SavedAnswer(), pause_seconds=0).search("crop disease", 2022)
 
     assert [paper.year for paper in papers] == [2026]
 
 
 def test_the_same_search_twice_asks_arxiv_once(tmp_path):
     fetch = SavedAnswer()
-    search = ArxivPaperSearch(tmp_path, fetch=fetch, pause_seconds=0)
+    search = ArxivPaperSearch(tmp_path, read_url=fetch, pause_seconds=0)
 
     first = search.search("crop disease", 2022)
     second = search.search("crop disease", 2022)
@@ -75,7 +75,7 @@ def test_the_same_search_twice_asks_arxiv_once(tmp_path):
 
 def test_a_different_search_is_not_served_from_the_first_answer(tmp_path):
     fetch = SavedAnswer()
-    search = ArxivPaperSearch(tmp_path, fetch=fetch, pause_seconds=0)
+    search = ArxivPaperSearch(tmp_path, read_url=fetch, pause_seconds=0)
 
     search.search("crop disease", 2022)
     search.search("household energy forecasting", 2022)
@@ -86,7 +86,7 @@ def test_a_different_search_is_not_served_from_the_first_answer(tmp_path):
 def test_the_query_and_the_window_reach_arxiv(tmp_path):
     fetch = SavedAnswer()
 
-    ArxivPaperSearch(tmp_path, fetch=fetch, pause_seconds=0).search("crop disease", 2022)
+    ArxivPaperSearch(tmp_path, read_url=fetch, pause_seconds=0).search("crop disease", 2022)
 
     [url] = fetch.calls
     assert "crop+disease" in url
@@ -97,13 +97,13 @@ def test_an_answer_that_is_not_a_feed_says_so(tmp_path):
     fetch = SavedAnswer("<html><body>arXiv is down</body></html>")
 
     with pytest.raises(ValueError, match="not an arXiv feed"):
-        ArxivPaperSearch(tmp_path, fetch=fetch, pause_seconds=0).search("crop disease", 2022)
+        ArxivPaperSearch(tmp_path, read_url=fetch, pause_seconds=0).search("crop disease", 2022)
 
 
 def test_an_answer_that_is_not_a_feed_is_not_kept(tmp_path):
     """A saved error page would be served for ever, and never asked again."""
     fetch = SavedAnswer("<html><body>arXiv is down</body></html>")
-    search = ArxivPaperSearch(tmp_path, fetch=fetch, pause_seconds=0)
+    search = ArxivPaperSearch(tmp_path, read_url=fetch, pause_seconds=0)
 
     for _ in range(2):
         with pytest.raises(ValueError):
@@ -117,7 +117,7 @@ def test_the_same_paper_at_two_versions_keeps_one_id(tmp_path):
     second_version = ANSWER.replace("2610.04456v1", "2610.04456v2")
     fetch = SavedAnswer(second_version)
 
-    [paper] = ArxivPaperSearch(tmp_path, fetch=fetch, pause_seconds=0).search(
+    [paper] = ArxivPaperSearch(tmp_path, read_url=fetch, pause_seconds=0).search(
         "crop disease", 2022
     )
 

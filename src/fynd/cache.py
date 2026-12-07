@@ -14,17 +14,14 @@ import pathlib
 import time
 from collections.abc import Callable
 
-# How long an answer is served before the service is asked again.
-DEFAULT_DAYS = 1
-
 
 def answer(
     cache_dir: pathlib.Path,
     key: str,
     fetch: Callable[[], str],
-    check: Callable[[str], None] | None = None,
-    max_age_days: float = DEFAULT_DAYS,
-    suffix: str = ".txt",
+    check: Callable[[str], None],
+    max_age_days: float,
+    suffix: str,
 ) -> str:
     """Read one answer, from disk if it was read recently enough.
 
@@ -34,8 +31,8 @@ def answer(
             share a file.
         fetch: What to call when there is no fresh answer on disk.
         check: Something that raises if the answer is not what it should be.
-            An answer that fails it is never written, because a saved error
-            page would be served until somebody deleted it by hand.
+            An answer that fails it is never written. A saved error page is
+            served until somebody deletes it by hand.
         max_age_days: How old a saved answer may be and still be used.
         suffix: The file ending, which only matters when you open the folder.
 
@@ -49,7 +46,6 @@ def answer(
     if saved.exists() and time.time() - saved.stat().st_mtime < max_age_days * 86400:
         return saved.read_text(encoding="utf-8")
     body = fetch()
-    if check is not None:
-        check(body)
+    check(body)
     saved.write_text(body, encoding="utf-8")
     return body

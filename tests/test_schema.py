@@ -73,7 +73,7 @@ def test_running_the_migration_twice_changes_nothing(connection):
     assert connection.execute(SCHEMA).fetchall() == before
 
 
-def test_exactly_twelve_columns_accept_null(connection):
+def test_exactly_thirteen_columns_accept_null(connection):
     assert [name for (name,) in connection.execute(NULLABLE).fetchall()] == [
         "decisions.reason",
         "discovery_runs.failure_reason",
@@ -86,6 +86,8 @@ def test_exactly_twelve_columns_accept_null(connection):
         "proposals.reject_reason",
         "quotes.paper_section",
         "quotes.plain_summary",
+        # A step that acts on no single paper, for example the search.
+        "run_steps.paper_id",
         # A step that runs no seed query, for example the judge.
         "run_steps.query",
     ]
