@@ -36,10 +36,6 @@ FETCH_LIMIT = PAPER_LIMIT * 2
 # free request, so there is no need to give up on it.
 RETRY_AFTER_DAYS = 90
 
-# What the full text seam tried. One route exists today, and issue 6 adds the
-# rest, so a run_steps row names it rather than assuming it.
-ROUTE_TRIED = "arxiv html"
-
 # The outcomes that never change, so a later run skips the paper for good.
 SETTLED_OUTCOMES = ("used", "no_gap", "too_old", "title_mismatch")
 
@@ -452,7 +448,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                     # later run starts it again, and this run carries on with
                     # the papers it can still read.
                     step_counts["unreachable"] += 1
-                    end("unreachable", {"route": ROUTE_TRIED, "error": str(error)})
+                    end("unreachable", {"error": str(error)})
                     continue
                 with connection.transaction():
                     if read is None:
@@ -470,7 +466,9 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                         )
                 if read is None:
                     step_counts["unreadable"] += 1
-                    end("unreadable", {"route": ROUTE_TRIED, "found": False})
+                    # No route is named, because every route was tried and
+                    # none of them read the paper.
+                    end("unreadable", {"found": False})
                     continue
                 readable += 1
                 full_text = read.text

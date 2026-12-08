@@ -55,6 +55,12 @@ Write the three launch domains and their nine seed queries (a seed query is one 
 fynd seed
 ```
 
+Show how many papers each full text route read, and how many no route could read.
+
+```
+fynd fetch-rate
+```
+
 Check the promises the database keeps. The tests write inside a transaction that is rolled back, so they leave nothing behind.
 
 ```
@@ -66,7 +72,7 @@ pytest
 ```
 src/fynd/cli.py                  the fynd command
 src/fynd/arxiv.py                the real paper search, which asks arXiv
-src/fynd/fulltext.py             the words of a paper, read from arXiv's HTML
+src/fynd/fulltext.py             the words of a paper, by one of four routes
 src/fynd/cache.py                one answer kept on disk, with its rules
 src/fynd/web.py                  reading one address over HTTP
 src/fynd/seed.py                 the launch domains and their seed queries

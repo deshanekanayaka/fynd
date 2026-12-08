@@ -4,6 +4,78 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-08: A fourth route, one OpenAlex question for two of them, and pdfminer.six for the PDF
+
+The three routes of issue 6 now exist, and a fourth one joins them. They are tried in order:
+arXiv's HTML rendering, then PubMed Central XML, then arXiv's own PDF, then the free copy OpenAlex
+names.
+
+The fourth route is not in the ticket, and it is the one the measurement called for. Every paper in
+the catalog was found on arXiv, and arXiv holds a PDF of every paper it has, so a paper too old for
+the HTML rendering always has a copy one address away. The three routes in the ticket are
+written for a paper from any search service, and two of them ask another service first. This one
+asks nobody. It is tried third, after the two routes whose words carry headings, and before the
+repository copy, which is the only route that is not sure which document it is reading.
+
+The order of the routes is the order the ticket set, but the order of the calls is not. A paper in
+the catalog was found on arXiv, so it carries an arXiv id, and PubMed Central is not asked by that
+id. OpenAlex is asked by title, and one answer carries both the PubMed Central id and the best free
+copy. So the OpenAlex question is asked first, once per paper, and kept on disk for a week, and
+both routes that need it read that one answer. PubMed Central still goes before the repository
+copy, because its XML carries real headings and a PDF does not.
+
+A title search answers with the closest paper it holds, which is not always the paper asked for. So
+a work whose title words are not this paper's title words is refused. The cost of the check is a
+paper skipped whose title was recorded differently in the two services. The cost of leaving it out
+is a proposal that quotes another author's paper, which is worse.
+
+The PDF parser is pdfminer.six, and not GROBID, which R1 of docs/PRD.md named as an example. GROBID
+is a Java service that would have to run beside Fynd and be deployed with it, and the free host of
+the 3 December entry runs one small process. pdfminer.six is one Python package, it runs in the
+process that is already there, and no model reads a document either way.
+
+What that costs is structure. GROBID answers with the sections of a paper and pdfminer.six answers
+with the words in reading order and no headings. The 28 November entry already allows this, because
+`quotes.paper_section` is optional for exactly this reason. If the share of papers read by the PDF
+route grows large and the missing heading starts to matter, a GROBID route is one more class.
+
+The free copy route is the one to watch. Measured on 8 December against agriculture papers, one
+of the three copies OpenAlex named was the authors' reply to the reviewers and not the paper, and
+that file carries the title of the paper inside it, so a title check does not catch it. Nothing
+guards it today beyond the four free checks of issue 8 and the judge of issue 12. That is why it is
+the last route, and why the first measurement for a search service other than arXiv has to count
+how often it reads the wrong document.
+
+PubMed Central has the same trap in a form the code does catch. A record there carries the
+reviewers' reports and the authors' replies as sub-articles, each with an abstract and a body of
+its own, so reading the whole document would quote a reviewer as the author. This route reads the
+paper's own body and nothing deeper.
+
+A parsed PDF shorter than 500 characters is not a read. A scanned paper is a picture of a paper, so
+it parses to a page number and nothing else, and a gap sentence lives in a discussion that is
+thousands of characters long.
+
+The measurement the ticket asks for, run on 8 December against the 26 agriculture papers one seed
+query returned. Route one alone read 15 of them. All four routes read 25 of them. The winning route
+was arXiv HTML 15, arXiv's own PDF 10, and one paper no route could read.
+
+Two routes read nothing in that run. PubMed Central read none, because an arXiv paper about crops
+is not in a medical repository. The repository copy read none either, because arXiv's own PDF
+answered first for every one of these papers. Both routes stay: the launch catalog covers
+healthcare as well, and the day a search service other than arXiv is added, those two are the only
+routes a paper from it has. `fynd fetch-rate` is the one query that reports these numbers from the
+database.
+
+The order of the two PDF routes was the other way round until the review of 8 December. With the
+repository copy first, 6 of these papers were read from a repository rather than from arXiv, and
+one of those 6 was the authors' reply to the reviewers. The copy that is certainly the paper now
+goes first.
+
+Cost to change later: low. A route is one class and one line in `fynd.fulltext.every_route`, and
+the rate is one query.
+
+---
+
 ## 2026-12-07: full_text_source holds the route, and run_steps points at a paper without a key
 
 Two column decisions, both made while issue 6 was written.
