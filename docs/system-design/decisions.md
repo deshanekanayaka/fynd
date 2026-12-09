@@ -4,6 +4,53 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-09: The first public URL comes before the depth tickets
+
+The tickets were being built in number order, which is the order they were written in, and that
+order reaches a public page last. From today the order is the thinnest slice a stranger can open,
+and the milestone "Public launch, four proposals on a real URL" holds exactly that slice:
+
+| Order | Ticket | What it adds to the page |
+|---|---|---|
+| 1 | #7 gap sentences into quotes | A real sentence from a real paper |
+| 2 | #8 the four free checks | A reason to believe the sentence |
+| 3 | #11 write the proposal, and the domains table | A proposal a student can read |
+| 4 | #12 judge scoring and routing | A score, and three piles |
+| 5 | #19 the Next.js front end and the JSON export | The builder that turns rows into files |
+| 6 | #13 the catalog pages | The three pages: home, domain, proposal |
+| 7 | #14 push to the host | A URL that is not on the laptop |
+| 8 | #17 student extras, the PDF export only | What the student takes to the supervisor |
+
+Nothing is deleted or reduced. Every other ticket keeps its body and its design, and comes after
+the URL exists. The deferred work is #9, #10, #16, #18, #20, #22, #26, #27, #29, #30, #31, #32 and
+#33.
+
+Why this way round. The project is a portfolio piece, so the thing an employer opens has to exist
+before the thing an employer never sees is perfect. A pipeline with no page is unreadable from the
+outside, whatever its quality. Shipping the slice also tests the two seams that have never run
+against anything real, which are the host and the pages, and those are the two most likely to
+change the shape of a row.
+
+What the first public version does without, and what the page says instead. #10 is the one a
+reader notices: a proposal page says what already exists for this gap, and until #10 is built that
+list is empty. The proposal page already allows that case and says so in a line, which is honest
+and is the same line it shows for a gap nobody has attacked yet. The other absences are invisible
+to a student: no replay, no merged duplicates, no ranking by meaning, and no automatic publish.
+
+Publishing is by hand until #16. #12 already leaves every proposal queued, and `publish` is already
+a command, so the owner runs it. The judge exam and the switch of #22 are what remove the hand, and
+they are worth more after there are real proposals to grade than before.
+
+A "coming soon" line is allowed, once, and only for work that is already a ticket. The catalog
+pages may carry one short line naming what the project is building next, for example the catalog as
+an MCP server, which is #30. It links to the ticket. A banner for anything with no ticket behind it
+is a promise with nothing behind it, which is the same rule as publishing only what can be checked.
+
+Cost to change later: none. This is the order of work, not a change to any ticket. Every deferred
+ticket keeps its happy path, its rules and its done-when.
+
+---
+
 ## 2026-12-08: A fourth route, one OpenAlex question for two of them, and pdfminer.six for the PDF
 
 The three routes of issue 6 now exist, and a fourth one joins them. They are tried in order:
