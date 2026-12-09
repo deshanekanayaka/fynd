@@ -1,45 +1,34 @@
 <!--
-Keep this PR small and about one purpose. If it covers more than one
-change, split it. Give the title a short, clear name, for example "Add
-the shortlist export button." Do not write "Fixes" as the title.
+One purpose per pull request. If it covers two, split it.
+Title it like a sentence about the change, for example "Add the shortlist
+export button". Never "Fixes".
 -->
 
-## TL;DR
+## What changed
 
-<!-- One or two sentences. State the problem and the solution. This must match the diff below. -->
+<!-- Two sentences. The problem, then the fix. It must match the diff. -->
 
-## Why
+## Why now
 
-<!-- The reason for this specific change, not the reason for the whole feature. If you made an assumption, name it here. -->
+<!-- One or two sentences. The reason for this change, not for the whole
+feature. If you assumed something, name it. -->
 
-## Changes
+## At a glance
 
-<!-- Group the files by role. List core logic first, then wiring, then surface (UI, docs), then tests. Note anything generated or mechanical on its own line. -->
+| What | Where | Note |
+|---|---|---|
+|  |  |  |
 
-**Core:**
--
-
-**Wiring / surface:**
--
-
-**Tests / docs:**
--
+<!-- One row per group of files, core logic first, then wiring, then surface,
+then tests. Put generated or mechanical changes in their own row and say so. -->
 
 ## Risk
 
-<!-- State what can break, and for whom. If there is genuinely no behavior change, write "None". -->
+<!-- What can break, and for whom. Write "None" if behavior does not change. -->
 
-## Tests
+## Checks
 
-- [ ] Automated: <!-- name the tests, or write "none yet" -->
-- [ ] Manual: <!-- name anything you ran by hand -->
-
-## Links
-
-<!-- A docs/PRD.md section, an ADR, or an issue. Whatever explains the intent. -->
-
-## Before merging
-
-- [ ] The branch is up to date with main, with no conflicts.
-- [ ] You ran `/code-review` on this diff. Use `/ultrareview` for a bigger change.
-- [ ] Every section above is filled in, not left as a placeholder.
+- [ ] `pytest` is green
+- [ ] Ran by hand:
+- [ ] `/code-review` run on this diff
+- [ ] Issue:
