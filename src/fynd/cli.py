@@ -123,6 +123,38 @@ def seed_launch_rows() -> int:
     return 0
 
 
+# The share of papers each route read, which is the number issue 6 is
+# measured by. One query: every paper a route read, grouped by that route,
+# with the papers no route could read counted beside them as dropped.
+FETCH_RATE = """
+SELECT coalesce(full_text_source, 'dropped') AS route, count(*) AS papers
+FROM papers
+WHERE full_text_source IS NOT NULL OR outcome = 'unreadable'
+GROUP BY route
+ORDER BY papers DESC, route
+"""
+
+
+def fetch_rate() -> int:
+    """Print how many papers each route read, and how many were dropped.
+
+    Returns:
+        The exit code for the process.
+    """
+    with psycopg.connect(database_url()) as connection:
+        rows = connection.execute(FETCH_RATE).fetchall()
+
+    if not rows:
+        print("No paper has been fetched yet.")
+        return 0
+    read = sum(papers for route, papers in rows if route != "dropped")
+    dropped = sum(papers for route, papers in rows if route == "dropped")
+    for route, papers in rows:
+        print(f"  {route}: {papers}")
+    print(f"{read} of {read + dropped} papers were read.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the fynd command.
 
@@ -141,6 +173,9 @@ def main(argv: list[str] | None = None) -> int:
     subcommands.add_parser(
         "seed", help="write the launch domains and their seed queries"
     )
+    subcommands.add_parser(
+        "fetch-rate", help="show how many papers each full text route read"
+    )
 
     args = parser.parse_args(argv)
     # Commands raise, and only this entry point exits, so the review screen can
@@ -150,6 +185,8 @@ def main(argv: list[str] | None = None) -> int:
             return migrate()
         if args.command == "seed":
             return seed_launch_rows()
+        if args.command == "fetch-rate":
+            return fetch_rate()
         # argparse refuses an unknown command before this line can run.
         return 1
     except (ConfigError, psycopg.Error) as error:

@@ -6,16 +6,16 @@ that parses is kept on disk for a day, so running the same search again during
 development costs nothing and asks arXiv nothing.
 
 Every paper arXiv holds is free to read, so no second service is asked whether
-a paper is open access. Issue 6 adds the first source where that is not true,
-and the check belongs with it.
+a paper is open access. The later routes of issue 6 do ask, in fynd.fulltext,
+because the free copy of a paper is not always the publisher's own page.
 """
 
 import pathlib
 import re
 import time
 import urllib.parse
-import xml.etree.ElementTree as ElementTree
 from collections.abc import Callable
+from xml.etree import ElementTree
 
 from fynd import cache, web
 from fynd.adapters import Paper
@@ -34,20 +34,6 @@ PAGE_SIZE = 25
 # morning of development free, and still lets a scheduled run see what was
 # published since yesterday.
 CACHE_DAYS = 1
-
-
-def fetch_over_http(url: str) -> str:
-    """Read one arXiv answer.
-
-    Args:
-        url: The query URL to read.
-
-    Returns:
-        The body of the answer, as text.
-    """
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=30) as answer:
-        return answer.read().decode("utf-8")
 
 
 class ArxivPaperSearch:

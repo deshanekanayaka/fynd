@@ -12,12 +12,14 @@ import datetime
 import pytest
 
 from fynd import stubs
+from fynd.cli import FETCH_RATE
 from fynd.pipeline import (
     PAPER_LIMIT,
     PROPOSAL_LIMIT,
     RETRY_AFTER_DAYS,
     SEARCH_YEARS,
     discover,
+    new_id,
 )
 
 ROWS = """
@@ -225,8 +227,9 @@ def test_a_paper_nobody_could_read_says_so_and_waits(seeded, bookkeeping, tmp_pa
         "SELECT outcome, retry_after FROM papers WHERE source_id = 'stub-paper-1'"
     ).fetchone()
     assert outcome == "unreadable"
-    # The row says which paper and which route, so the fetch rate can count
-    # the papers a route dropped.
+    # The row says which paper, so the replay of issue 27 can tell the
+    # reader which paper the run dropped. It names no route, because every
+    # route was tried and none of them read it.
     step, paper_id, detail = bookkeeping.execute(
         "SELECT step, paper_id, detail FROM run_steps "
         "WHERE discovery_run_id = %s AND outcome = 'unreadable'",
@@ -234,7 +237,7 @@ def test_a_paper_nobody_could_read_says_so_and_waits(seeded, bookkeeping, tmp_pa
     ).fetchone()
     assert step == "full_text"
     assert paper_id is not None
-    assert detail["route"] == "arxiv html"
+    assert detail == {"found": False}
     # A range, because the database clock and this one are not the same clock.
     days = (retry_after - datetime.datetime.now(datetime.UTC)).days
     assert RETRY_AFTER_DAYS - 1 <= days <= RETRY_AFTER_DAYS
@@ -288,3 +291,31 @@ def test_a_failed_run_keeps_its_record_and_nothing_else(seeded, bookkeeping, tmp
         "ORDER BY started_at DESC LIMIT 1",
         (run_id,),
     ).fetchone() == ("judge", "failed")
+
+
+def test_the_fetch_rate_is_one_query(rolled_back):
+    """The number issue 6 is measured by: the share each route read."""
+    for source_id, route, outcome in [
+        ("rate-1", "arxiv html", "used"),
+        ("rate-2", "arxiv html", "no_gap"),
+        ("rate-3", "pubmed central xml", "used"),
+        ("rate-4", "repository pdf", "used"),
+        ("rate-5", None, "unreadable"),
+        ("rate-6", None, "unreadable"),
+        # Rejected on its year, so no route was ever tried and it belongs in
+        # neither count.
+        ("rate-7", None, "too_old"),
+    ]:
+        rolled_back.execute(
+            "INSERT INTO papers (id, source_id, title, authors, year, url, "
+            "full_text_source, outcome) "
+            "VALUES (%s, %s, 'A paper', '{}', 2026, 'https://x', %s, %s)",
+            (new_id(), source_id, route, outcome),
+        )
+
+    assert rolled_back.execute(FETCH_RATE).fetchall() == [
+        ("arxiv html", 2),
+        ("dropped", 2),
+        ("pubmed central xml", 1),
+        ("repository pdf", 1),
+    ]
