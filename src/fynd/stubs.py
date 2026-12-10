@@ -14,6 +14,7 @@ from fynd.adapters import (
     ModelCost,
     Paper,
     ProposalDraft,
+    Section,
     SiteExport,
     Solution,
 )
@@ -26,10 +27,18 @@ GAP_SENTENCE = (
     "from the air."
 )
 
-FULL_TEXT = (
-    "We measured crop disease in three fields by hand. "
-    f"{GAP_SENTENCE} "
-    "We leave that question open."
+# Two parts, so the walking skeleton runs the section path rather than the
+# one-part path a PDF takes. The gap sentence sits in the second one, which is
+# what lets a test prove the section was worked out and not guessed.
+SECTIONS = (
+    Section(
+        heading="1 Introduction",
+        text="We measured crop disease in three fields by hand.",
+    ),
+    Section(
+        heading="5 Conclusion",
+        text=f"{GAP_SENTENCE} We leave that question open.",
+    ),
 )
 
 # Nothing is paid for, so every stub call costs nothing and takes no time.
@@ -61,7 +70,9 @@ class StubFullText:
     """Returns a short text that holds the stub gap sentence."""
 
     def fetch(self, paper: Paper) -> FullTextResult | None:
-        return FullTextResult(text=FULL_TEXT, route="stub", source_url=paper.url)
+        return FullTextResult(
+            sections=SECTIONS, route="stub", source_url=paper.url
+        )
 
 
 class StubSolutionSearch:
@@ -80,8 +91,11 @@ class StubSolutionSearch:
 class StubModels:
     """Answers every model call with a fixed value and no cost."""
 
-    def find_gap_sentences(self, full_text: str) -> tuple[list[Gap], ModelCost]:
-        return [Gap(sentence=GAP_SENTENCE, paper_section="Conclusion")], FREE
+    # No prompt ran, so the quote says so rather than naming a real one.
+    gap_prompt_version = "stub"
+
+    def find_gap_sentences(self, paper: str) -> tuple[list[str], ModelCost]:
+        return [GAP_SENTENCE], FREE
 
     def write_proposal(
         self, gap: Gap, solutions: list[Solution]

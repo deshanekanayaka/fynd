@@ -73,7 +73,7 @@ def test_running_the_migration_twice_changes_nothing(connection):
     assert connection.execute(SCHEMA).fetchall() == before
 
 
-def test_exactly_thirteen_columns_accept_null(connection):
+def test_exactly_seventeen_columns_accept_null(connection):
     assert [name for (name,) in connection.execute(NULLABLE).fetchall()] == [
         "decisions.reason",
         "discovery_runs.failure_reason",
@@ -84,8 +84,15 @@ def test_exactly_thirteen_columns_accept_null(connection):
         "proposals.last_verified_at",
         "proposals.published_at",
         "proposals.reject_reason",
+        # The four of migration 005. The step writes every one of them, and
+        # they accept null because ADD COLUMN NOT NULL refuses a table that
+        # already holds rows.
+        "quotes.char_start",
+        "quotes.model",
         "quotes.paper_section",
         "quotes.plain_summary",
+        "quotes.prompt_version",
+        "quotes.source_copy",
         # A step that acts on no single paper, for example the search.
         "run_steps.paper_id",
         # A step that runs no seed query, for example the judge.

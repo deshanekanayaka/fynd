@@ -22,17 +22,47 @@ class Paper:
 
 
 @dataclasses.dataclass(frozen=True)
+class Section:
+    """One part of a paper, under the heading its authors gave it.
+
+    The heading is empty where the source carries none, which is every PDF,
+    because a PDF holds placed glyphs and not sections.
+    """
+
+    heading: str | None
+    text: str
+
+
+@dataclasses.dataclass(frozen=True)
 class FullTextResult:
     """The words of one paper, and where they came from.
 
     The route rides with the text because the pipeline stores it on the paper
     row, and the fetch rate per route is the number issue 6 is measured by.
     The text itself never reaches the database.
+
+    The sections are the record and the whole text is worked out from them.
+    Holding both would let a route fill one and leave the other empty, and
+    that failure is silent: the gap step would read nothing and the paper
+    would still be recorded as read.
     """
 
-    text: str
+    sections: tuple[Section, ...]
     route: str
     source_url: str
+
+    @property
+    def text(self) -> str:
+        """The whole paper as one string, with each heading above its part."""
+        return "\n\n".join(
+            f"{section.heading}\n{section.text}" if section.heading else section.text
+            for section in self.sections
+        )
+
+    @property
+    def parts(self) -> tuple[tuple[str | None, str], ...]:
+        """The heading and words of each section, as fynd.quotes wants them."""
+        return tuple((section.heading, section.text) for section in self.sections)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -144,8 +174,17 @@ class SolutionSearch(Protocol):
 # needs, already in a Fynd type, and the cost facts for the model_calls row,
 # which is the same shape of answer whichever model or provider served it.
 class Models(Protocol):
-    def find_gap_sentences(self, full_text: str) -> tuple[list[Gap], ModelCost]:
-        """Pull the gap sentences out of one paper."""
+    # The name of the prompt this adapter asks for gap sentences with. It is
+    # stored on every quote, and it belongs to whoever owns the prompt.
+    gap_prompt_version: str
+
+    def find_gap_sentences(self, paper: str) -> tuple[list[str], ModelCost]:
+        """Pull the gap sentences out of one paper.
+
+        Sentences and not Gaps, because the model is asked for the words only.
+        The section is worked out from where the sentence was found, so it is
+        a fact the code knows rather than a claim a model made. (10 December)
+        """
         ...
 
     def write_proposal(
@@ -208,14 +247,18 @@ def live(connection: psycopg.Connection, bookkeeping: psycopg.Connection) -> Ada
     Raises:
         NotImplementedError: Always, for now. Issues 6 to 12 fill in one
             adapter each, and this function is where each one is wired in.
-            Two are real already, which are fynd.arxiv.ArxivPaperSearch from
-            issue 5 and fynd.fulltext.every_route from issue 6. A bundle needs
-            all five, so this stays unavailable until the solution search of
-            issue 10, the models of issue 11 and the host of issue 14 join
-            them.
+            Three are real already, which are fynd.arxiv.ArxivPaperSearch
+            from issue 5, fynd.fulltext.every_route from issue 6, and the gap
+            sentences of fynd.models.AnthropicModels from issue 7. That last
+            one answers one of its four methods, so a bundle built on it would
+            die at the writer. A bundle needs all five whole, so this stays
+            unavailable until the solution search of issue 10, the writer and
+            the summary of issue 11, the judge of issue 12 and the host of
+            issue 14 join them.
     """
     raise NotImplementedError(
-        "The paper search and the full text fetch are real so far, in "
-        "fynd.arxiv and fynd.fulltext. Use fynd.stubs.adapters to run the "
-        "path with no outside service."
+        "The paper search, the full text fetch and the gap sentences are "
+        "real so far, in fynd.arxiv, fynd.fulltext and fynd.models. The "
+        "writer, the summary and the judge are not. Use fynd.stubs.adapters "
+        "to run the whole path with no outside service."
     )
