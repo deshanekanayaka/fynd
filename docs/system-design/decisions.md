@@ -4,6 +4,84 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-10: The gap step reads whole sections, and a quote records who made it
+
+Issue #7 asked for chunking: split the paper, score each chunk against the fixed gap question, and
+send only the top chunks to the model. The measurement of 3 December did none of that. It passed
+the whole 5,445 word paper to `claude-haiku-4-5` in one call for $0.017 and got nine real gap
+sentences. The ticket described work the measurement never needed.
+
+Why chunking buys nothing here. Retrieval exists to choose which text to send when the text is
+bigger than one request can hold. This step has no such problem. Papers run 5,000 to 10,000 words
+and review articles 6,000 to 12,000, so the longest paper is about 16,000 tokens, and
+`claude-haiku-4-5` holds 200,000. Scoring chunks and keeping the best few can also rank the real
+gap sentence out of the call, so it trades perfect recall for a cost that is already a cent.
+
+What replaces it, and what the filter is worth. Section filtering keeps the abstract, the
+introduction, the discussion, the limitations, the conclusion and the future work, and drops the
+method and the results. Choosing by heading name needs no embedding and no model, so it is free,
+and it drops about half the body. That half is roughly 5,000 tokens, which is half a cent at
+`claude-haiku-4-5` input prices, so cost is not a reason to do it. What is left is a quality claim,
+that fewer result tables mean fewer distractions, and nobody has measured it. So the step sends the
+whole paper, and the filter becomes an experiment: the same five papers run both ways, comparing
+the gap sentences kept. A gap stated inside the results is then never lost, which is the cost the
+filter would have charged. The abstract earns its place in that keep list because it is about 200
+words and it often states the gap in one line.
+
+The sections are still carried, because they pay for themselves twice. The step that chunks a paper
+for the writer needs the same split. And `quotes.paper_section` is worked out from the position the
+sentence was found at, because the code knows where every section starts and ends, so the section
+stops being a claim the model made and becomes a fact. The model is no longer asked to name it at
+all. A paper with no headings, which a PDF often is, stores an empty section instead.
+
+The name for the technique. Section filtering is structure-aware splitting, also called recursive
+splitting: the document's own headings decide where a piece begins and ends. No fixed window and no
+embedding is involved. Issue #7 uses the split to name the
+section a sentence came from. Issue #11 uses the same split to build the chunks it embeds. It falls back to a fixed window of about 1,000
+characters with 150 of overlap where a source carries no headings, as the 5 December entry says.
+
+Three other techniques were weighed and rejected for this step. Fixed size with overlap cuts
+sentences in half, and this step stores whole sentences. Semantic chunking pays for one embedding
+per sentence to find the topic shifts that the headings already mark. Proposition based chunking
+sends the whole paper through a model at indexing time, which is the cost this step exists to
+avoid.
+
+Nothing is lost for this step, because the model copies a sentence and does not weigh it. A gap
+sentence carries its own meaning: "generalisation to unseen field conditions remains unexplored"
+says the same with or without the results table above it. The surrounding context is needed one
+step later, by the writer of #11, and the 5 December entry already gives that step the paragraphs
+around the sentence. Retrieval keeps a real job in Fynd, and this is not it.
+
+The baseline that measures it. A cue phrase matcher over sentences, looking for "future work",
+"remains unclear" and "has not been explored", costs nothing and runs in milliseconds. It is the
+number the paid call has to beat. It is a measurement and not a feature, so it stays out of the
+ticket and its result lands here.
+
+Two columns go on `quotes` now, because neither can be filled in later.
+
+`prompt_version` and `model`. The prompt that ran returned nine quotes on that paper. The day it
+narrows to self-stated limitations only, it returns fewer. With no prompt name on the row, a table
+of 180 quotes cannot be split into before and after, so "the new prompt is better" stays a
+feeling. With both columns, the comparison is one query. This history cannot be reconstructed at
+any price once the prompt changes.
+
+`char_start` and the name of the cached copy the sentence was read from. NFR3 re-checks a published
+proposal forever, because its whole claim is that this sentence sits in that paper at that link.
+arXiv serves a v2, a journal moves a DOI, a university tidies its repository copy. Without the
+position, a re-check that fails cannot say which of those happened, so a dead proposal and an
+edited paper look the same. This is separate from `papers.retry_after`, which retries a paper
+nobody could read and runs before anything is published.
+
+`quotes.plain_summary` stays empty in #7 and #11 fills it, which is what the 29 November entry
+already decided and what the prototype already does as its own cheap call. #8 never mentioned it,
+so it had no owner until now.
+
+Cost to change later: low for the sections, which are one branch and a fallback. The two column
+pairs are a migration, and that is the reason they go in now rather than after the first hundred
+quotes exist.
+
+---
+
 ## 2026-12-09: The first public URL comes before the depth tickets
 
 The tickets were being built in number order, which is the order they were written in, and that
