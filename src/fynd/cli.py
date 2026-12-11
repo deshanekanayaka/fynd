@@ -1,12 +1,14 @@
 """The fynd command line interface."""
 
 import argparse
+import decimal
 import os
 import pathlib
 import sys
 
 import psycopg
 
+from fynd.pipeline import monthly_cap_gbp, spent_this_month
 from fynd.seed import seed
 
 MIGRATIONS = pathlib.Path(__file__).parent / "migrations"
@@ -155,6 +157,27 @@ def fetch_rate() -> int:
     return 0
 
 
+def monthly_spend() -> int:
+    """Print what this month has spent, and what is left of the cap.
+
+    Returns:
+        The exit code for the process.
+    """
+    # Autocommit, because this reads the records of runs, which ride on the
+    # connection that commits each statement on its own.
+    with psycopg.connect(database_url(), autocommit=True) as connection:
+        spent = spent_this_month(connection)
+
+    cap = monthly_cap_gbp()
+    left = max(cap - spent, decimal.Decimal(0))
+    print(f"{spent:.2f} pounds spent this month, of a cap of {cap:.2f}.")
+    if spent >= cap:
+        print("The cap is reached, so a run stops before its first paid call.")
+    else:
+        print(f"{left:.2f} pounds left.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the fynd command.
 
@@ -176,6 +199,9 @@ def main(argv: list[str] | None = None) -> int:
     subcommands.add_parser(
         "fetch-rate", help="show how many papers each full text route read"
     )
+    subcommands.add_parser(
+        "spend", help="show what this month has spent against the cap"
+    )
 
     args = parser.parse_args(argv)
     # Commands raise, and only this entry point exits, so the review screen can
@@ -187,6 +213,8 @@ def main(argv: list[str] | None = None) -> int:
             return seed_launch_rows()
         if args.command == "fetch-rate":
             return fetch_rate()
+        if args.command == "spend":
+            return monthly_spend()
         # argparse refuses an unknown command before this line can run.
         return 1
     except (ConfigError, psycopg.Error) as error:

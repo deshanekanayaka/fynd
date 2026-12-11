@@ -4,6 +4,33 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-11: The ten pound cap is a check and not a comment
+
+Issue 4 shipped the `model_calls` row, the cost in pounds and the rule that the cap sums across
+the calendar month and across runs. It did not ship the check. Until today the code kept the
+receipts and never added them up, so the three `capped` flags in the pipeline were the paper limit
+and the proposal limit, and the money cap existed only in a comment.
+
+What exists now. `spent_this_month` sums `cost_gbp` over `model_calls` where `called_at` is in this
+calendar month, which is across runs and not within one. `monthly_cap_gbp` reads
+`FYND_MONTHLY_CAP_GBP` and falls back to ten pounds, which is the configuration value the ticket
+asked for. The pipeline reads the sum before the gap call of each paper, and a run that finds the
+month already spent stops and writes `capped_by_money` on its `discovery_runs` row. The run summary
+carries `spent_this_month_gbp`, and `fynd spend` prints the total against the cap.
+
+Checked before the call and not after it, because a call that was made is already paid for. The
+sum rides on the bookkeeping connection, so a run whose work was rolled back still counts: it
+spent the money whatever happened to its rows.
+
+What this still does not do. The three later paid steps, which are the writer, the summary and the
+judge, make no check of their own, because they are stubs today. Each one adds the same two lines
+when its ticket builds it. The cap also governs only runs the owner starts, because a visitor's run
+spends a visitor's own key, which is the 3 December rule.
+
+Cost to change later: none. The sum is one query and the check is two lines.
+
+---
+
 ## 2026-12-10: The gap step reads whole sections, and a quote records who made it
 
 Issue #7 asked for chunking: split the paper, score each chunk against the fixed gap question, and

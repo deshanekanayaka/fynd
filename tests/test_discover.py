@@ -8,18 +8,21 @@ its row, and a failure record written where the rollback takes it away.
 
 import dataclasses
 import datetime
+import decimal
 
 import pytest
 
 from fynd import stubs
-from fynd.cli import FETCH_RATE
+from fynd.adapters import ModelCost
+from fynd.cli import FETCH_RATE, main
 from fynd.pipeline import (
-    PAPER_LIMIT,
     PROPOSAL_LIMIT,
     RETRY_AFTER_DAYS,
     SEARCH_YEARS,
     discover,
     new_id,
+    record_cost,
+    start_run,
 )
 
 ROWS = """
@@ -44,6 +47,7 @@ def test_a_stub_run_stores_one_paper_one_quote_and_one_proposal(
         "quotes": 1,
         # Sentences the model claimed and the paper does not hold.
         "invented": 0,
+        "capped_by_money": 0,
         "proposals": 1,
         # No stop fired, so the next run searches from this run's year.
         "capped": 0,
@@ -280,6 +284,8 @@ def test_a_failed_run_keeps_its_record_and_nothing_else(seeded, bookkeeping, tmp
         # Sentences the model claimed and the paper does not hold. The stub
         # quotes the paper properly, so this is zero.
         "invented": 0,
+        # The stub spends nothing, so the month's cap never fires.
+        "capped_by_money": 0,
         "proposals": 0,
         "capped": 0,
     }
@@ -377,3 +383,56 @@ def test_a_reworded_sentence_is_dropped_and_counted(seeded, bookkeeping, tmp_pat
         (summary.run_id,),
     ).fetchall()
     assert kept == [(stubs.GAP_SENTENCE,)]
+
+
+def test_a_run_stops_when_the_month_has_already_spent_the_cap(
+    seeded, bookkeeping, tmp_path, monkeypatch
+):
+    # The promise issue 4 named and never proved. The cap is a monthly sum
+    # across runs, so a run that starts after the month is spent buys nothing,
+    # even though it has spent nothing itself.
+    monkeypatch.setenv("FYND_MONTHLY_CAP_GBP", "0.50")
+    earlier_run = start_run(bookkeeping, "test-domain")
+    record_cost(
+        bookkeeping,
+        earlier_run,
+        "find_gap_sentences",
+        ModelCost(
+            model="claude-haiku-4-5",
+            tokens_in=11000,
+            tokens_out=600,
+            cost_gbp=decimal.Decimal("1.00"),
+            duration_ms=900,
+        ),
+    )
+
+    summary = discover("test-domain", stubs.adapters(seeded, bookkeeping, tmp_path))
+
+    assert summary.step_counts["capped_by_money"] == 1
+    assert summary.step_counts["capped"] == 1
+    # Stopped before the call, so no quote and no proposal was paid for.
+    assert summary.step_counts["quotes"] == 0
+    assert summary.proposal_ids == []
+    assert summary.spent_this_month_gbp == decimal.Decimal("1.00")
+
+
+def test_a_run_reports_what_the_month_has_spent(seeded, bookkeeping, tmp_path):
+    summary = discover("test-domain", stubs.adapters(seeded, bookkeeping, tmp_path))
+
+    # The stubs are free, so the month's total is whatever was spent before
+    # this run, which in a test database is nothing.
+    assert summary.spent_this_month_gbp == decimal.Decimal(0)
+    assert summary.step_counts["capped_by_money"] == 0
+
+
+def test_the_spend_command_says_what_is_left_of_the_cap(
+    bookkeeping, monkeypatch, capsys
+):
+    # One number a person reads before starting a run by hand.
+    monkeypatch.setenv("FYND_MONTHLY_CAP_GBP", "10")
+
+    assert main(["spend"]) == 0
+
+    printed = capsys.readouterr().out
+    assert "of a cap of 10.00" in printed
+    assert "pounds left" in printed

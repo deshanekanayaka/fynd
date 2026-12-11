@@ -4,6 +4,8 @@ missing, then write and score an idea for each one.
 
 import dataclasses
 import datetime
+import decimal
+import os
 import urllib.error
 import uuid
 
@@ -37,6 +39,18 @@ FETCH_LIMIT = PAPER_LIMIT * 2
 # free request, so there is no need to give up on it.
 RETRY_AFTER_DAYS = 90
 
+# What Fynd's own runs may spend in one calendar month, in pounds. A visitor
+# who brings a key spends their own money and is not counted here.
+DEFAULT_MONTHLY_CAP_GBP = decimal.Decimal(10)
+
+# What every run has spent since the first of this month. The month comes from
+# called_at and not from the run, because a run that crosses midnight on the
+# 31st would otherwise put its calls in the wrong month.
+SPENT_THIS_MONTH = """
+SELECT coalesce(sum(cost_gbp), 0) FROM model_calls
+WHERE called_at >= date_trunc('month', now())
+"""
+
 # The outcomes that never change, so a later run skips the paper for good.
 SETTLED_OUTCOMES = ("used", "no_gap", "too_old", "title_mismatch")
 
@@ -60,6 +74,9 @@ class RunSummary:
     status: str
     step_counts: dict[str, int]
     proposal_ids: list[str]
+    # What every run has spent this month, this one included. The month and
+    # not the run, because the cap is a monthly promise.
+    spent_this_month_gbp: decimal.Decimal = decimal.Decimal(0)
 
 
 def new_id() -> str:
@@ -70,6 +87,33 @@ def new_id() -> str:
         Fynd holds stays private.
     """
     return uuid.uuid4().hex
+
+
+def monthly_cap_gbp() -> decimal.Decimal:
+    """How much Fynd's own runs may spend in one calendar month.
+
+    Returns:
+        The cap in pounds, from FYND_MONTHLY_CAP_GBP when it is set, and ten
+        pounds otherwise. A month of heavier work needs no code change.
+    """
+    written = os.environ.get("FYND_MONTHLY_CAP_GBP")
+    return decimal.Decimal(written) if written else DEFAULT_MONTHLY_CAP_GBP
+
+
+def spent_this_month(bookkeeping: psycopg.Connection) -> decimal.Decimal:
+    """Add up what every run has spent since the first of the month.
+
+    The rows ride on the bookkeeping connection, so a run that was rolled back
+    still counts. It spent the money whatever happened to its work.
+
+    Args:
+        bookkeeping: The connection the records of every run ride on.
+
+    Returns:
+        The total in pounds, across runs, which is zero for a fresh month.
+    """
+    (spent,) = bookkeeping.execute(SPENT_THIS_MONTH).fetchone()
+    return spent
 
 
 def start_run(bookkeeping: psycopg.Connection, problem_domain: str) -> str:
@@ -298,6 +342,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
     """
     connection = adapters.connection
     bookkeeping = adapters.bookkeeping
+    cap = monthly_cap_gbp()
     # "capped" says a stop fired, which is what keeps search_since from moving
     # the window past papers this run never read.
     step_counts = {
@@ -308,6 +353,9 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
         "quotes": 0,
         # Sentences a model said it quoted and the paper does not hold.
         "invented": 0,
+        # Set when the month's spend stopped the run, so the record says which
+        # of the three stops fired.
+        "capped_by_money": 0,
         "proposals": 0,
         "capped": 0,
     }
@@ -492,6 +540,17 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 #    found at and there is no position for words that are not
                 #    there. Step 4 still runs its own check, for the quotes an
                 #    earlier run stored.
+                # The money stop, which is the ten pound cap of issue 4. It
+                # is read from model_calls, so it counts what every run has
+                # spent this month and not what this run has spent. Checked
+                # before the call and not after it, because a call that was
+                # made is already paid for.
+                spent = spent_this_month(bookkeeping)
+                if spent >= cap:
+                    step_counts["capped"] = 1
+                    step_counts["capped_by_money"] = 1
+                    break
+
                 begin("find_gap_sentences", paper_id=paper_id)
                 invented = 0
                 with connection.transaction():
@@ -648,4 +707,5 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
         status="finished",
         step_counts=step_counts,
         proposal_ids=proposal_ids,
+        spent_this_month_gbp=spent_this_month(bookkeeping),
     )
