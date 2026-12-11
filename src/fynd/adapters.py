@@ -60,8 +60,8 @@ class FullTextResult:
         )
 
     @property
-    def parts(self) -> tuple[tuple[str | None, str], ...]:
-        """The heading and words of each section, as fynd.quotes wants them."""
+    def heading_and_words(self) -> tuple[tuple[str | None, str], ...]:
+        """Each section as a plain pair, which is what fynd.quotes takes."""
         return tuple((section.heading, section.text) for section in self.sections)
 
 

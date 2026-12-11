@@ -121,16 +121,17 @@ class Reader(html.parser.HTMLParser):
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        # One entry per section, each holding the heading the authors gave it
-        # and the pieces of text under it. The paper opens with a part that
-        # has no heading yet, which is where the abstract sits.
-        self.found: list[tuple[str | None, list[str]]] = [(None, [])]
+        # One entry per section as it is read, each holding the heading the
+        # authors gave it and the pieces of text under it. The paper opens
+        # with a part that has no heading yet, where the abstract sits.
+        self.so_far: list[tuple[str | None, list[str]]] = [(None, [])]
         self.found_article = False
         self.in_article = False
         # The words of the heading being read right now, or None when we are
         # not inside one. A heading's own words do not belong in the body of
-        # the section above it.
-        self.heading: list[str] | None = None
+        # the section above it. Named apart from found_article, which is a
+        # different question.
+        self.heading_words: list[str] | None = None
         # How deep inside something that is not the paper we are. Counted
         # rather than a flag, because these tags nest.
         self.skipping = 0
@@ -138,7 +139,7 @@ class Reader(html.parser.HTMLParser):
 
     def add(self, piece: str) -> None:
         """Put one piece of text in the section being read."""
-        self.found[-1][1].append(piece)
+        self.so_far[-1][1].append(piece)
 
     def close_heading(self) -> None:
         """End the heading being read, and open the section under it.
@@ -149,12 +150,12 @@ class Reader(html.parser.HTMLParser):
         after that heading would be read as part of it, and the paper would
         come back holding its abstract and nothing else.
         """
-        if self.heading is None:
+        if self.heading_words is None:
             return
-        name = " ".join("".join(self.heading).split())
-        self.heading = None
+        name = " ".join("".join(self.heading_words).split())
+        self.heading_words = None
         # Everything from here on belongs under this heading.
-        self.found.append((name or None, []))
+        self.so_far.append((name or None, []))
 
     def handle_starttag(self, tag, attrs):
         if tag == "article":
@@ -172,7 +173,7 @@ class Reader(html.parser.HTMLParser):
             if self.skipping == 0:
                 self.skipping = self.depth
         if tag in HEADING_TAGS and not self.skipping:
-            self.heading = []
+            self.heading_words = []
         elif tag in BLOCK_TAGS:
             # A block tag inside a heading means the page never closed it.
             self.close_heading()
@@ -196,8 +197,8 @@ class Reader(html.parser.HTMLParser):
     def handle_data(self, data):
         if not self.in_article or self.skipping:
             return
-        if self.heading is not None:
-            self.heading.append(data)
+        if self.heading_words is not None:
+            self.heading_words.append(data)
             return
         self.add(data)
 
@@ -211,7 +212,7 @@ class Reader(html.parser.HTMLParser):
             figure leaves behind.
         """
         kept = []
-        for heading, pieces in self.found:
+        for heading, pieces in self.so_far:
             lines = [" ".join(line.split()) for line in "".join(pieces).split("\n")]
             text = "\n".join(line for line in lines if line)
             if text:

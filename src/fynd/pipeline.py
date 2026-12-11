@@ -477,7 +477,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 full_text = read.text
                 # The one string the check searches and the positions count
                 # into, built from the sections the model is about to read.
-                flat_text, starts = quotes.join_sections(read.parts)
+                flat_text, starts = quotes.join_sections(read.heading_and_words)
                 end("read", {"route": read.route, "address": read.source_url})
 
                 # 3. Pull the gap sentences out of the paper. Each one is

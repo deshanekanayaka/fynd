@@ -22,12 +22,12 @@ import re
 from collections.abc import Iterable
 
 # Where each section starts in the joined paper, with its heading.
-Sections = tuple[tuple[int, str | None], ...]
+SectionStarts = tuple[tuple[int, str | None], ...]
 
-# The typeset character on the left, and the one a model types on the right.
-# Written out rather than taken from a library, because a library that decides
-# two characters are equal may one day decide that of two real words.
-FANCY_TO_PLAIN = {
+# The character as the paper carries it on the left, and the one a model types
+# on the right. Written out rather than taken from a library, because a library
+# that decides two characters are equal may one day decide that of two words.
+PAPER_PUNCTUATION_MADE_PLAIN = {
     "‘": "'", "’": "'", "‚": "'", "‛": "'",
     "“": '"', "”": '"', "„": '"', "‟": '"',
     "‐": "-", "‑": "-", "‒": "-", "–": "-",
@@ -36,33 +36,33 @@ FANCY_TO_PLAIN = {
     "…": "...",
 }
 
-# "[29]", "[3, 4]" or "[7-9]", with any space in front of it. An author wrote
-# the sentence, and a typesetter put the marker into it.
-REFERENCE_MARKER = re.compile(r"\s*\[\s*\d+(?:\s*[,-]\s*\d+)*\s*\]")
+# "[29]", "[3, 4]" or "[7-9]", with any space in front of it. The author wrote
+# the sentence, and the marker was added to point at the reference list.
+REFERENCE_MARKERS_TO_REMOVE = re.compile(r"\s*\[\s*\d+(?:\s*[,-]\s*\d+)*\s*\]")
 
 
-def flattened(value: str) -> str:
+def flattened(text: str) -> str:
     """Make two spellings of the same sentence look the same.
 
     Args:
-        value: A sentence, or a whole paper.
+        text: A sentence, or a whole paper.
 
     Returns:
         The same text with typography, spacing and reference markers
         normalized. No word is changed, added or removed.
     """
-    for fancy, plain in FANCY_TO_PLAIN.items():
-        value = value.replace(fancy, plain)
-    value = re.sub(r"\s+", " ", value)
-    value = REFERENCE_MARKER.sub("", value)
+    for in_the_paper, plain in PAPER_PUNCTUATION_MADE_PLAIN.items():
+        text = text.replace(in_the_paper, plain)
+    text = re.sub(r"\s+", " ", text)
+    text = REFERENCE_MARKERS_TO_REMOVE.sub("", text)
     # The space a dropped tag left before punctuation, or after an opening
     # bracket. Spacing, and not a word.
-    value = re.sub(r" ([,.;:!?%)\]])", r"\1", value)
-    value = re.sub(r"([(\[]) ", r"\1", value)
-    return re.sub(r"\s+", " ", value).strip()
+    text = re.sub(r" ([,.;:!?%)\]])", r"\1", text)
+    text = re.sub(r"([(\[]) ", r"\1", text)
+    return re.sub(r"\s+", " ", text).strip()
 
 
-def join_sections(sections: Iterable[tuple[str | None, str]]) -> tuple[str, Sections]:
+def join_sections(sections: Iterable[tuple[str | None, str]]) -> tuple[str, SectionStarts]:
     """Join a paper's sections into the one string the check searches.
 
     A stored position is an offset into the string this returns, and this
@@ -79,23 +79,23 @@ def join_sections(sections: Iterable[tuple[str | None, str]]) -> tuple[str, Sect
         The whole paper as one flattened string, and where each section starts
         in it. A section with nothing in it takes no place in either.
     """
-    parts: list[str] = []
+    joined: list[str] = []
     starts: list[tuple[int, str | None]] = []
-    at = 0
+    next_start = 0
     for heading, words in sections:
         # The heading is kept, because the author wrote it and because this
         # string then holds the same words as FullTextResult.text.
         piece = flattened(f"{heading}\n{words}" if heading else words)
         if not piece:
             continue
-        starts.append((at, heading))
-        parts.append(piece)
+        starts.append((next_start, heading))
+        joined.append(piece)
         # The one space that joins this piece to the next one.
-        at += len(piece) + 1
-    return " ".join(parts), tuple(starts)
+        next_start += len(piece) + 1
+    return " ".join(joined), tuple(starts)
 
 
-def section_at(position: int, starts: Sections) -> str | None:
+def section_at(position: int, starts: SectionStarts) -> str | None:
     """Name the section a position falls inside.
 
     Args:
@@ -135,10 +135,10 @@ def position_in(sentence: str, paper: str) -> int | None:
     """
     # Flattened before the marks come off, because a model quotes inside the
     # paper's curly marks as often as inside plain ones.
-    wanted = flattened(sentence).strip('" ')
+    looking_for = flattened(sentence).strip('" ')
     # str.find answers 0 for the empty string, so without this a degenerate
     # answer stores a quote with no words in it under the first heading.
-    if not wanted:
+    if not looking_for:
         return None
-    found = paper.find(wanted)
-    return None if found < 0 else found
+    position = paper.find(looking_for)
+    return None if position < 0 else position

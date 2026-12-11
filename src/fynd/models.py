@@ -60,7 +60,7 @@ GAP_PROMPT = (
 
 # Room for several times the largest answer measured, which was thirty eight
 # sentences. A ceiling, not a target.
-ANSWER_TOKENS = 8000
+MOST_ANSWER_TOKENS = 8000
 
 
 class TruncatedAnswer(Exception):
@@ -138,11 +138,11 @@ class AnthropicModels:
         started = time.monotonic()
         response = self.client.messages.parse(
             model=GAP_MODEL,
-            max_tokens=ANSWER_TOKENS,
+            max_tokens=MOST_ANSWER_TOKENS,
             messages=[{"role": "user", "content": GAP_PROMPT.format(paper=paper)}],
             output_format=GapSentences,
         )
-        took_ms = int((time.monotonic() - started) * 1000)
+        duration_ms = int((time.monotonic() - started) * 1000)
         # The model the answer names, and not the one that was asked for. A
         # provider that served something else would otherwise be recorded as
         # the model nobody ran, and priced as it too.
@@ -150,7 +150,7 @@ class AnthropicModels:
             response.model,
             response.usage.input_tokens,
             response.usage.output_tokens,
-            took_ms,
+            duration_ms,
         )
         answer = response.parsed_output
         if answer is None and response.stop_reason == "max_tokens":
@@ -158,8 +158,8 @@ class AnthropicModels:
             # about the paper. An empty answer would mark the paper as stating
             # no gap, and every later run would pay for the same cut-off call.
             raise TruncatedAnswer(
-                f"The answer passed {ANSWER_TOKENS} tokens and was cut off. "
-                "Raise ANSWER_TOKENS."
+                f"The answer passed {MOST_ANSWER_TOKENS} tokens and was cut off. "
+                "Raise MOST_ANSWER_TOKENS."
             )
         # Nothing parsed for any other reason, such as a refusal, is the same
         # as a paper that states no gap. The call is still reported, because
