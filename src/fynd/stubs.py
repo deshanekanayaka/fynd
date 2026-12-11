@@ -1,4 +1,4 @@
-"""Fake versions of the five outside services, so a test or a trial run needs
+"""Fake versions of the six outside services, so a test or a trial run needs
 no network and gets the same answer every time.
 """
 
@@ -27,10 +27,19 @@ GAP_SENTENCE = (
     "from the air."
 )
 
-# Two parts, so the walking skeleton runs the section path rather than the
-# one-part path a PDF takes. The gap sentence sits in the second one, which is
-# what lets a test prove the section was worked out and not guessed.
+# The title of the one paper the stub search finds. It is a constant because
+# the stub full text below has to carry the same words: check 3 of issue 8
+# asks whether the paper's own words hold the title the search service
+# recorded, and a real paper's first page does. Two spellings of it here would
+# make every stub run drop its only paper as a title mismatch.
+PAPER_TITLE = "Crop disease detection in three fields"
+
+# Three parts, so the walking skeleton runs the section path rather than the
+# one-part path a PDF takes. The gap sentence sits in the last one, which is
+# what lets a test prove the section was worked out and not guessed. The first
+# one is the title page, which carries no heading, as a real one does not.
 SECTIONS = (
+    Section(heading=None, text=PAPER_TITLE),
     Section(
         heading="1 Introduction",
         text="We measured crop disease in three fields by hand.",
@@ -58,7 +67,7 @@ class StubPaperSearch:
         return [
             Paper(
                 source_id="stub-paper-1",
-                title="Crop disease detection in three fields",
+                title=PAPER_TITLE,
                 authors=("Ada Lovelace", "Alan Turing"),
                 year=since_year + 1,
                 url="https://example.org/papers/stub-paper-1",
@@ -121,6 +130,13 @@ class StubModels:
 
     def judge(self, draft: ProposalDraft) -> tuple[decimal.Decimal, ModelCost]:
         return decimal.Decimal(8), FREE
+
+
+class StubLinks:
+    """Says that every paper's page still opens, and asks nobody."""
+
+    def opens(self, url: str) -> bool | None:
+        return True
 
 
 class StubHost:
@@ -226,5 +242,6 @@ def adapters(connection, bookkeeping, root: pathlib.Path) -> Adapters:
         full_text=StubFullText(),
         solutions=StubSolutionSearch(),
         models=StubModels(),
+        links=StubLinks(),
         host=StubHost(root),
     )

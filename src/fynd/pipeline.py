@@ -12,7 +12,7 @@ import uuid
 import psycopg
 from psycopg.types.json import Jsonb
 
-from fynd import quotes
+from fynd import checks, quotes
 from fynd.adapters import Adapters, Gap, ModelCost
 
 # How far back the first search for a domain looks. A student needs a project
@@ -323,6 +323,53 @@ def record_cost(
     )
 
 
+def label_paper(
+    connection: psycopg.Connection,
+    paper_id: str,
+    outcome: str,
+    retry_after: datetime.datetime | None = None,
+) -> None:
+    """Write what happened to one paper, so a later run does not repeat it.
+
+    Args:
+        connection: The connection the work rides on. The label is work and
+            not bookkeeping: a run whose rows are thrown away must not leave a
+            paper labelled by work that no longer exists.
+        paper_id: The paper to label.
+        outcome: One of the values papers_outcome_known allows.
+        retry_after: When to try the paper again, for an outcome the world can
+            change, and None for one it cannot.
+    """
+    with connection.transaction():
+        connection.execute(
+            "UPDATE papers SET outcome = %s, retry_after = %s WHERE id = %s",
+            (outcome, retry_after, paper_id),
+        )
+
+
+def drop_quotes(connection: psycopg.Connection, quote_ids: list[str]) -> None:
+    """Delete the quote rows a free check threw away.
+
+    Deleted and not kept, because a sentence credited to the wrong paper, or
+    taken from a paper nothing may use, is not a fact. Leaving the rows would
+    also hand them to the next run, which would read them and drop them again,
+    and anything that later joins quotes to papers would show a sentence under
+    a paper it does not belong to. The words live on in the step's detail,
+    which is where the replay of issue 27 reads them.
+
+    Only the quotes no proposal has cited ever reach this function, because
+    those are the only ones a run is given.
+
+    Args:
+        connection: The connection the work rides on.
+        quote_ids: The rows to delete, which may be none.
+    """
+    if not quote_ids:
+        return
+    with connection.transaction():
+        connection.execute("DELETE FROM quotes WHERE id = ANY(%s)", (quote_ids,))
+
+
 def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
     """Run one discovery for one problem domain.
 
@@ -353,6 +400,15 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
         "quotes": 0,
         # Sentences a model said it quoted and the paper does not hold.
         "invented": 0,
+        # What the four free checks of issue 8 threw away. The first three are
+        # whole papers and the fourth is single quotes, because a bad date,
+        # title or link is a fact about the paper and a sentence the paper
+        # does not hold is one bad sentence. (27 November)
+        "too_old": 0,
+        "title_mismatch": 0,
+        "link_dead": 0,
+        "no_gap": 0,
+        "quotes_dropped": 0,
         # Set when the month's spend stopped the run, so the record says which
         # of the three stops fired.
         "capped_by_money": 0,
@@ -398,6 +454,12 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
     # Read before this run's own row says finished, so a run never reads its
     # own window.
     since_year = search_since(bookkeeping, problem_domain, now)
+
+    # The earliest year check 1 of step 4 accepts. It is the five year window
+    # and not this run's search window, because a second run in a domain asks
+    # the service only for what is new, and the date check is a fact about the
+    # paper rather than a fact about the run.
+    oldest_year = now.year - SEARCH_YEARS
 
     run_id = start_run(bookkeeping, problem_domain)
     try:
@@ -478,10 +540,33 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 step_counts["capped"] = 1
                 break
 
+            # The paper's own words, in the one spelling, for the two checks
+            # of step 4 that search them. It stays None for a paper this run
+            # did not read, and that matters: without the sentinel the loop
+            # would still be holding the last paper's words and check the
+            # wrong document.
+            paper_in_one_spelling = None
+
             # Quotes this paper already carries, from an earlier run that
             # stopped before it used them. Reusing them skips a fetch and a
             # paid call, which is the whole point of storing them.
             gaps = stored_gaps(connection, paper_id)
+
+            # Check 1 of the four, which sits here and not with the other
+            # three below because it is the only one that needs no words. The
+            # order of the four is their cost, and the cheapest one belongs
+            # before the fetch and before the paid call, so a run never pays
+            # to read a paper it is about to drop. (27 November)
+            begin("check_date", paper_id=paper_id)
+            if checks.is_too_old(paper.year, oldest_year):
+                # No retry date, because a paper never gets younger.
+                drop_quotes(connection, [quote_id for quote_id, _ in gaps])
+                label_paper(connection, paper_id, "too_old")
+                step_counts["too_old"] += 1
+                end("too_old", {"year": paper.year, "oldest": oldest_year})
+                continue
+            end("passed", {"year": paper.year})
+
             if gaps:
                 begin("find_gap_sentences", paper_id=paper_id)
                 end("reused", {"quotes": len(gaps)})
@@ -535,11 +620,11 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 #    summary is paid work and the free checks below may still
                 #    throw the quote away.
                 #
-                #    A sentence the paper does not hold is dropped here rather
-                #    than stored, because a quote keeps the position it was
-                #    found at and there is no position for words that are not
-                #    there. Step 4 still runs its own check, for the quotes an
-                #    earlier run stored.
+                #    A sentence the paper does not hold is dropped here and
+                #    not stored, because a quote keeps the position it was
+                #    found at. So check 2 of step 4 has nothing left to drop
+                #    on this path, and no words to search on the reuse path.
+
                 # The money stop, which is the ten pound cap of issue 4. It
                 # is read from model_calls, so it counts what every run has
                 # spent this month and not what this run has spent. Checked
@@ -593,10 +678,91 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                     {"quotes": len(gaps), "invented": invented},
                 )
 
-            # 4. Run the four free checks on the date, the quote, the title
-            #    and the link, and drop what fails. Issue 8 owns them. They
-            #    sit here, ahead of every paid step, so no model is paid to
-            #    write about a quote a free check is about to throw away.
+            # 4. Checks 2, 3 and 4, in the order of their cost, which is the
+            #    quote, the title and then the link. They sit ahead of every
+            #    paid step, so no model is paid to write about a quote a free
+            #    check is about to throw away. Check 1 ran above, before the
+            #    fetch. The rules are in fynd.checks. (27 November)
+            begin("check_quote", paper_id=paper_id)
+            if paper_in_one_spelling is None:
+                # The words are not in memory, because these quotes came from
+                # an earlier run and this one paid nothing to read the paper
+                # again. Every one of them already passed this same check at
+                # the moment step 3 stored it, which is why a quote row holds
+                # a position at all. Checking a stored sentence against a
+                # fresh copy is the re-check of NFR3 and not this step.
+                end("not_read", {"quotes": len(gaps)})
+            else:
+                kept, dropped = checks.quotes_in_the_paper(
+                    gaps, paper_in_one_spelling
+                )
+                drop_quotes(connection, [quote_id for quote_id, _ in dropped])
+                step_counts["quotes_dropped"] += len(dropped)
+                gaps = kept
+                end(
+                    "checked" if kept else "no_gap",
+                    {
+                        "kept": len(kept),
+                        "dropped": [gap.sentence for _, gap in dropped],
+                    },
+                )
+
+            begin("check_title", paper_id=paper_id)
+            if paper_in_one_spelling is None:
+                end("not_read")
+            elif not checks.title_is_in(paper.title, paper_in_one_spelling):
+                # A different document was read, so every sentence taken out
+                # of it belongs to somebody else's paper.
+                drop_quotes(connection, [quote_id for quote_id, _ in gaps])
+                label_paper(connection, paper_id, "title_mismatch")
+                step_counts["title_mismatch"] += 1
+                end("title_mismatch", {"title": paper.title})
+                continue
+            else:
+                end("passed")
+
+            if not gaps:
+                # Readable, the right paper, and not one sentence of it
+                # survived. That never changes, so the paper is finished with.
+                # A paper step 3 found no sentence in at all arrives here too,
+                # which is where issue 7 left this outcome.
+                #
+                # Below the title check and not above it, because a wrong
+                # document also yields no gap sentence about this paper, and
+                # labelling that no_gap would settle the real paper on
+                # evidence from another one.
+                label_paper(connection, paper_id, "no_gap")
+                step_counts["no_gap"] += 1
+                continue
+
+            begin("check_link", paper_id=paper_id)
+            opens = adapters.links.opens(paper.url)
+            if opens is None:
+                # Nothing answered, which says nothing about the paper. Its
+                # row keeps outcome 'pending' and the next run asks again,
+                # which is the same split the fetch step makes.
+                step_counts["unreachable"] += 1
+                end("unreachable", {"url": paper.url})
+                continue
+            if not opens:
+                label_paper(
+                    connection,
+                    paper_id,
+                    "link_dead",
+                    now + datetime.timedelta(days=RETRY_AFTER_DAYS),
+                )
+                step_counts["link_dead"] += 1
+                end("link_dead", {"url": paper.url})
+                continue
+            end("opened", {"url": paper.url})
+
+            # Every check passed, so this paper has given at least one
+            # sentence a reader can find. 'quoted' and not 'used', because no
+            # proposal cites it yet and the run can still stop before one
+            # does. A 'quoted' paper is not settled, so the next run finds
+            # these stored sentences instead of paying to read the paper
+            # again. The route step below writes 'used'. (migration 006)
+            label_paper(connection, paper_id, "quoted")
 
             # 5. Merge the gaps that say the same thing. Issue 9 owns it.
 
