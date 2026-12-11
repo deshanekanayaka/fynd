@@ -10,6 +10,7 @@ import uuid
 import psycopg
 from psycopg.types.json import Jsonb
 
+from fynd import quotes
 from fynd.adapters import Adapters, Gap, ModelCost
 
 # How far back the first search for a domain looks. A student needs a project
@@ -305,6 +306,8 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
         "unreadable": 0,
         "unreachable": 0,
         "quotes": 0,
+        # Sentences a model said it quoted and the paper does not hold.
+        "invented": 0,
         "proposals": 0,
         "capped": 0,
     }
@@ -472,33 +475,64 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                     continue
                 readable += 1
                 full_text = read.text
+                # The one string the check searches and the positions count
+                # into, built from the sections the model is about to read.
+                paper_in_one_spelling, starts = quotes.join_sections(
+                    read.heading_and_words
+                )
                 end("read", {"route": read.route, "address": read.source_url})
 
                 # 3. Pull the gap sentences out of the paper. Each one is
                 #    stored word for word with no plain summary yet, because a
                 #    summary is paid work and the free checks below may still
                 #    throw the quote away.
+                #
+                #    A sentence the paper does not hold is dropped here rather
+                #    than stored, because a quote keeps the position it was
+                #    found at and there is no position for words that are not
+                #    there. Step 4 still runs its own check, for the quotes an
+                #    earlier run stored.
                 begin("find_gap_sentences", paper_id=paper_id)
+                invented = 0
                 with connection.transaction():
-                    found_gaps, cost = adapters.models.find_gap_sentences(full_text)
+                    sentences, cost = adapters.models.find_gap_sentences(full_text)
                     record_cost(bookkeeping, run_id, "find_gap_sentences", cost)
-                    for gap in found_gaps:
+                    for sentence in sentences:
+                        at = quotes.position_in(sentence, paper_in_one_spelling)
+                        if at is None:
+                            invented += 1
+                            continue
+                        gap = Gap(
+                            sentence=sentence,
+                            # Where the code found it, not where a model said
+                            # it was. (10 December)
+                            paper_section=quotes.section_at(at, starts),
+                        )
                         quote_id = new_id()
                         connection.execute(
                             "INSERT INTO quotes (id, paper_id, sentence, "
-                            "paper_section, discovery_run_id) "
-                            "VALUES (%s, %s, %s, %s, %s)",
+                            "paper_section, char_start, source_copy, "
+                            "prompt_version, model, discovery_run_id) "
+                            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)",
                             (
                                 quote_id,
                                 paper_id,
                                 gap.sentence,
                                 gap.paper_section,
+                                at,
+                                read.source_url,
+                                adapters.models.gap_prompt_version,
+                                cost.model,
                                 run_id,
                             ),
                         )
                         gaps.append((quote_id, gap))
                 step_counts["quotes"] += len(gaps)
-                end("quoted" if gaps else "no_gap", {"quotes": len(gaps)})
+                step_counts["invented"] += invented
+                end(
+                    "quoted" if gaps else "no_gap",
+                    {"quotes": len(gaps), "invented": invented},
+                )
 
             # 4. Run the four free checks on the date, the quote, the title
             #    and the link, and drop what fails. Issue 8 owns them. They

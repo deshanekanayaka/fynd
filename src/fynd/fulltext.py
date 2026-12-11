@@ -35,7 +35,7 @@ from pdfminer.high_level import extract_text
 from pdfminer.pdfexceptions import PDFException
 
 from fynd import cache, web
-from fynd.adapters import FullText, FullTextResult, Paper
+from fynd.adapters import FullText, FullTextResult, Paper, Section
 
 # Where arXiv keeps the readable version. The id carries no version number,
 # so arXiv serves the newest one.
@@ -106,6 +106,10 @@ BLOCK_TAGS = frozenset(
     {"p", "div", "section", "article", "h1", "h2", "h3", "h4", "h5", "h6", "li"}
 )
 
+# The tags that name a part of the paper. What is inside one of these is the
+# heading of everything that follows it, and not a sentence of the paper.
+HEADING_TAGS = frozenset({"h1", "h2", "h3", "h4", "h5", "h6"})
+
 
 class Reader(html.parser.HTMLParser):
     """Pulls the readable words out of one arXiv page.
@@ -117,13 +121,41 @@ class Reader(html.parser.HTMLParser):
 
     def __init__(self):
         super().__init__(convert_charrefs=True)
-        self.parts: list[str] = []
+        # One entry per section as it is read, each holding the heading the
+        # authors gave it and the pieces of text under it. The paper opens
+        # with a part that has no heading yet, where the abstract sits.
+        self.so_far: list[tuple[str | None, list[str]]] = [(None, [])]
         self.found_article = False
         self.in_article = False
+        # The words of the heading being read right now, or None when we are
+        # not inside one. A heading's own words do not belong in the body of
+        # the section above it. Named apart from found_article, which is a
+        # different question.
+        self.heading_words: list[str] | None = None
         # How deep inside something that is not the paper we are. Counted
         # rather than a flag, because these tags nest.
         self.skipping = 0
         self.depth = 0
+
+    def add(self, piece: str) -> None:
+        """Put one piece of text in the section being read."""
+        self.so_far[-1][1].append(piece)
+
+    def close_heading(self) -> None:
+        """End the heading being read, and open the section under it.
+
+        Called by the closing tag, and also by the next block tag to open,
+        because html.parser never closes a tag for you and a page with an
+        unclosed heading does exist. Without the second caller every word
+        after that heading would be read as part of it, and the paper would
+        come back holding its abstract and nothing else.
+        """
+        if self.heading_words is None:
+            return
+        name = " ".join("".join(self.heading_words).split())
+        self.heading_words = None
+        # Everything from here on belongs under this heading.
+        self.so_far.append((name or None, []))
 
     def handle_starttag(self, tag, attrs):
         if tag == "article":
@@ -140,8 +172,13 @@ class Reader(html.parser.HTMLParser):
         if tag in SKIPPED_TAGS or any(name in classes for name in SKIPPED_CLASSES):
             if self.skipping == 0:
                 self.skipping = self.depth
+        if tag in HEADING_TAGS and not self.skipping:
+            self.heading_words = []
+        elif tag in BLOCK_TAGS:
+            # A block tag inside a heading means the page never closed it.
+            self.close_heading()
         if tag in BLOCK_TAGS:
-            self.parts.append("\n")
+            self.add("\n")
 
     def handle_endtag(self, tag):
         if tag == "article":
@@ -152,35 +189,52 @@ class Reader(html.parser.HTMLParser):
         if self.skipping and self.depth <= self.skipping:
             self.skipping = 0
         self.depth -= 1
+        if tag in HEADING_TAGS:
+            self.close_heading()
         if tag in BLOCK_TAGS:
-            self.parts.append("\n")
+            self.add("\n")
 
     def handle_data(self, data):
-        if self.in_article and not self.skipping:
-            self.parts.append(data)
+        if not self.in_article or self.skipping:
+            return
+        if self.heading_words is not None:
+            self.heading_words.append(data)
+            return
+        self.add(data)
 
-    def text(self) -> str:
-        """The words of the paper, one blank line between parts."""
-        lines = [" ".join(line.split()) for line in "".join(self.parts).split("\n")]
-        return "\n".join(line for line in lines if line)
+    def sections(self) -> tuple[Section, ...]:
+        """The parts of the paper, in the order the page has them.
+
+        Returns:
+            One Section per heading the page carried, with the words under it
+            tidied to one line per paragraph. A part that turned out to hold
+            no words is left out, which is what a heading above a dropped
+            figure leaves behind.
+        """
+        kept = []
+        for heading, pieces in self.so_far:
+            lines = [" ".join(line.split()) for line in "".join(pieces).split("\n")]
+            text = "\n".join(line for line in lines if line)
+            if text:
+                kept.append(Section(heading=heading, text=text))
+        return tuple(kept)
 
 
-def read_paper(page: str) -> str | None:
-    """Turn one arXiv page into the words of the paper.
+def read_paper(page: str) -> tuple[Section, ...] | None:
+    """Turn one arXiv page into the parts of the paper.
 
     Args:
         page: The HTML arXiv served.
 
     Returns:
-        The readable text, or None when the page holds no paper at all, which
-        is what a holding page or an error page looks like.
+        The readable sections, or None when the page holds no paper at all,
+        which is what a holding page or an error page looks like.
     """
     reader = Reader()
     reader.feed(page)
     if not reader.found_article:
         return None
-    text = reader.text()
-    return text or None
+    return reader.sections() or None
 
 
 # A paper is a bigger page than a search answer, so it gets longer to arrive.
@@ -303,10 +357,10 @@ class ArxivFullText:
             # No readable version, a holding page, or an error page. Nothing
             # was kept, so a later run asks again.
             return None
-        text = read_paper(page)
-        if text is None:
+        sections = read_paper(page)
+        if sections is None:
             return None
-        return FullTextResult(text=text, route=ROUTE, source_url=url)
+        return FullTextResult(sections=sections, route=ROUTE, source_url=url)
 
 
 @dataclasses.dataclass(frozen=True)
@@ -502,14 +556,27 @@ def jats_words(element: ElementTree.Element) -> str:
     return "".join(parts)
 
 
-def read_jats(document: str) -> str | None:
-    """Turn one PubMed Central answer into the words of the paper.
+def tidy(words: str) -> str:
+    """One line per paragraph, with the empty lines gone.
+
+    Args:
+        words: Text with line breaks wherever a block tag ended.
+
+    Returns:
+        The same words, one line per paragraph.
+    """
+    lines = [" ".join(line.split()) for line in words.split("\n")]
+    return "\n".join(line for line in lines if line)
+
+
+def read_jats(document: str) -> tuple[Section, ...] | None:
+    """Turn one PubMed Central answer into the parts of the paper.
 
     Args:
         document: The XML PubMed Central sent.
 
     Returns:
-        The readable text, or None when the answer holds no paper. That is
+        The readable sections, or None when the answer holds no paper. That is
         what an error answer looks like, and also what a paper PubMed Central
         holds only as an abstract looks like.
     """
@@ -529,14 +596,28 @@ def read_jats(document: str) -> str | None:
     if body is None:
         return None
     # Route one keeps the abstract, so this route keeps it too.
-    found = [*article.findall("./front/article-meta/abstract"), body]
-    lines = [
-        " ".join(line.split())
-        for part in found
-        for line in jats_words(part).split("\n")
-    ]
-    text = "\n".join(line for line in lines if line)
-    return text or None
+    sections = []
+    for abstract in article.findall("./front/article-meta/abstract"):
+        words = tidy(jats_words(abstract))
+        if words:
+            sections.append(Section(heading="Abstract", text=words))
+    # One section per part of the body. A <sec> carries its own <title>, which
+    # is the heading, and jats_words puts that title at the front of the words
+    # it returns, so the heading is taken off the front again.
+    for part in body:
+        heading = None
+        title = part.find("title") if part.tag == "sec" else None
+        if title is not None:
+            heading = tidy(jats_words(title)) or None
+            # Taken out of the tree rather than off the front of the words,
+            # because a numbered section carries a <label> before its <title>
+            # and the heading is then not at the front at all. The tree is
+            # this function's own copy and nothing reads it again.
+            part.remove(title)
+        words = tidy(jats_words(part))
+        if words:
+            sections.append(Section(heading=heading, text=words))
+    return tuple(sections) or None
 
 
 class PubMedCentralFullText:
@@ -605,10 +686,10 @@ class PubMedCentralFullText:
             )
         except ValueError:
             return None
-        text = read_jats(document)
-        if text is None:
+        sections = read_jats(document)
+        if sections is None:
             return None
-        return FullTextResult(text=text, route=PMC_ROUTE, source_url=url)
+        return FullTextResult(sections=sections, route=PMC_ROUTE, source_url=url)
 
 
 def read_pdf(document: bytes) -> str | None:
@@ -737,7 +818,14 @@ class PdfFullText:
             )
         except ValueError:
             return None
-        return FullTextResult(text=text, route=self.route, source_url=url)
+        # One part with no heading. A PDF holds placed glyphs and not
+        # sections, so a quote from it records no section, which is the case
+        # quotes.paper_section has allowed since 28 November.
+        return FullTextResult(
+            sections=(Section(heading=None, text=text),),
+            route=self.route,
+            source_url=url,
+        )
 
 
 class FirstRouteThatReads:

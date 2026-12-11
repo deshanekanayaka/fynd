@@ -10,8 +10,8 @@ import urllib.error
 
 import pytest
 
-from fynd import fulltext
-from fynd.adapters import FullTextResult, Paper
+from fynd import fulltext, quotes
+from fynd.adapters import FullTextResult, Paper, Section
 from fynd.fulltext import ARXIV_HTML, ArxivFullText
 
 PAPER = Paper(
@@ -444,7 +444,11 @@ class Route:
         return self.result
 
 
-READ = FullTextResult(text="the words", route="second", source_url="https://x")
+READ = FullTextResult(
+    sections=(Section(heading=None, text="the words"),),
+    route="second",
+    source_url="https://x",
+)
 
 
 def test_the_second_route_reads_what_the_first_could_not():
@@ -593,3 +597,88 @@ def test_a_record_that_is_only_a_reviewers_report_is_no_paper(tmp_path):
     )
 
     assert route.fetch(PAPER) is None
+
+
+def test_the_arxiv_page_hands_back_its_own_headings():
+    # The heading is data and not a guess, which is what lets a quote record
+    # the section it came from without asking a model. (10 December)
+    sections = fulltext.read_paper(PAGE)
+
+    assert [section.heading for section in sections] == [
+        # The abstract sits above the first heading on an arXiv page.
+        None,
+        "1 Introduction",
+        "5 Conclusion",
+    ]
+    assert sections[2].text.startswith("Future work should test")
+    # The reference list carries a heading of its own, and it is not the paper.
+    assert "References" not in [section.heading for section in sections]
+
+
+def test_the_pubmed_central_copy_hands_back_its_own_headings():
+    sections = fulltext.read_jats(JATS)
+
+    assert [section.heading for section in sections] == [
+        "Abstract",
+        "Introduction",
+        "Conclusion",
+    ]
+    # The heading is not repeated at the front of the words under it.
+    assert sections[1].text.startswith("Yield loss")
+
+
+def test_a_pdf_hands_back_one_part_with_no_heading(tmp_path):
+    # A PDF holds placed glyphs and not sections, so a quote from one records
+    # no section at all.
+    route = fulltext.PdfFullText(
+        tmp_path,
+        fulltext.arxiv_pdf,
+        fulltext.ARXIV_PDF_ROUTE,
+        read_bytes=SavedFile(minimal_pdf(PDF_LINES)),
+        pause_seconds=0,
+    )
+
+    result = route.fetch(PAPER)
+
+    assert [section.heading for section in result.sections] == [None]
+
+
+def test_the_whole_paper_is_the_sections_joined():
+    # One definition of the paper, so the string the model reads and the
+    # string the quote check searches hold the same words.
+    sections = fulltext.read_paper(PAGE)
+    result = FullTextResult(sections=sections, route="test", source_url="https://x")
+
+    assert quotes.to_one_spelling(result.text) == quotes.join_sections(result.heading_and_words)[0]
+
+
+def test_a_heading_the_page_never_closed_does_not_eat_the_paper():
+    # html.parser closes nothing for you, and a page with an unclosed heading
+    # exists. Reading the rest of the paper as part of that heading would
+    # leave a run paying for a model call on the abstract alone.
+    sections = fulltext.read_paper(
+        "<article><p>Abstract words.</p>"
+        "<h2>1 Introduction<p>Yield loss is large.</p>"
+        "<h2>5 Conclusion</h2><p>Future work is needed.</p></article>"
+    )
+
+    assert [section.heading for section in sections] == [
+        None,
+        "1 Introduction",
+        "5 Conclusion",
+    ]
+    assert sections[2].text == "Future work is needed."
+
+
+def test_a_numbered_pubmed_section_does_not_repeat_its_heading():
+    # A numbered section carries a <label> before its <title>, so the heading
+    # is not at the front of the words and cannot be taken off the front.
+    sections = fulltext.read_jats(
+        "<article><front><article-meta><abstract><p>Abstract words.</p>"
+        "</abstract></article-meta></front><body>"
+        "<sec><label>3</label><title>Methods</title>"
+        "<p>We measured by hand.</p></sec></body></article>"
+    )
+
+    assert sections[1].heading == "Methods"
+    assert sections[1].text == "We measured by hand."

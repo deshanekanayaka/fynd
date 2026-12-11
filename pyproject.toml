@@ -5,7 +5,14 @@ description = "A browsable catalog of research-backed final-year project ideas."
 requires-python = ">=3.11"
 # pdfminer.six reads the words out of a PDF, which is the third route of
 # issue 6. It is pure Python and asks no model anything.
-dependencies = ["psycopg[binary]>=3.2", "pdfminer.six>=20250101"]
+#
+# anthropic is the provider of the paid calls. It brings pydantic with it, and
+# fynd.models uses pydantic to say what shape an answer must arrive in.
+dependencies = [
+    "psycopg[binary]>=3.2",
+    "pdfminer.six>=20250101",
+    "anthropic>=1.12",
+]
 
 [project.scripts]
 fynd = "fynd.cli:main"

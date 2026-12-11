@@ -42,6 +42,8 @@ def test_a_stub_run_stores_one_paper_one_quote_and_one_proposal(
         "unreadable": 0,
         "unreachable": 0,
         "quotes": 1,
+        # Sentences the model claimed and the paper does not hold.
+        "invented": 0,
         "proposals": 1,
         # No stop fired, so the next run searches from this run's year.
         "capped": 0,
@@ -275,6 +277,9 @@ def test_a_failed_run_keeps_its_record_and_nothing_else(seeded, bookkeeping, tmp
         "unreadable": 0,
         "unreachable": 0,
         "quotes": 1,
+        # Sentences the model claimed and the paper does not hold. The stub
+        # quotes the paper properly, so this is zero.
+        "invented": 0,
         "proposals": 0,
         "capped": 0,
     }
@@ -319,3 +324,56 @@ def test_the_fetch_rate_is_one_query(rolled_back):
         ("pubmed central xml", 1),
         ("repository pdf", 1),
     ]
+
+
+class InventingModels(stubs.StubModels):
+    """The stub models, except that the gap step rewords the sentence.
+
+    This is the failure the whole ticket exists for: a model that hands back a
+    sentence the paper does not hold, word for word.
+    """
+
+    def find_gap_sentences(self, paper):
+        return [
+            stubs.GAP_SENTENCE,
+            "Photographs from the air were never tested in this work.",
+        ], stubs.FREE
+
+
+def test_a_quote_records_the_section_the_code_found_it_in(
+    seeded, bookkeeping, tmp_path
+):
+    summary = discover("test-domain", stubs.adapters(seeded, bookkeeping, tmp_path))
+
+    sentence, section, char_start, source_copy, prompt_version, model = seeded.execute(
+        "SELECT sentence, paper_section, char_start, source_copy, prompt_version, "
+        "model FROM quotes WHERE discovery_run_id = %s",
+        (summary.run_id,),
+    ).fetchone()
+
+    assert sentence == stubs.GAP_SENTENCE
+    # The stub paper puts the gap sentence in its second part, and nothing
+    # asked the model which part that was.
+    assert section == "5 Conclusion"
+    # Far enough in to prove the position is the sentence's own and not zero.
+    assert char_start > 0
+    assert source_copy == "https://example.org/papers/stub-paper-1"
+    # The stub ran no prompt and no model, and the row says so rather than
+    # naming one that never ran.
+    assert (prompt_version, model) == ("stub", "stub")
+
+
+def test_a_reworded_sentence_is_dropped_and_counted(seeded, bookkeeping, tmp_path):
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path), models=InventingModels()
+    )
+
+    summary = discover("test-domain", adapters)
+
+    assert summary.step_counts["quotes"] == 1
+    assert summary.step_counts["invented"] == 1
+    kept = seeded.execute(
+        "SELECT sentence FROM quotes WHERE discovery_run_id = %s",
+        (summary.run_id,),
+    ).fetchall()
+    assert kept == [(stubs.GAP_SENTENCE,)]
