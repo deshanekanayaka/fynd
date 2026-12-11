@@ -1,34 +1,39 @@
 <!--
-One purpose per pull request. If it covers two, split it.
+One purpose per pull request. A body that tells two stories is two pull
+requests.
 Title it like a sentence about the change, for example "Add the shortlist
 export button". Never "Fixes".
+
+Four sections, and nothing else. The diff already lists the files, so this
+body answers the three things the diff cannot: what a reader sees differently,
+what happened when it ran, and what was not checked.
 -->
 
-## What changed
+## Behavior
 
-<!-- Two sentences. The problem, then the fix. It must match the diff. -->
+<!-- One bullet per thing a reader or downstream code sees differently, in
+plain words. Say where you departed from the ticket, and why. Link the issue. -->
+-
 
-## Why now
+## Proof
 
-<!-- One or two sentences. The reason for this change, not for the whole
-feature. If you assumed something, name it. -->
+<!-- Empirical evidence from a real run, a real test, or a real trace. A test
+plan is not proof, and a promise is not proof. -->
 
-## At a glance
-
-| What | Where | Note |
-|---|---|---|
-|  |  |  |
-
-<!-- One row per group of files, core logic first, then wiring, then surface,
-then tests. Put generated or mechanical changes in their own row and say so. -->
+- **Verification Command / Trace:**
+- **Artifact:** <!-- The real output, pasted. Then one or two lines reading it
+  back, so the numbers mean something to a reader who ran nothing. -->
+- **Test Output:** <!-- The count. Then name the tests that break on a revert
+  of this change. -->
 
 ## Risk
 
-<!-- What can break, and for whom. Write "None" if behavior does not change. -->
+- **Surface:** <!-- Which part of Fynd, and which tables or routes. -->
+- **Level:** <!-- Low / Ordinary / High, and one line of reasoning. -->
 
-## Checks
+## Unknowns
 
-- [ ] `pytest` is green
-- [ ] Ran by hand:
-- [ ] `/code-review` run on this diff
-- [ ] Issue:
+<!-- Anything not verified, and why. Name the number that is still missing,
+and where it belongs. If nothing is left unverified, write "None identified
+within checks performed". -->
+-
