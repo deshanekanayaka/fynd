@@ -72,7 +72,13 @@ at a glance.
 
 **Done when.** One sentence naming a state you can check by running something.
 
-**Notes**, at the bottom, is optional, and holds links and outside references only.
+**The flow**, between the failures and the example, is optional. A ticket whose work is a loop
+carries one Mermaid flowchart there, because an order a reader has to rebuild from six lines of
+prose is an order a reader gets wrong. Issues 31, 32 and 33 are the examples.
+
+**Notes**, at the bottom, is optional, and holds links and outside references only. Say there
+whether the example above is measured or expected, because a reader of an unbuilt ticket must
+never mistake a shape for a number somebody recorded.
 
 Plain words in the happy path, and real names in the example. A reader follows the happy path with
 no knowledge of the tables, then meets `papers.full_text_source` beside the value it holds. What to
