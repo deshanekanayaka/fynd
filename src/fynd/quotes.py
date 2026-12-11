@@ -24,10 +24,10 @@ from collections.abc import Iterable
 # Where each section starts in the joined paper, with its heading.
 Sections = tuple[tuple[int, str | None], ...]
 
-# Each of these means the same as the plain character beside it. Written out
-# rather than taken from a library, because a library that decides two
-# characters are equal may one day decide that of two real words.
-TYPOGRAPHY = {
+# The typeset character on the left, and the one a model types on the right.
+# Written out rather than taken from a library, because a library that decides
+# two characters are equal may one day decide that of two real words.
+FANCY_TO_PLAIN = {
     "‘": "'", "’": "'", "‚": "'", "‛": "'",
     "“": '"', "”": '"', "„": '"', "‟": '"',
     "‐": "-", "‑": "-", "‒": "-", "–": "-",
@@ -36,9 +36,9 @@ TYPOGRAPHY = {
     "…": "...",
 }
 
-# A reference marker: "[29]", "[3, 4]" or "[7-9]", with any space in front of
-# it. An author wrote the sentence, and a typesetter put the marker in it.
-CITATION = re.compile(r"\s*\[\s*\d+(?:\s*[,-]\s*\d+)*\s*\]")
+# "[29]", "[3, 4]" or "[7-9]", with any space in front of it. An author wrote
+# the sentence, and a typesetter put the marker into it.
+REFERENCE_MARKER = re.compile(r"\s*\[\s*\d+(?:\s*[,-]\s*\d+)*\s*\]")
 
 
 def flattened(value: str) -> str:
@@ -51,10 +51,10 @@ def flattened(value: str) -> str:
         The same text with typography, spacing and reference markers
         normalized. No word is changed, added or removed.
     """
-    for fancy, plain in TYPOGRAPHY.items():
+    for fancy, plain in FANCY_TO_PLAIN.items():
         value = value.replace(fancy, plain)
     value = re.sub(r"\s+", " ", value)
-    value = CITATION.sub("", value)
+    value = REFERENCE_MARKER.sub("", value)
     # The space a dropped tag left before punctuation, or after an opening
     # bracket. Spacing, and not a word.
     value = re.sub(r" ([,.;:!?%)\]])", r"\1", value)
