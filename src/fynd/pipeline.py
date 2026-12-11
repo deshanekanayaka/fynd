@@ -477,7 +477,9 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 full_text = read.text
                 # The one string the check searches and the positions count
                 # into, built from the sections the model is about to read.
-                flat_text, starts = quotes.join_sections(read.heading_and_words)
+                paper_in_one_spelling, starts = quotes.join_sections(
+                    read.heading_and_words
+                )
                 end("read", {"route": read.route, "address": read.source_url})
 
                 # 3. Pull the gap sentences out of the paper. Each one is
@@ -496,7 +498,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                     sentences, cost = adapters.models.find_gap_sentences(full_text)
                     record_cost(bookkeeping, run_id, "find_gap_sentences", cost)
                     for sentence in sentences:
-                        at = quotes.position_in(sentence, flat_text)
+                        at = quotes.position_in(sentence, paper_in_one_spelling)
                         if at is None:
                             invented += 1
                             continue

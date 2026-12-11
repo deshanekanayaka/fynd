@@ -649,7 +649,7 @@ def test_the_whole_paper_is_the_sections_joined():
     sections = fulltext.read_paper(PAGE)
     result = FullTextResult(sections=sections, route="test", source_url="https://x")
 
-    assert quotes.flattened(result.text) == quotes.join_sections(result.heading_and_words)[0]
+    assert quotes.to_one_spelling(result.text) == quotes.join_sections(result.heading_and_words)[0]
 
 
 def test_a_heading_the_page_never_closed_does_not_eat_the_paper():

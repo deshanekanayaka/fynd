@@ -15,8 +15,8 @@
 
 -- Where the sentence starts in the paper, counted in characters.
 --
--- The string it counts into is the paper's sections joined and flattened by
--- fynd.quotes.join_sections, which is the same string the word for word check
+-- The string it counts into is the paper's sections joined into one spelling
+-- by fynd.quotes.join_sections, which is the same string the word for word check
 -- searches. One definition, so the check and the offset can never disagree.
 -- That string is rebuilt from the cached copy by calling the same function, so
 -- a position means the same thing months later, which is what the re-check of

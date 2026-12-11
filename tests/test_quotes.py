@@ -6,11 +6,11 @@ themselves. The sentences that look wrong in these tests are the sentences that
 were really wrong, and the rest are real quotes a strict search rejected.
 """
 
-from fynd.quotes import flattened, join_sections, position_in, section_at
+from fynd.quotes import join_sections, position_in, section_at, to_one_spelling
 
 # One paragraph as the extracted text holds it: curly marks, a stray space in
 # front of a comma, and reference markers the author wrote.
-PAPER = flattened(
+PAPER = to_one_spelling(
     "3 Related work\n"
     "Early detectors reached 94% on clean images [12] . Finally , issues of "
     "lighting remain.\n"
@@ -63,16 +63,16 @@ def test_surrounding_quotation_marks_are_not_part_of_the_sentence():
     assert position_in('"Finally, issues of lighting remain."', PAPER) is not None
 
 
-def test_flattening_changes_no_word():
-    assert flattened("Finally , issues  of\nlighting [12] remain.") == (
+def test_one_spelling_changes_no_word():
+    assert to_one_spelling("Finally , issues  of\nlighting [12] remain.") == (
         "Finally, issues of lighting remain."
     )
 
 
-def test_flattening_leaves_a_number_that_is_not_a_reference_alone():
+def test_a_number_that_is_not_a_reference_is_left_alone():
     # "94%" and "[12]" sit next to each other in the paper, and only one of
     # them is a marker. A check that ate the percentage would be lying.
-    assert "94%" in flattened("reached 94% on clean images [12] .")
+    assert "94%" in to_one_spelling("reached 94% on clean images [12] .")
 
 
 # The four sections of one real paper, in the order arXiv serves them.
