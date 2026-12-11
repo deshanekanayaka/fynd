@@ -185,3 +185,81 @@ board beside the drawing. Section 1 now carries yellow numbers 1 to 8 for that r
 
 What Fynd does not take: the long paragraphs of notes written straight onto the board. Fynd keeps
 reasoning in decisions.md and leaves boxes and labels on the board.
+
+
+## Retrieval basics: BM25, vector search, hybrid search and the metrics
+
+- Cleaned-up transcript of an AI system design video, framed as debugging a failing
+  retrieval-augmented chatbot. Read on 11 December 2026.
+- License: none. Nothing is copied, and no number from it is Fynd's own.
+
+What it teaches, and why it is here. It walks one incident: a support chatbot that answered a
+question about a product code with instructions for a password reset, because the team had
+replaced keyword search with vector search alone. The useful part is the method, not the fix. It
+measures retrieval on its own, hands the model the right chunks by hand to prove the model was
+never the problem, and only then changes the retriever.
+
+What Fynd takes. Four things, all of them now in the tickets. The three parts of BM25 by their
+intuition, which are inverse document frequency, term frequency saturation and length
+normalisation, and which are in the concepts of #32 because BM25 is the baseline that ticket
+measures. Reciprocal rank fusion with the reason for its constant, in #33. The difference between
+recall@k and hit rate@k, which retrieval write-ups use interchangeably and which #32 now states
+separately. And oracle retrieval as an experiment, in #29.
+
+The numbers in it belong to its own system and not to Fynd: recall at five of 71 per cent, 96 per
+cent answers with the right chunks handed over, and 89 per cent after the fix. They are quoted in
+the tickets as a worked case, and they are labelled as such.
+
+The chunking lesson is the one to keep. A refund policy was cut so that one chunk held "refunds for
+goods" and the next held "damaged", and no chunk held both, so semantic search could not find it
+either. Heading-aware chunking fixed it, with the rule that every continuation chunk repeats the
+heading. Fynd's fetch already keeps headings, which is why #29 can take that route.
+
+
+## Natural language inference, or textual entailment
+
+- Cleaned-up transcript of a university natural language processing lecture, by Jordan
+  Boyd-Graber at the University of Maryland, crediting Adam Poliak's survey. Read on 11
+  December 2026.
+- License: none. Nothing is copied.
+
+What it teaches. Given a premise and a claim, decide whether the premise supports it, rules it out,
+or settles nothing. The task is older than the current models and it has a careful definition: the
+PASCAL challenge that set it up asks for entailment as a person would read it, and allows a
+conclusion that is almost certain, because strict logic settles almost nothing. The lecture also
+lists the skills a contradiction needs, which are opposites in word meaning, where a negation
+attaches, argument structure, verbs that say whether a thing happened, numbers, and world
+knowledge.
+
+What Fynd takes. The vocabulary and one check. The vocabulary is in #9, because deciding that two
+gap sentences name the same missing thing is entailment both ways, and in #11 and #12, because
+checking that a summary says only what its quote says is the same task with the quote as the
+premise. The check is the partial-input baseline: on the standard dataset, a model shown only the
+claim and never the premise scores about two thirds against one third for guessing, because the
+people who wrote the data left patterns in the words. #9, #11, #12 and #16 each now name the
+version of that test which applies to them, and #16's is the important one, because an exam a
+shortcut can win is not measuring what it claims.
+
+The datasets named, for reading: SNLI and MultiNLI for entailment, and PAWS for paraphrase, which
+exists because word overlap fools everything.
+
+
+## AI's sentence embeddings, demystified
+
+- Article: https://medium.com/data-science/ais-sentence-embeddings-demystified-7c9cce145dd2
+- Read on 11 December 2026 through a mirror.
+- License: none. Nothing is copied.
+
+What it teaches. The history of turning a sentence into numbers, from n-gram counts and TF-IDF in
+the 1970s, through word vectors and averaging them, to transformers and BERT, and then to the
+sentence models used today, which pass a sentence through a token model and pool the word vectors
+into one.
+
+What Fynd takes. One fact, and it changed the concepts in #9. The sentence embedding models people
+reach for were fine-tuned on natural language inference and sentence similarity data. So the cheap
+first stage of #9, which compares vectors, and its expensive second stage, which asks about
+entailment, are the same task at two prices. That is worth knowing before choosing either.
+
+What it does not cover, so do not look for it there: cosine similarity itself, contrastive or
+triplet training, anisotropy and whitening, and the negation weakness. The negation weakness is in
+the retrieval transcript above and in the concepts of #9.
