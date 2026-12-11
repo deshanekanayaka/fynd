@@ -47,6 +47,13 @@ def test_a_stub_run_stores_one_paper_one_quote_and_one_proposal(
         "quotes": 1,
         # Sentences the model claimed and the paper does not hold.
         "invented": 0,
+        # The four free checks dropped nothing: the stub paper is recent, its
+        # text holds both its title and its gap sentence, and its link opens.
+        "too_old": 0,
+        "title_mismatch": 0,
+        "link_dead": 0,
+        "no_gap": 0,
+        "quotes_dropped": 0,
         "capped_by_money": 0,
         "proposals": 1,
         # No stop fired, so the next run searches from this run's year.
@@ -82,8 +89,16 @@ def test_a_run_writes_down_its_own_story(seeded, bookkeeping, tmp_path):
 
     assert [step for step, _, _ in steps] == [
         "search",
+        # The four free checks of issue 8, cheapest first, and each one writes
+        # its own row because the replay shows the reason and not only the
+        # verdict. Check 1 needs no words, so it runs before the fetch and
+        # before the paid call, and the other three run after them.
+        "check_date",
         "full_text",
         "find_gap_sentences",
+        "check_quote",
+        "check_title",
+        "check_link",
         "existing_solutions",
         "write_proposal",
         "judge",
@@ -284,6 +299,12 @@ def test_a_failed_run_keeps_its_record_and_nothing_else(seeded, bookkeeping, tmp
         # Sentences the model claimed and the paper does not hold. The stub
         # quotes the paper properly, so this is zero.
         "invented": 0,
+        # The paper passed all four free checks, and then the judge fell over.
+        "too_old": 0,
+        "title_mismatch": 0,
+        "link_dead": 0,
+        "no_gap": 0,
+        "quotes_dropped": 0,
         # The stub spends nothing, so the month's cap never fires.
         "capped_by_money": 0,
         "proposals": 0,

@@ -16,9 +16,15 @@ sentence as the extracted text holds it. None of them changes a word.
 
 Everything else is left alone, so a reworded sentence still fails. That is the
 point of the gate: a reader who opens the paper has to find the sentence.
+
+One rule here is about titles rather than sentences. plain_words cuts a title
+down to its bare words, and both the fetch of issue 6 and check 3 of issue 8
+compare titles with it. It sits beside the sentence rule because both answer
+the same question, which is whether two pieces of text say the same thing.
 """
 
 import re
+import unicodedata
 from collections.abc import Iterable
 
 # Where each section starts in the joined paper, with its heading.
@@ -39,6 +45,53 @@ PAPER_PUNCTUATION_MADE_PLAIN = {
 # "[29]", "[3, 4]" or "[7-9]", with any space in front of it. The author wrote
 # the sentence, and the marker was added to point at the reference list.
 REFERENCE_MARKERS_TO_REMOVE = re.compile(r"\s*\[\s*\d+(?:\s*[,-]\s*\d+)*\s*\]")
+
+
+def plain_words(title: str) -> list[str]:
+    """Cut one title down to its words, so two spellings of it still match.
+
+    Two services record one paper's title with different punctuation and
+    different capitals. The fetch of issue 6 compares titles to refuse a wrong
+    work from OpenAlex, and check 3 of issue 8 compares the recorded title
+    against the words of the paper that was read. One function for both, so
+    the two can never disagree about what matching means.
+
+    Args:
+        title: A paper title.
+
+    Returns:
+        The lower case words, with every mark of punctuation dropped. An empty
+        list for a title written in a script this leaves nothing of.
+    """
+    return re.sub(r"[^a-z0-9]+", " ", title.lower()).split()
+
+
+def bare_letters(text: str) -> str:
+    """Cut text down to its letters and digits, so one title matches another.
+
+    This is the title rule, and it is deliberately blunter than the sentence
+    rule above. A parsed PDF breaks a title across a line with a hyphen, and
+    it carries a ligature where the author typed two letters, so a word by
+    word comparison of a real title against a real parsed paper fails on
+    papers that are the right ones. Dropping every space and mark leaves the
+    letters, and a hyphen at a line end, a ligature, an accent and a comma all
+    stop mattering.
+
+    What it costs is that a title that is the opening of a longer title now
+    matches it. That is the cheap direction to be wrong in: a paper wrongly
+    kept still has to pass the quote check and the judge, and a paper wrongly
+    dropped on its title is settled for good.
+
+    Args:
+        text: A title, or a whole paper.
+
+    Returns:
+        The lower case letters and digits, with everything else removed. An
+        accent is dropped and a ligature becomes its letters, because the two
+        services that record one title do not always agree on either.
+    """
+    plain = unicodedata.normalize("NFKD", text).lower()
+    return re.sub(r"[^a-z0-9]+", "", plain)
 
 
 def to_one_spelling(text: str) -> str:

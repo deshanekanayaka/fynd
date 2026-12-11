@@ -12,7 +12,9 @@ import pytest
 
 from fynd import fulltext, quotes
 from fynd.adapters import FullTextResult, Paper, Section
+from fynd.checks import title_is_in
 from fynd.fulltext import ARXIV_HTML, ArxivFullText
+from fynd.quotes import join_sections
 
 PAPER = Paper(
     source_id="2610.04456",
@@ -581,6 +583,30 @@ def test_the_reviewers_report_is_not_the_paper(tmp_path):
     assert "Future work should test whether these methods hold" in result.text
     assert "recommend rejection" not in result.text
     assert "The reviewer summary" not in result.text
+
+
+def test_a_pubmed_paper_carries_its_own_title(tmp_path):
+    """Check 3 of issue 8 looks for the recorded title in the words a route
+    read, so a route that leaves the title out drops every paper it reads."""
+    sections = fulltext.read_jats(
+        "<article><front><article-meta><title-group>"
+        "<article-title>Crop disease detection in three fields</article-title>"
+        "</title-group></article-meta></front><body>"
+        "<sec><title>Conclusion</title><p>Future work is needed.</p></sec>"
+        "</body></article>"
+    )
+
+    # The title page of the paper, which carries no heading because a title is
+    # not a section.
+    assert sections[0] == Section(
+        heading=None, text="Crop disease detection in three fields"
+    )
+    assert title_is_in(
+        "Crop disease detection in three fields",
+        join_sections(
+            tuple((section.heading, section.text) for section in sections)
+        )[0],
+    )
 
 
 def test_a_record_that_is_only_a_reviewers_report_is_no_paper(tmp_path):

@@ -36,6 +36,7 @@ from pdfminer.pdfexceptions import PDFException
 
 from fynd import cache, web
 from fynd.adapters import FullText, FullTextResult, Paper, Section
+from fynd.quotes import bare_letters, plain_words
 
 # Where arXiv keeps the readable version. The id carries no version number,
 # so arXiv serves the newest one.
@@ -81,11 +82,6 @@ CACHE_DAYS = 7
 
 # How many times to ask a server that is busy rather than missing.
 TRIES = 3
-
-# The two answers that are a fact about the paper: arXiv has no readable
-# version of it. Every other refusal, 403 and 401 among them, is a fact about
-# the asker or the server, and must never settle a paper for ninety days.
-MISSING = (404, 410)
 
 # Tags that never close, so counting them in would leave the reader stuck
 # inside a section it meant to skip, and silently drop the rest of the paper.
@@ -275,7 +271,7 @@ def read_patiently(
         try:
             return read_once()
         except urllib.error.HTTPError as error:
-            if error.code in MISSING:
+            if error.code in web.MISSING:
                 # The ordinary answer for a paper this service does not hold,
                 # so it is a result and not a fault. Asking again is waste.
                 return missing
@@ -371,18 +367,6 @@ class FreeCopy:
     pdf_url: str | None
 
 
-def plain_words(title: str) -> list[str]:
-    """Cut one title down to its words, so two spellings of it still match.
-
-    Args:
-        title: A paper title.
-
-    Returns:
-        The lower case words, with every mark of punctuation dropped.
-    """
-    return re.sub(r"[^a-z0-9]+", " ", title.lower()).split()
-
-
 class OpenAlexLookup:
     """Asks OpenAlex where the free copies of a paper are.
 
@@ -462,7 +446,7 @@ class OpenAlexLookup:
         if not found:
             return None
         work = found[0]
-        if plain_words(work.get("title") or "") != words:
+        if bare_letters(work.get("title") or "") != bare_letters(paper.title):
             return None
         # OpenAlex writes the id as an address, and PubMed Central wants the
         # id out of it.
@@ -595,8 +579,18 @@ def read_jats(document: str) -> tuple[Section, ...] | None:
     body = article.find("./body")
     if body is None:
         return None
-    # Route one keeps the abstract, so this route keeps it too.
     sections = []
+    # The paper's own title, which is the first thing a reader of the PDF or
+    # of the arXiv page sees, and the one part of a paper that says which
+    # paper it is. Check 3 of issue 8 looks for the recorded title in these
+    # words, so a route that leaves the title out refuses every paper it
+    # reads. No heading, because a title is not a section.
+    title = article.find("./front/article-meta/title-group/article-title")
+    if title is not None:
+        words = tidy(jats_words(title))
+        if words:
+            sections.append(Section(heading=None, text=words))
+    # Route one keeps the abstract, so this route keeps it too.
     for abstract in article.findall("./front/article-meta/abstract"):
         words = tidy(jats_words(abstract))
         if words:

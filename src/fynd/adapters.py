@@ -1,4 +1,4 @@
-"""What Fynd asks of the five services it does not own, and the records they
+"""What Fynd asks of the six services it does not own, and the records they
 pass back. The working versions are in stubs.py.
 """
 
@@ -147,7 +147,7 @@ class SiteExport:
     domains: tuple[str, ...]
 
 
-# The five classes below are Protocols, which means each one is a description of
+# The six classes below are Protocols, which means each one is a description of
 # what a thing must be able to do and not a thing that does it. The bodies are
 # three dots because nobody ever calls these. The working versions live in
 # stubs.py today and in the real adapter files later, and any class with
@@ -202,6 +202,12 @@ class Models(Protocol):
         ...
 
 
+class LinkCheck(Protocol):
+    def opens(self, url: str) -> bool | None:
+        """Say whether a paper's page is there, or None for no answer."""
+        ...
+
+
 class Host(Protocol):
     def publish(self, site: SiteExport) -> list[pathlib.Path]:
         """Build the whole site and return the files written."""
@@ -230,6 +236,7 @@ class Adapters:
     full_text: FullText
     solutions: SolutionSearch
     models: Models
+    links: LinkCheck
     host: Host
 
 
@@ -247,18 +254,20 @@ def live(connection: psycopg.Connection, bookkeeping: psycopg.Connection) -> Ada
     Raises:
         NotImplementedError: Always, for now. Issues 6 to 12 fill in one
             adapter each, and this function is where each one is wired in.
-            Three are real already, which are fynd.arxiv.ArxivPaperSearch
-            from issue 5, fynd.fulltext.every_route from issue 6, and the gap
-            sentences of fynd.models.AnthropicModels from issue 7. That last
-            one answers one of its four methods, so a bundle built on it would
-            die at the writer. A bundle needs all five whole, so this stays
-            unavailable until the solution search of issue 10, the writer and
-            the summary of issue 11, the judge of issue 12 and the host of
-            issue 14 join them.
+            Four are real already, which are fynd.arxiv.ArxivPaperSearch from
+            issue 5, fynd.fulltext.every_route from issue 6, the gap sentences
+            of fynd.models.AnthropicModels from issue 7, and
+            fynd.checks.HttpLinkCheck from issue 8. The models adapter answers
+            one of its four methods, so a bundle built on it would die at the
+            writer. A bundle needs all six whole, so this stays unavailable
+            until the solution search of issue 10, the writer and the summary
+            of issue 11, the judge of issue 12 and the host of issue 14 join
+            them.
     """
     raise NotImplementedError(
-        "The paper search, the full text fetch and the gap sentences are "
-        "real so far, in fynd.arxiv, fynd.fulltext and fynd.models. The "
-        "writer, the summary and the judge are not. Use fynd.stubs.adapters "
-        "to run the whole path with no outside service."
+        "The paper search, the full text fetch, the gap sentences and the "
+        "link check are real so far, in fynd.arxiv, fynd.fulltext, "
+        "fynd.models and fynd.checks. The writer, the summary and the judge "
+        "are not. Use fynd.stubs.adapters to run the whole path with no "
+        "outside service."
     )

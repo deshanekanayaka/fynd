@@ -63,16 +63,20 @@ what to build, and there is no second list beside it.
 **When it goes wrong.** One checkbox per failure. The condition first, then what happens, in one
 line. For example: "arXiv has no HTML version: ask PubMed Central for the XML instead."
 
-**The rules.** One checkbox per thing that must always hold and is not a step, such as a cache, a
-limit, a licence or a row that every step writes. Name the decision entry that set it.
+**What goes in, and what comes out.** A worked example, with real values. First the one thing the
+step is handed, then the answers it gives, then the same example failing. Settled 11 December 2026,
+in place of a rules list: a rule that must always hold belongs in `docs/system-design/decisions.md`,
+and a reader of the ticket needs to see the step working instead. Lay the example out as plain
+indented lines rather than prose, so the input and the answers line up and a reader takes them in
+at a glance.
 
-**Done when.** One sentence naming a state you could check by running something.
+**Done when.** One sentence naming a state you can check by running something.
 
 **Notes**, at the bottom, is optional, and holds links and outside references only.
 
-Plain words in the happy path, and real names in the rules. A reader should be able to follow the
-happy path with no knowledge of the tables, then meet `papers.full_text_source` in the rules. What
-to avoid is padding, repetition, and any term the project invented and never defined.
+Plain words in the happy path, and real names in the example. A reader follows the happy path with
+no knowledge of the tables, then meets `papers.full_text_source` beside the value it holds. What to
+avoid is padding, repetition, and any term the project invented and never defined.
 
 A ticket that cannot fit one happy path is more than one ticket. That is the test for splitting:
 if two unrelated stories have to be told, cut it in two.

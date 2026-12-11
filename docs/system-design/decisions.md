@@ -4,6 +4,86 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-11: A paper is quoted before it is used, and the title check reads the paper's own words
+
+Issue 8 built the four free checks. Three questions came out of building them, and the drawing is
+section 2 of [system-design.excalidraw](../../system-design.excalidraw).
+
+The first question is what label a paper carries once a sentence of it has passed all four checks.
+The ticket said `used`. That would have been wrong, and the reason is the two stops of 6 December. A
+run ends at four proposals or at the month's cap, so a paper can pass every check and sit there for
+weeks before any proposal cites it. `used` is a settled outcome, every later run skips a settled
+paper, and the sentences that paper had already been paid for would never be read again. So
+migration 006 adds `quoted`, which says the first fact on its own: this paper gave at least one
+sentence a reader can find. It is not settled, so the next run picks the paper up, finds the stored
+sentences through `stored_gaps`, and writes the proposal without paying to read the paper again. The
+route step still writes `used`, and `used` now means one thing only, which is that a proposal cites
+this paper.
+
+The alternative was to delete `used` and work it out from `proposal_quotes`, which would have left
+six labels instead of eight. It was rejected because the skip test in the search step then becomes a
+join in the busiest query of the run, and because `papers.outcome` is read by the fetch rate query
+as well. Six of the eight labels are facts no later query can recover, and splitting one overloaded
+label is cheaper than making a stored fact into a question.
+
+The second question is which two strings the title check compares. The paper has no title field
+coming back from the fetch, and the check runs third, so it cannot ask a service anything. It
+compares the title the search service recorded against the words of the paper that was read, using
+`fynd.fulltext.plain_words`, which is the same function that already refuses a wrong work from
+OpenAlex. One function for both, so the fetch and the check can never disagree about what two
+titles matching means. The cost is a paper skipped whose title the two sources spell differently,
+and the number to measure is how often the PDF route fails this check, because a PDF carries a
+title broken across lines where the HTML rendering does not.
+
+The third question is what check 2 is for, now that step 3 refuses to store a sentence it cannot
+find. On the path that read the paper there is nothing left for check 2 to drop, and on the reuse
+path the paper's words are not in memory at all, so it cannot run. It stays in the step because the
+rule the step keeps is that nothing paid runs on a sentence no check has seen, and because the
+function is the one the re-check of NFR3 will call. Re-reading a stored sentence against a fresh
+copy of the paper is that re-check and not this step.
+
+Two smaller things. A link that answered nothing is not a dead link: `HttpLinkCheck.opens` returns
+None for a timeout or a refused connection, the paper keeps `pending`, and the next run asks again.
+That is the same split the fetch step of issue 6 makes between `unreadable` and `unreachable`. And
+the date check uses the five year window rather than this run's search window, because a second run
+in a domain asks the service only for what is new, and the age of a paper is a fact about the paper.
+
+A review of the first version of this step found four faults, and all four are fixed. Each one is
+worth writing down, because three of them would have thrown real papers away for good.
+
+The date check now runs before the fetch and not inside step 4. It was below the paid call that
+finds gap sentences, so a paper six years old was fetched and paid for and then dropped by a check
+that needs only its year. The order of the four is still their cost, and the cheapest one belongs
+first in truth and not only on the drawing.
+
+The title check compares letters and not words. A parsed PDF breaks a title across a line with a
+hyphen and carries a ligature where the author typed two letters, so a word by word comparison
+failed on papers that were the right ones, and `title_mismatch` never gets a retry. The rule is
+`fynd.quotes.bare_letters`, which drops every space and mark and compares what is left. What that
+costs is that a title which is the opening of a longer title now matches it, and that is the cheap
+direction: a paper wrongly kept still faces the quote check and the judge, and a paper wrongly
+dropped is gone.
+
+The PubMed Central route did not carry the paper's title at all. It read the abstract and the body,
+and the title sits in the front matter, so every paper read by that route would have failed the
+title check. The route now puts the title in as the paper's first part, which is what the two PDF
+routes and the arXiv page already did. The rule behind it: a route has to hand back the paper's own
+title, because that is the one part of a paper that says which paper it is.
+
+The `no_gap` verdict waits for the title check. It used to sit between checks 2 and 3, so the
+wrong document, which yields no gap sentence about this paper, settled the real paper as `no_gap`
+and no later run would read it again.
+
+And one more about the link. Only 404 and 410 mean a page is gone. A publisher that answers 403 to
+a scripted request, 405 because it refuses a HEAD, or 429 because a run asked about twenty papers
+in a row, has said nothing about the paper, so the answer is None and the paper stays `pending`.
+The statuses now live in `fynd.web`, where the fetch reads the same pair.
+
+Cost to change later: low. The eighth label is a check constraint and one line in
+`SETTLED_OUTCOMES`. The order of the checks is the order of the calls in one place in the pipeline.
+
+---
+
 ## 2026-12-11: The ten pound cap is a check and not a comment
 
 Issue 4 shipped the `model_calls` row, the cost in pounds and the rule that the cap sums across
@@ -1314,7 +1394,8 @@ stops being true. A title mismatch means a different document was fetched. No re
 change, because a paper can become open access later, and a dead link can come back.
 
 The values are `pending`, `used`, `no_gap`, `unreadable`, `link_dead`, `too_old` and
-`title_mismatch`. A check constraint allows no others. `used` gave at least one kept quote and
+`title_mismatch`. A check constraint allows no others. (Migration 006 of 11 December adds
+`quoted`, for the reason in the entry at the top of this file.) `used` gave at least one kept quote and
 `no_gap` was readable and gave none. The first three in that sentence never change, and
 `unreadable` and `link_dead` do.
 

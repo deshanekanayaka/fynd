@@ -73,6 +73,13 @@ can open later.
 **Unreachable.** A fetch that failed for a reason that is not about the paper, such as a timeout
 or a refusal. The paper keeps the outcome `pending`, so the next run starts it again.
 
+**Quoted.** A paper outcome. This paper gave at least one sentence that passed all four free
+checks, and no proposal cites it yet. It is not settled, so a run that stopped before writing the
+proposal leaves the sentences for the next run to use.
+
+**Used.** A paper outcome. A proposal cites a sentence from this paper, so no later run reads it
+again.
+
 **Chunk.** One piece of a paper's full text, usually one section, stored with its embedding. The
 writer reads the chunks nearest a gap sentence.
 
