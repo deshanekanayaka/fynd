@@ -76,6 +76,13 @@ at a glance.
 carries one Mermaid flowchart there, because an order a reader has to rebuild from six lines of
 prose is an order a reader gets wrong. Issues 31, 32 and 33 are the examples.
 
+**Concepts to know**, between the done-when and the notes, names what to read before you start.
+Settled 11 December 2026, because Fynd is a portfolio piece and a ticket that teaches the technique
+is worth more than one that only orders the work. One bullet per concept, in the order the concepts
+bite, each with the standard name a practitioner uses and one line on the trap. Say "skip for now"
+for the concept this ticket does not need yet, and say "no applied AI in this ticket" where that is
+the truth, with the engineering concepts instead.
+
 **Notes**, at the bottom, is optional, and holds links and outside references only. Say there
 whether the example above is measured or expected, because a reader of an unbuilt ticket must
 never mistake a shape for a number somebody recorded.
