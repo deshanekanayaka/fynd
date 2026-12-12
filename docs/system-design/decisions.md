@@ -4,6 +4,39 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-12: The writer's retrieval reads one paper, and the whole paper still goes to the gap step
+
+Two questions came out of walking through retrieval against this project's own data, and both are
+about which pile of text a step searches.
+
+The writer's retrieval of #29 searches one paper, which is the paper the gap sentence came from, and
+not every paper Fynd has read. The ticket did not say, and the difference matters: a search across
+every stored paper would hand the writer a paragraph from somebody else's paper, and the proposal
+would then differ from the paper it cites. That is the failure the title check of #8 exists for, and
+it would arrive by a second route. The cost of the narrow choice is that a paper stating the same
+gap cannot contribute a paragraph, and the answer to that is #9, which merges the gaps and cites
+both papers properly, rather than a retrieval that quietly crosses papers.
+
+The gap step keeps sending the whole paper in one call, and the reason is now sharper than the
+10 December entry put it. A larger context window is capacity and not attention: the published
+finding is that a model attends least to the middle of a long context, so a bigger window does not
+make a filtered paper and a whole paper equivalent. For the gap step, whole is still right, because
+nothing knows in advance which section states the gap. For the writer, a few paragraphs is right,
+because the sentence it is writing about is already known. The same paper, two steps, two answers.
+
+One shape is ruled out rather than deferred: several papers in one call. Fynd's whole promise is
+that a quote belongs to a named paper, and a model holding five papers at once will credit one
+paper's limitation to another. No context window fixes that, and the quote check would not catch it,
+because the sentence really is in one of the papers in the call.
+
+What is still unmeasured is the 10 December loose end, which is the same five papers through the gap
+step whole and filtered, comparing the sentences kept.
+
+Cost to change later: low for the scoping, which is one query in #29 and a sentence in the ticket.
+The gap step needs no change at all.
+
+---
+
 ## 2026-12-11: A paper is quoted before it is used, and the title check reads the paper's own words
 
 Issue 8 built the four free checks. Three questions came out of building them, and the drawing is
