@@ -14,6 +14,8 @@ from psycopg.types.json import Jsonb
 
 from fynd import checks, quotes
 from fynd.adapters import Adapters, Gap, ModelCost
+from fynd.domains import OTHER, RESEARCH_DOMAINS, research_domain_for
+from fynd.models import PaidCallFailed
 
 # How far back the first search for a domain looks. A student needs a project
 # nobody has finished yet, and a gap stated ten years ago has usually been
@@ -370,6 +372,39 @@ def drop_quotes(connection: psycopg.Connection, quote_ids: list[str]) -> None:
         connection.execute("DELETE FROM quotes WHERE id = ANY(%s)", (quote_ids,))
 
 
+class RunRefused(Exception):
+    """Raised when a run must not start, and nothing has been written."""
+
+
+def refuse_without_research_domains(bookkeeping: psycopg.Connection) -> None:
+    """Stop the run if the research domain names were never written.
+
+    One query, run once before the first paid call. The alternative is a
+    foreign key violation at step 9, after two paid calls per proposal.
+
+    Args:
+        bookkeeping: The connection to ask. The committed rows are what
+            matters, which is what this connection reads.
+
+    Raises:
+        RunRefused: If any name the mapping can produce is not a
+            row, naming the command that writes them.
+    """
+    held = {
+        name
+        for (name,) in bookkeeping.execute(
+            "SELECT name FROM research_domains WHERE name = ANY(%s)",
+            (list(RESEARCH_DOMAINS),),
+        ).fetchall()
+    }
+    missing = [name for name in RESEARCH_DOMAINS if name not in held]
+    if missing:
+        raise RunRefused(
+            f"{len(missing)} research domain names are not in the database, "
+            f"starting with {missing[0]!r}. Run `fynd seed` first."
+        )
+
+
 def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
     """Run one discovery for one problem domain.
 
@@ -413,6 +448,10 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
         # of the three stops fired.
         "capped_by_money": 0,
         "proposals": 0,
+        # Proposals whose arXiv category fynd.domains does not hold, so they
+        # carry 'other'. One of the two free counters the 14 December entry
+        # watches: when this climbs, the mapping earns another name.
+        "unmapped_category": 0,
         "capped": 0,
     }
     proposal_ids: list[str] = []
@@ -451,6 +490,12 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
         )
         open_step = None
 
+    # `fynd migrate` writes the column and `fynd seed` writes the names, so a
+    # database that had only the first holds neither. Asked before anything is
+    # paid for, because the foreign key would otherwise refuse the proposal at
+    # step 9, after two paid calls. (14 December)
+    refuse_without_research_domains(bookkeeping)
+
     # Read before this run's own row says finished, so a run never reads its
     # own window.
     since_year = search_since(bookkeeping, problem_domain, now)
@@ -483,9 +528,13 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                     found_for_query += 1
                     connection.execute(
                         """
-                        INSERT INTO papers (id, source_id, title, authors, year, url)
-                        VALUES (%s, %s, %s, %s, %s, %s)
-                        ON CONFLICT (source_id) DO NOTHING
+                        INSERT INTO papers (
+                            id, source_id, title, authors, year, url, category
+                        )
+                        VALUES (%s, %s, %s, %s, %s, %s, %s)
+                        ON CONFLICT (source_id) DO UPDATE
+                            SET category = EXCLUDED.category
+                            WHERE papers.category IS NULL
                         """,
                         (
                             new_id(),
@@ -494,6 +543,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                             list(found.authors),
                             found.year,
                             found.url,
+                            found.category,
                         ),
                     )
                     paper_id, outcome, retry_after = connection.execute(
@@ -783,17 +833,25 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 end("searched", {"found": len(solutions)})
 
                 # 7. Write the proposal, and say its quote again in plain
-                #    words.
+                #    words. A call that failed after the provider charged for
+                #    it still gets its model_calls row, because the money left
+                #    the account whatever the answer was. (14 December)
                 begin("write_proposal", paper_id=paper_id)
-                with connection.transaction():
-                    draft, cost = adapters.models.write_proposal(gap, solutions)
-                    record_cost(bookkeeping, run_id, "write_proposal", cost)
-                    summary, cost = adapters.models.plain_summary(gap.sentence)
-                    record_cost(bookkeeping, run_id, "plain_summary", cost)
-                    connection.execute(
-                        "UPDATE quotes SET plain_summary = %s WHERE id = %s",
-                        (summary, quote_id),
-                    )
+                try:
+                    with connection.transaction():
+                        draft, cost = adapters.models.write_proposal(gap, solutions)
+                        record_cost(bookkeeping, run_id, "write_proposal", cost)
+                        summary, cost = adapters.models.plain_summary(gap.sentence)
+                        record_cost(bookkeeping, run_id, "plain_summary", cost)
+                        connection.execute(
+                            "UPDATE quotes SET plain_summary = %s WHERE id = %s",
+                            (summary, quote_id),
+                        )
+                except PaidCallFailed as failure:
+                    # The bookkeeping connection commits on its own, so this
+                    # row survives the rollback that throws the work away.
+                    record_cost(bookkeeping, run_id, "write_proposal", failure.cost)
+                    raise
                 end("written")
 
                 # 8. Score the proposal, so step 9 can store the score with it.
@@ -806,7 +864,14 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 # 9. Route it. The proposal row is written once and complete,
                 #    with its score already in it, and is left queued, which
                 #    means no published date and no reject reason.
+                #
+                #    The research domain is read off the paper's own arXiv
+                #    category here, and not out of the draft. The writer no
+                #    longer names one. A category fynd.domains does not hold
+                #    lands on 'other' and is counted, which is how the list
+                #    earns its next name. (14 December)
                 begin("route", paper_id=paper_id)
+                research_domain = research_domain_for(paper.category)
                 with connection.transaction():
                     proposal_id = new_id()
                     connection.execute(
@@ -824,7 +889,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                             draft.how_it_differs,
                             draft.getting_started,
                             problem_domain,
-                            draft.research_domain,
+                            research_domain,
                             score,
                             run_id,
                         ),
@@ -851,9 +916,21 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                         "UPDATE papers SET outcome = 'used' WHERE id = %s",
                         (paper_id,),
                     )
-                end("queued", {"proposal_id": proposal_id})
+                end(
+                    "queued",
+                    {
+                        "proposal_id": proposal_id,
+                        "research_domain": research_domain,
+                        "category": paper.category,
+                    },
+                )
                 proposal_ids.append(proposal_id)
                 step_counts["proposals"] += 1
+                # Counted after the savepoint, for the reason the search step
+                # gives above: a count of rows the transaction threw away is
+                # worse than no count.
+                if research_domain == OTHER:
+                    step_counts["unmapped_category"] += 1
     except Exception as error:
         # The step that died says so first, so the replay of issue 27 ends on
         # the step that broke rather than on the last one that worked.

@@ -1,9 +1,15 @@
 """The rows a new database needs before any run can start.
 
-The three launch problem domains, and the nine seed queries written by hand in
-the 6 December entry of docs/system-design/decisions.md. A seed query is one
-line of search words for a problem domain, and each one pairs that domain with
-a research angle, which is why there are three for each domain.
+The three launch problem domains, the nine seed queries written by hand in the
+6 December entry of docs/system-design/decisions.md, and the research domain
+list. A seed query is one line of search words for a problem domain, and each
+one pairs that domain with a research angle, which is why there are three for
+each domain.
+
+The research domain names are not written here. They come from
+fynd.domains.RESEARCH_DOMAINS, which is the same table the pipeline maps an
+arXiv category through, so the list a proposal can point at and the list the
+pipeline can produce are one list. (14 December)
 
 This is data and not schema, so it is a command and not a migration. A test
 database stays empty unless a test asks for these rows, and running the command
@@ -11,6 +17,8 @@ twice changes nothing.
 """
 
 import psycopg
+
+from fynd.domains import RESEARCH_DOMAINS
 
 # Where the words came from, which the off switch of issue 31 reads later.
 SOURCE = "hand, research domain seed"
@@ -37,18 +45,26 @@ LAUNCH_QUERIES = (
 )
 
 
-def seed(connection: psycopg.Connection) -> tuple[int, int]:
-    """Write the launch domains and their seed queries.
+def seed(connection: psycopg.Connection) -> tuple[int, int, int]:
+    """Write the launch domains, their seed queries and the research domains.
 
     Args:
         connection: The connection to write through. The caller owns the
             transaction.
 
     Returns:
-        How many domains and how many seed queries the database now holds of
-        the launch set. A second run returns the same numbers and writes
-        nothing.
+        How many problem domains, seed queries and research domains the
+        database now holds of the launch set. A second run returns the same
+        numbers and writes nothing.
     """
+    for name in RESEARCH_DOMAINS:
+        # DO NOTHING for the same reason the queries below use it: a name may
+        # already be switched off, and seeding again must not bring it back.
+        connection.execute(
+            "INSERT INTO research_domains (name) VALUES (%s) "
+            "ON CONFLICT (name) DO NOTHING",
+            (name,),
+        )
     for name in LAUNCH_DOMAINS:
         connection.execute(
             "INSERT INTO problem_domains (name) VALUES (%s) "
@@ -71,4 +87,8 @@ def seed(connection: psycopg.Connection) -> tuple[int, int]:
     (queries,) = connection.execute(
         "SELECT count(*) FROM domain_queries WHERE source = %s", (SOURCE,)
     ).fetchone()
-    return domains, queries
+    (research,) = connection.execute(
+        "SELECT count(*) FROM research_domains WHERE name = ANY(%s)",
+        (list(RESEARCH_DOMAINS),),
+    ).fetchone()
+    return domains, queries, research

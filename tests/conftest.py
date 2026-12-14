@@ -11,6 +11,7 @@ import psycopg
 import pytest
 
 from fynd.cli import database_url, main
+from fynd.domains import RESEARCH_DOMAINS
 
 
 @pytest.fixture(scope="module")
@@ -65,6 +66,12 @@ def seed_rows(bookkeeping):
     problem domain by foreign key, and Postgres cannot see a row that another
     connection has not committed.
 
+    The whole research domain list goes in, and not just the one name the stub
+    proposal carries, because a test of an unmapped category needs 'other' to
+    exist. Those rows are never deleted again: they are what `fynd seed`
+    writes, so a database that holds them keeps them and one that does not is
+    left with reference data and nothing else.
+
     This fixture is set up before the work transaction and torn down after it.
     A delete that ran while the work transaction was still open would wait on
     the lock that transaction holds, and the test would hang.
@@ -73,10 +80,12 @@ def seed_rows(bookkeeping):
     # Every round trip to Neon costs about two hundred milliseconds. The names
     # sit in the statement itself, because psycopg refuses to prepare more than
     # one command when it also has to bind a parameter.
+    research_rows = ", ".join(f"('{name}')" for name in RESEARCH_DOMAINS)
     bookkeeping.execute(
-        """
+        f"""
         INSERT INTO problem_domains (name) VALUES ('test-domain');
-        INSERT INTO research_domains (name) VALUES ('computer vision');
+        INSERT INTO research_domains (name) VALUES {research_rows}
+            ON CONFLICT (name) DO NOTHING;
         INSERT INTO domain_queries (problem_domain, query, source)
             VALUES ('test-domain', 'crop disease detection', 'the test');
         """
@@ -94,7 +103,6 @@ def seed_rows(bookkeeping):
         DELETE FROM discovery_runs WHERE problem_domain = 'test-domain';
         DELETE FROM domain_queries WHERE problem_domain = 'test-domain';
         DELETE FROM problem_domains WHERE name = 'test-domain';
-        DELETE FROM research_domains WHERE name = 'computer vision';
         """
     )
 

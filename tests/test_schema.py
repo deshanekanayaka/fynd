@@ -24,13 +24,19 @@ ORDER BY 1
 
 
 def insert_domains_and_run(connection):
-    """Insert the three rows every proposal needs before it can exist."""
+    """Insert the three rows every proposal needs before it can exist.
+
+    DO NOTHING on the research domain, because `fynd seed` writes that name on
+    every real database since 14 December. A plain insert would then fail on
+    the key rather than on the thing each test below is about.
+    """
     # One round trip rather than three, because every round trip to Neon costs
     # about two hundred milliseconds.
     connection.execute(
         """
         INSERT INTO problem_domains (name) VALUES ('test-domain');
-        INSERT INTO research_domains (name) VALUES ('computer vision');
+        INSERT INTO research_domains (name) VALUES ('computer vision')
+            ON CONFLICT (name) DO NOTHING;
         INSERT INTO discovery_runs (id, problem_domain, status)
             VALUES ('r1', 'test-domain', 'running');
         """
@@ -73,12 +79,15 @@ def test_running_the_migration_twice_changes_nothing(connection):
     assert connection.execute(SCHEMA).fetchall() == before
 
 
-def test_exactly_seventeen_columns_accept_null(connection):
+def test_exactly_eighteen_columns_accept_null(connection):
     assert [name for (name,) in connection.execute(NULLABLE).fetchall()] == [
         "decisions.reason",
         "discovery_runs.failure_reason",
         "discovery_runs.finished_at",
         "domain_queries.deactivated_at",
+        # Migration 007. Empty for a paper from a source that publishes no
+        # taxonomy of its own, and for every row written before that file ran.
+        "papers.category",
         "papers.full_text_source",
         "papers.retry_after",
         "proposals.last_verified_at",

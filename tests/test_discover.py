@@ -16,12 +16,14 @@ from fynd import stubs
 from fynd.adapters import ModelCost
 from fynd.cli import FETCH_RATE, main
 from fynd.pipeline import (
+    RunRefused,
     PROPOSAL_LIMIT,
     RETRY_AFTER_DAYS,
     SEARCH_YEARS,
     discover,
     new_id,
     record_cost,
+    refuse_without_research_domains,
     start_run,
 )
 
@@ -56,6 +58,9 @@ def test_a_stub_run_stores_one_paper_one_quote_and_one_proposal(
         "quotes_dropped": 0,
         "capped_by_money": 0,
         "proposals": 1,
+        # The stub paper carries cs.CV, which fynd.domains holds, so nothing
+        # fell through to 'other'.
+        "unmapped_category": 0,
         # No stop fired, so the next run searches from this run's year.
         "capped": 0,
     }
@@ -308,6 +313,9 @@ def test_a_failed_run_keeps_its_record_and_nothing_else(seeded, bookkeeping, tmp
         # The stub spends nothing, so the month's cap never fires.
         "capped_by_money": 0,
         "proposals": 0,
+        # The run died at the judge, which is the step before the one that
+        # reads the category, so nothing was mapped either way.
+        "unmapped_category": 0,
         "capped": 0,
     }
 
@@ -457,3 +465,112 @@ def test_the_spend_command_says_what_is_left_of_the_cap(
     printed = capsys.readouterr().out
     assert "of a cap of 10.00" in printed
     assert "pounds left" in printed
+
+
+def test_the_research_domain_is_read_off_the_paper_and_not_out_of_the_draft(
+    seeded, bookkeeping, tmp_path
+):
+    # The 14 December decision. The stub paper carries cs.CV and the stub
+    # writer names no domain at all, so a 'computer vision' row here can only
+    # have come from the category.
+    summary = discover("test-domain", stubs.adapters(seeded, bookkeeping, tmp_path))
+
+    assert seeded.execute(
+        "SELECT p.research_domain, papers.category "
+        "FROM proposals p "
+        "JOIN proposal_quotes pq ON pq.proposal_id = p.id "
+        "JOIN quotes q ON q.id = pq.quote_id "
+        "JOIN papers ON papers.id = q.paper_id "
+        "WHERE p.id = %s",
+        (summary.proposal_ids[0],),
+    ).fetchone() == ("computer vision", "cs.CV")
+
+
+def test_the_problem_domain_stays_the_one_the_run_was_started_on(
+    seeded, bookkeeping, tmp_path
+):
+    # The other half of the same decision. The run's domain is a search scope,
+    # and it is the only answer stored, so nothing can overrule it per paper.
+    summary = discover("test-domain", stubs.adapters(seeded, bookkeeping, tmp_path))
+
+    assert seeded.execute(
+        "SELECT problem_domain FROM proposals WHERE id = %s",
+        (summary.proposal_ids[0],),
+    ).fetchone() == ("test-domain",)
+
+
+class PaperInBiology:
+    """The stub search, with a category the mapping does not hold.
+
+    q-bio.QM is a real arXiv category and it came back seven times on the crop
+    disease queries on 14 December, so this is a case that happens.
+    """
+
+    def search(self, query: str, since_year: int):
+        return [
+            dataclasses.replace(
+                stubs.StubPaperSearch().search(query, since_year)[0],
+                category="q-bio.QM",
+            )
+        ]
+
+
+def test_a_category_nobody_mapped_becomes_other_and_is_counted(
+    seeded, bookkeeping, tmp_path
+):
+    # The counter the 14 December entry watches. Without the 'other' row the
+    # foreign key would refuse this proposal after two paid calls were made.
+    adapters = stubs.adapters(seeded, bookkeeping, tmp_path)
+    adapters = dataclasses.replace(adapters, papers=PaperInBiology())
+
+    summary = discover("test-domain", adapters)
+
+    assert summary.step_counts["unmapped_category"] == 1
+    assert summary.step_counts["proposals"] == 1
+    assert seeded.execute(
+        "SELECT research_domain FROM proposals WHERE id = %s",
+        (summary.proposal_ids[0],),
+    ).fetchone() == ("other",)
+
+
+class EmptyResearchDomains:
+    """A connection whose research_domains table holds nothing."""
+
+    def execute(self, query, params=None):
+        return self
+
+    def fetchall(self):
+        return []
+
+
+def test_a_run_refuses_before_it_pays_when_the_names_were_never_seeded():
+    # `fynd migrate` writes the column and `fynd seed` writes the names, so a
+    # database that had only the first one holds neither. Asking at the end
+    # would mean a foreign key violation at step 9, after the writer and the
+    # summary had both been charged for.
+    with pytest.raises(RunRefused) as refusal:
+        refuse_without_research_domains(EmptyResearchDomains())
+    assert "fynd seed" in str(refusal.value)
+
+
+def test_a_paper_seen_again_is_given_the_category_it_was_missing(
+    seeded, bookkeeping, tmp_path
+):
+    # Every paper row written before migration 007 holds no category. The raw
+    # value is the only reason that column exists, so a later remapping has to
+    # be able to find these rows. Without the backfill they stay empty for
+    # good, and an UPDATE over 'stat.AP' would silently skip them.
+    seeded.execute(
+        "INSERT INTO papers (id, source_id, title, authors, year, url) "
+        "VALUES (%s, 'stub-paper-1', %s, '{Ada Lovelace}', 2025, %s)",
+        (new_id(), stubs.PAPER_TITLE, "https://example.org/papers/stub-paper-1"),
+    )
+    assert seeded.execute(
+        "SELECT category FROM papers WHERE source_id = 'stub-paper-1'"
+    ).fetchone() == (None,)
+
+    discover("test-domain", stubs.adapters(seeded, bookkeeping, tmp_path))
+
+    assert seeded.execute(
+        "SELECT category FROM papers WHERE source_id = 'stub-paper-1'"
+    ).fetchone() == (stubs.PAPER_CATEGORY,)
