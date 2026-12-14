@@ -1,4 +1,4 @@
-"""The paid call that finds gap sentences, against a fake client.
+"""The three paid calls, against a fake client.
 
 The suite never reaches Anthropic and never spends anything. Every test hands
 the adapter its own client, which records what it was asked for and answers
@@ -11,6 +11,7 @@ import decimal
 import pytest
 
 from fynd import models
+from fynd.adapters import Gap, Solution
 
 PAPER = (
     "5 Conclusion\n"
@@ -26,7 +27,7 @@ class FakeUsage:
 
 @dataclasses.dataclass
 class FakeResponse:
-    parsed_output: models.GapSentences | None
+    parsed_output: object | None
     usage: FakeUsage
     stop_reason: str = "end_turn"
     model: str = "claude-haiku-4-5"
@@ -117,8 +118,10 @@ def test_the_recorded_model_is_the_one_the_answer_names():
 
 
 def test_an_answer_from_an_unpriced_model_is_refused():
-    # The guard for a key or a provider that served something else.
-    adapter, _ = answering([], served_by="claude-opus-5")
+    # The guard for a key or a provider that served something else. Sonnet is
+    # a real model this project does not use at any step, so nothing here
+    # holds a price for it.
+    adapter, _ = answering([], served_by="claude-sonnet-5")
     with pytest.raises(KeyError):
         adapter.find_gap_sentences(PAPER)
 
@@ -140,7 +143,7 @@ def test_a_model_with_no_price_is_refused_rather_than_guessed():
     # A call whose price nobody wrote down would spend money the monthly cap
     # cannot see, so it fails instead.
     with pytest.raises(KeyError):
-        models.cost_of("claude-opus-5", 10, 10, 10)
+        models.cost_of("claude-sonnet-5", 10, 10, 10)
 
 
 def test_an_answer_that_was_cut_off_is_not_read_as_an_empty_paper():
@@ -152,12 +155,167 @@ def test_an_answer_that_was_cut_off_is_not_read_as_an_empty_paper():
         adapter.find_gap_sentences(PAPER)
 
 
-def test_the_three_later_calls_say_which_ticket_owns_them():
+def test_the_judge_says_which_ticket_owns_it():
     adapter, _ = answering([])
-    for call in (
-        lambda: adapter.write_proposal(None, []),
-        lambda: adapter.plain_summary("x"),
-        lambda: adapter.judge(None),
-    ):
-        with pytest.raises(NotImplementedError):
-            call()
+    with pytest.raises(NotImplementedError):
+        adapter.judge(None)
+
+
+# The writer and the plain summary of issue 11. Both go through one shared
+# call, so the tests below prove what each one sends and what it refuses.
+
+GAP = Gap(
+    sentence=(
+        "Future work should test whether these methods hold on photographs "
+        "taken from the air."
+    ),
+    paper_section="5 Conclusion",
+)
+
+LEAFCHECK = Solution(
+    name="LeafCheck", url="https://example.org/leafcheck", kind="mobile app"
+)
+
+WRITTEN = models.WrittenProposal(
+    title="Spot crop disease from drone photographs",
+    problem="A large farm cannot inspect every row of plants by hand.",
+    how_it_differs="It reads photographs taken from the air.",
+    getting_started="Start with a public set of labelled crop photographs.",
+)
+
+
+def writing(
+    answer,
+    tokens_in=900,
+    tokens_out=300,
+    stop_reason="end_turn",
+    served_by="claude-opus-5",
+):
+    """An adapter whose client answers the writer or the summary with this."""
+    client = FakeClient(
+        FakeResponse(answer, FakeUsage(tokens_in, tokens_out), stop_reason, served_by)
+    )
+    return models.AnthropicModels(client=client), client
+
+
+def test_the_writer_is_never_asked_for_a_research_domain():
+    # The whole of the 14 December decision in one assertion. The domain is
+    # read off the paper's arXiv category, so a model that named one could put
+    # a word on a filter button that nothing can filter by.
+    adapter, client = writing(WRITTEN)
+    draft, _ = adapter.write_proposal(GAP, [])
+    assert "research_domain" not in client.messages.asked["messages"][0]["content"]
+    assert not hasattr(draft, "research_domain")
+    assert "research_domain" not in models.WrittenProposal.model_fields
+
+
+def test_the_gap_sentence_and_its_section_reach_the_writer():
+    adapter, client = writing(WRITTEN)
+    adapter.write_proposal(GAP, [])
+    sent = client.messages.asked["messages"][0]["content"]
+    assert GAP.sentence in sent
+    assert "5 Conclusion" in sent
+
+
+def test_the_writer_is_told_in_a_sentence_when_nothing_was_found():
+    # Issue 10 is deferred past the launch, so this is every run until it is
+    # built. An empty space here reads as a prompt that failed to fill in.
+    adapter, client = writing(WRITTEN)
+    adapter.write_proposal(GAP, [])
+    assert models.NO_SOLUTIONS in client.messages.asked["messages"][0]["content"]
+
+
+def test_an_existing_solution_reaches_the_writer_with_its_link():
+    adapter, client = writing(WRITTEN)
+    adapter.write_proposal(GAP, [LEAFCHECK])
+    sent = client.messages.asked["messages"][0]["content"]
+    assert "LeafCheck" in sent
+    assert "https://example.org/leafcheck" in sent
+    assert models.NO_SOLUTIONS not in sent
+
+
+def test_the_strong_model_writes_the_proposal():
+    # The one answer a student takes to a supervisor. (3 December)
+    adapter, client = writing(WRITTEN)
+    adapter.write_proposal(GAP, [])
+    assert client.messages.asked["model"] == "claude-opus-5"
+
+
+def test_the_written_proposal_arrives_in_a_fixed_shape():
+    adapter, client = writing(WRITTEN)
+    adapter.write_proposal(GAP, [])
+    assert client.messages.asked["output_format"] is models.WrittenProposal
+
+
+def test_the_four_written_fields_reach_the_draft():
+    adapter, _ = writing(WRITTEN)
+    draft, _ = adapter.write_proposal(GAP, [])
+    assert draft.title == "Spot crop disease from drone photographs"
+    assert draft.problem.startswith("A large farm")
+    assert draft.how_it_differs.startswith("It reads photographs")
+    assert draft.getting_started.startswith("Start with a public set")
+
+
+def test_the_writer_call_is_priced_at_the_strong_model():
+    adapter, _ = writing(WRITTEN, tokens_in=1_000_000, tokens_out=1_000_000)
+    _, cost = adapter.write_proposal(GAP, [])
+    # A million each way is $5.00 in and $25.00 out at this model's prices.
+    assert cost.cost_gbp == decimal.Decimal(30) / models.DOLLARS_TO_THE_POUND
+
+
+def test_a_writer_answer_that_never_arrived_is_a_fault_and_not_a_blank_proposal():
+    # The gap step reads nothing parsed as a paper with no gap. There is no
+    # such reading here: the quote already passed all four checks, so a
+    # proposal with an empty title must never reach the database.
+    adapter, _ = writing(None)
+    with pytest.raises(models.EmptyAnswer):
+        adapter.write_proposal(GAP, [])
+
+
+def test_a_writer_answer_that_was_cut_off_says_to_raise_the_ceiling():
+    adapter, _ = writing(None, stop_reason="max_tokens")
+    with pytest.raises(models.TruncatedAnswer):
+        adapter.write_proposal(GAP, [])
+
+
+def test_a_failed_paid_call_still_says_what_it_cost():
+    # The money left the account whatever the answer was. An exception with no
+    # cost on it would leave the monthly cap of issue 4 short by every refusal
+    # and every cut-off answer.
+    adapter, _ = writing(None, tokens_in=4000, tokens_out=16000)
+    with pytest.raises(models.PaidCallFailed) as failure:
+        adapter.write_proposal(GAP, [])
+    assert failure.value.cost.tokens_in == 4000
+    assert failure.value.cost.tokens_out == 16000
+    assert failure.value.cost.cost_gbp > 0
+
+
+def test_the_summary_is_told_to_add_nothing_of_its_own():
+    # G3 of docs/PRD.md. A summary that adds one true but unstated fact is
+    # still a failure, so the prompt has to say so.
+    adapter, client = writing(
+        models.PlainSummary(summary="Nobody has checked photos from above yet."),
+        served_by="claude-haiku-4-5",
+    )
+    adapter.plain_summary(GAP.sentence)
+    sent = client.messages.asked["messages"][0]["content"]
+    assert GAP.sentence in sent
+    assert "Add no fact of your own" in sent
+
+
+def test_the_cheap_model_writes_the_summary():
+    # The simplest work in the pipeline. (3 December)
+    adapter, client = writing(
+        models.PlainSummary(summary="Nobody has checked photos from above yet."),
+        served_by="claude-haiku-4-5",
+    )
+    summary, cost = adapter.plain_summary(GAP.sentence)
+    assert client.messages.asked["model"] == "claude-haiku-4-5"
+    assert summary == "Nobody has checked photos from above yet."
+    assert cost.model == "claude-haiku-4-5"
+
+
+def test_a_summary_that_never_arrived_is_a_fault():
+    adapter, _ = writing(None, served_by="claude-haiku-4-5")
+    with pytest.raises(models.EmptyAnswer):
+        adapter.plain_summary(GAP.sentence)

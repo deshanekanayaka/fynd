@@ -25,6 +25,10 @@ API = "https://export.arxiv.org/api/query"
 # The Atom namespace every tag in the answer sits in.
 ATOM = "{http://www.w3.org/2005/Atom}"
 
+# arXiv's own namespace, which carries the one tag Atom has no room for: the
+# category the paper's author chose at upload time. (14 December)
+ARXIV = "{http://arxiv.org/schemas/atom}"
+
 # How many papers one search asks for. A run stops at twenty papers it could
 # read, and roughly one paper in five has no readable full text, so twenty five
 # is the smallest page that can still fill a run.
@@ -161,9 +165,31 @@ def parse(body: str) -> list[Paper]:
                 ),
                 year=int(text_of(entry, "published")[:4]),
                 url=f"https://arxiv.org/abs/{source_id}",
+                category=category_of(entry),
             )
         )
     return papers
+
+
+def category_of(entry: ElementTree.Element) -> str | None:
+    """Read the category the paper's own author gave it.
+
+    Every paper arXiv holds carries one, and that was measured: the nine seed
+    queries returned 225 papers on 14 December and not one was missing it. It
+    still returns None rather than raising, because a feed that stopped
+    carrying the tag is a fact about arXiv, and the paper is still worth
+    reading. The proposal then lands on 'other', which the run counts.
+
+    Args:
+        entry: The entry to read.
+
+    Returns:
+        The category, for example "cs.CV", or None if the entry carries none.
+    """
+    found = entry.find(f"{ARXIV}primary_category")
+    if found is None:
+        return None
+    return found.get("term")
 
 
 def text_of(entry: ElementTree.Element, tag: str) -> str:

@@ -12,13 +12,21 @@ import psycopg
 
 @dataclasses.dataclass(frozen=True)
 class Paper:
-    """One paper a search service found."""
+    """One paper a search service found.
+
+    The category is the label the paper's own author gave it, for example
+    "cs.CV". It rides with the paper because fynd.domains turns it into the
+    proposal's research domain, so that name is a fact the code read rather
+    than a claim a model made. It is empty for a source that publishes no
+    taxonomy of its own. (14 December)
+    """
 
     source_id: str
     title: str
     authors: tuple[str, ...]
     year: int
     url: str
+    category: str | None = None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -84,13 +92,17 @@ class Solution:
 
 @dataclasses.dataclass(frozen=True)
 class ProposalDraft:
-    """A written proposal that nothing has scored yet."""
+    """A written proposal that nothing has scored yet.
+
+    No research domain. The writer used to name one, and since 14 December the
+    pipeline reads it off the paper's own arXiv category instead, so a model
+    cannot put a name on a filter button.
+    """
 
     title: str
     problem: str
     how_it_differs: str
     getting_started: str
-    research_domain: str
 
 
 @dataclasses.dataclass(frozen=True)
@@ -255,19 +267,18 @@ def live(connection: psycopg.Connection, bookkeeping: psycopg.Connection) -> Ada
         NotImplementedError: Always, for now. Issues 6 to 12 fill in one
             adapter each, and this function is where each one is wired in.
             Four are real already, which are fynd.arxiv.ArxivPaperSearch from
-            issue 5, fynd.fulltext.every_route from issue 6, the gap sentences
-            of fynd.models.AnthropicModels from issue 7, and
-            fynd.checks.HttpLinkCheck from issue 8. The models adapter answers
-            one of its four methods, so a bundle built on it would die at the
-            writer. A bundle needs all six whole, so this stays unavailable
-            until the solution search of issue 10, the writer and the summary
-            of issue 11, the judge of issue 12 and the host of issue 14 join
-            them.
+            issue 5, fynd.fulltext.every_route from issue 6,
+            fynd.checks.HttpLinkCheck from issue 8, and
+            fynd.models.AnthropicModels, which answers three of its four
+            methods after issue 11. A bundle built on it would die at the
+            judge. A bundle needs all six whole, so this stays unavailable
+            until the solution search of issue 10, the judge of issue 12 and
+            the host of issue 14 join them.
     """
     raise NotImplementedError(
-        "The paper search, the full text fetch, the gap sentences and the "
-        "link check are real so far, in fynd.arxiv, fynd.fulltext, "
-        "fynd.models and fynd.checks. The writer, the summary and the judge "
-        "are not. Use fynd.stubs.adapters to run the whole path with no "
-        "outside service."
+        "The paper search, the full text fetch, the link check, the gap "
+        "sentences, the writer and the summary are real so far, in "
+        "fynd.arxiv, fynd.fulltext, fynd.checks and fynd.models. The solution "
+        "search, the judge and the host are not. Use fynd.stubs.adapters to "
+        "run the whole path with no outside service."
     )

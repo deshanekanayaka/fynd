@@ -34,6 +34,13 @@ GAP_SENTENCE = (
 # make every stub run drop its only paper as a title mismatch.
 PAPER_TITLE = "Crop disease detection in three fields"
 
+# The category the stub paper carries, which is what the stub run maps into a
+# research domain. cs.CV, because the stub paper is crop disease work and that
+# is the category the two real crop disease queries returned nine times each on
+# 14 December. A stub that carried an unmapped category would make every stub
+# run produce 'other'.
+PAPER_CATEGORY = "cs.CV"
+
 # Three parts, so the walking skeleton runs the section path rather than the
 # one-part path a PDF takes. The gap sentence sits in the last one, which is
 # what lets a test prove the section was worked out and not guessed. The first
@@ -71,6 +78,7 @@ class StubPaperSearch:
                 authors=("Ada Lovelace", "Alan Turing"),
                 year=since_year + 1,
                 url="https://example.org/papers/stub-paper-1",
+                category=PAPER_CATEGORY,
             )
         ]
 
@@ -117,7 +125,6 @@ class StubModels:
                 "which the existing phone apps cannot do.",
                 getting_started="Start with a public set of labelled crop "
                 "photographs and a small image classifier.",
-                research_domain="computer vision",
             ),
             FREE,
         )

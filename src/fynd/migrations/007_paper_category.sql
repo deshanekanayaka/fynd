@@ -1,0 +1,22 @@
+-- Migration 007: a paper keeps the category its own author gave it.
+--
+-- Every statement is conditional, so running this file a second time changes
+-- nothing.
+--
+-- Issue 11 asked the writer model to pick the research domain from a list Fynd
+-- holds. It does not any more. Every arXiv paper carries one primary category,
+-- chosen by its author at upload time, for example cs.CV, and fynd.domains
+-- turns that into the name on the proposal. The 14 December entry holds the
+-- measurement: the nine seed queries returned 225 papers and every one carried
+-- a category.
+--
+-- The raw value is stored and not only the mapped name, and that is the whole
+-- reason this column exists. The mapping in fynd.domains is a judgment a person
+-- made, and it will be wrong somewhere. With the raw category on the row, a
+-- change of mind is one statement over existing proposals. Without it, the same
+-- change means paying a model to read every proposal again.
+--
+-- Empty for a paper from a source that publishes no taxonomy of its own. arXiv
+-- is the only search service today, so every row written from now on carries a
+-- value, and the rows written before this migration keep none.
+ALTER TABLE papers ADD COLUMN IF NOT EXISTS category text;

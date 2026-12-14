@@ -9,7 +9,7 @@ import pytest
 from fynd.arxiv import ArxivPaperSearch
 
 ANSWER = """<?xml version="1.0" encoding="UTF-8"?>
-<feed xmlns="http://www.w3.org/2005/Atom">
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:arxiv="http://arxiv.org/schemas/atom">
   <entry>
     <id>http://arxiv.org/abs/2610.04456v1</id>
     <published>2026-10-05T17:21:00Z</published>
@@ -17,6 +17,9 @@ ANSWER = """<?xml version="1.0" encoding="UTF-8"?>
     <summary>We test whether a detector holds outside its training region.</summary>
     <author><name>Ada Lovelace</name></author>
     <author><name>Alan Turing</name></author>
+    <arxiv:primary_category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
   </entry>
   <entry>
     <id>http://arxiv.org/abs/1904.00001v2</id>
@@ -24,9 +27,17 @@ ANSWER = """<?xml version="1.0" encoding="UTF-8"?>
     <title>An older paper nobody asked for</title>
     <summary>Published before the window the run asked for.</summary>
     <author><name>Grace Hopper</name></author>
+    <arxiv:primary_category term="cs.LG" scheme="http://arxiv.org/schemas/atom"/>
   </entry>
 </feed>
 """
+
+# The same feed with the category tag taken out, which is what a changed arXiv
+# would look like.
+ANSWER_WITH_NO_CATEGORY = ANSWER.replace(
+    '<arxiv:primary_category term="cs.CV" scheme="http://arxiv.org/schemas/atom"/>',
+    "",
+)
 
 
 class SavedAnswer:
@@ -53,6 +64,22 @@ def test_a_paper_carries_the_five_fields_the_pipeline_needs(tmp_path):
     assert paper.authors == ("Ada Lovelace", "Alan Turing")
     assert paper.year == 2026
     assert paper.url == "https://arxiv.org/abs/2610.04456"
+    # The primary category, and not the second one the paper also lists. The
+    # research domain is read off this, so the wrong one of the two would put
+    # a vision paper under machine learning. (14 December)
+    assert paper.category == "cs.CV"
+
+
+def test_a_feed_that_stopped_carrying_a_category_still_yields_the_paper(tmp_path):
+    # A paper with no category still states a gap and is still worth reading.
+    # Its proposal lands on 'other' and the run counts it.
+    fetch = SavedAnswer(ANSWER_WITH_NO_CATEGORY)
+    papers = ArxivPaperSearch(tmp_path, read_url=fetch, pause_seconds=0).search(
+        "crop disease", 2022
+    )
+
+    assert len(papers) == 1
+    assert papers[0].category is None
 
 
 def test_a_paper_older_than_the_window_is_dropped(tmp_path):

@@ -4,6 +4,67 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-14: The research domain is the paper's own arXiv label, mapped to a readable name
+
+Issue 11 asks the writer to pick the research domain from a list Fynd holds. Two things were wrong
+with that. The `research_domains` table is created by migration 001 and filled by nothing, so the
+list the writer picks from does not exist. And the 29 November entry already settled the rule for
+names of this kind: they come from a real taxonomy, so no model invents a subfield.
+
+So the research domain is not a model's answer. Every paper on arXiv carries one primary category,
+chosen by its own author at upload time, for example `cs.CV`. The pipeline copies that category onto
+the paper row word for word. A mapping in code turns it into the readable name that goes on the
+proposal, and a category the mapping does not hold becomes `other`.
+
+Measured on 14 December against the real adapter. The nine seed queries went through
+`src/fynd/arxiv.py` with `since_year` 2021, and arXiv returned 225 papers. Every one carried a
+primary category, so coverage is complete. They spread over 33 distinct categories, and five of them
+hold 155 of the 225 papers, which is 69 percent: `cs.LG` 58, `cs.CL` 37, `cs.CV` 28, `stat.AP` 18
+and `cs.IR` 14.
+
+The label tracks the research angle each query was written for. The clinical notes query returned
+`cs.IR` 10 and `cs.CL` 9, which is retrieval and language. Both crop disease queries returned
+`cs.CV` 9. The load forecasting query returned `stat.AP` 10 and `cs.LG` 7.
+
+Why the free label beats a paid one. It costs nothing, it gives the same answer every time, it has
+no prompt to version, and it cannot invent a name. A model's mistake would reach a page, where a
+mistake in the mapping is one row of code.
+
+The model keeps one job here, which is the exam. On a sample of about thirty papers, a model labels
+the same papers and the two answers are scored against each other with accuracy, a confusion matrix
+and Cohen's kappa, which is agreement above what chance alone gives. arXiv's label is a free
+reference label, so the measurement needs nobody to annotate anything. The exam is sat once, before
+launch, and the model's answers are then thrown away.
+
+Live, no row is checked again. Two free counters stand in for it: how often the mapping meets a
+category it does not hold, and what share of proposals carry `other`. When either climbs, the exam
+is sat again on a fresh sample. The trigger is the evidence and not a calendar.
+
+What this is known to get wrong. The category describes the paper and not the project a student
+would build, so a `cs.LG` paper can yield a project that is really an evaluation build. Names such
+as `stat.AP` and `q-bio.QM` are real categories and mean nothing to a student, which is why they map
+to `other` rather than onto a page. The label also exists only while every paper comes from arXiv,
+and a later source with no taxonomy of its own would need this question asked again.
+
+Two guards the review added, and both are about paying twice. A paid call that
+fails after the provider charged for it still writes its `model_calls` row, so
+a refusal or a cut-off answer cannot leave the monthly cap short. And a run asks
+for the research domain names before the first paid call, because `fynd migrate`
+writes the column and `fynd seed` writes the names, and a database with only the
+first would fail on the foreign key at step 9, after the writer and the summary
+had already been charged for.
+
+Two things this entry does not settle. The readable names the mapping holds are still a draft. And
+the problem domain half of the same question stays open, which is whether a run started on `energy`
+stamps `energy` on a proposal built from a paper about hospital admissions.
+
+Cost to change later: low, and that is the point of storing the raw category. A change of mind about
+one readable name is one statement over existing rows, with no model call and nothing re-run.
+Throwing the raw category away and keeping only the mapped name would make the same change a paid
+re-read of every proposal.
+
+---
+
 ## 2026-12-12: The writer's retrieval reads one paper, and the whole paper still goes to the gap step
 
 Two questions came out of walking through retrieval against this project's own data, and both are
