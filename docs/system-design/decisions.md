@@ -54,9 +54,13 @@ writes the column and `fynd seed` writes the names, and a database with only the
 first would fail on the foreign key at step 9, after the writer and the summary
 had already been charged for.
 
-Two things this entry does not settle. The readable names the mapping holds are still a draft. And
-the problem domain half of the same question stays open, which is whether a run started on `energy`
-stamps `energy` on a proposal built from a paper about hospital admissions.
+The twelve readable names are settled, and so is the problem domain. A run started on `energy`
+stamps `energy`, because the run's own domain is a fact the code knows. A query that keeps returning
+papers from another field is then a bad query for the off switch of #31 to retire, rather than a
+label for a model to overrule.
+
+One thing this entry does not settle. Nothing has sat the exam yet, so "the label is mostly right"
+is still a reading of the counts above and not a measured number. That is #41.
 
 Cost to change later: low, and that is the point of storing the raw category. A change of mind about
 one readable name is one statement over existing rows, with no model call and nothing re-run.
