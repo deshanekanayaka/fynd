@@ -66,6 +66,12 @@ def seed_rows(bookkeeping):
     problem domain by foreign key, and Postgres cannot see a row that another
     connection has not committed.
 
+    The whole research domain list goes in, and not just the one name the stub
+    proposal carries, because a test of an unmapped category needs 'other' to
+    exist. Those rows are never deleted again: they are what `fynd seed`
+    writes, so a database that holds them keeps them and one that does not is
+    left with reference data and nothing else.
+
     This fixture is set up before the work transaction and torn down after it.
     A delete that ran while the work transaction was still open would wait on
     the lock that transaction holds, and the test would hang.
@@ -74,13 +80,6 @@ def seed_rows(bookkeeping):
     # Every round trip to Neon costs about two hundred milliseconds. The names
     # sit in the statement itself, because psycopg refuses to prepare more than
     # one command when it also has to bind a parameter.
-    #
-    # The whole research domain list goes in, and not just the one name the
-    # stub proposal carries, because a test of an unmapped category needs
-    # 'other' to exist. DO NOTHING, and no delete in the teardown below: these
-    # are the rows `fynd seed` writes, so a database that already holds them
-    # keeps them, and one that does not is left with reference data and
-    # nothing else.
     research_rows = ", ".join(f"('{name}')" for name in RESEARCH_DOMAINS)
     bookkeeping.execute(
         f"""

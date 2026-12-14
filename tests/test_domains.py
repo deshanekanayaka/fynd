@@ -7,7 +7,7 @@ fynd.arxiv returned 225 papers over 33 distinct categories.
 
 from fynd.domains import (
     CATEGORY_TO_DOMAIN,
-    NAMES_AND_CATEGORIES,
+    CATEGORIES_THAT_EARN_EACH_DOMAIN,
     OTHER,
     RESEARCH_DOMAINS,
     research_domain_for,
@@ -64,6 +64,6 @@ def test_no_category_earns_two_names():
     # One category in two rows of the table would make the answer depend on
     # the order the dictionary was built in.
     seen = [
-        category for _, categories in NAMES_AND_CATEGORIES for category in categories
+        category for _, categories in CATEGORIES_THAT_EARN_EACH_DOMAIN for category in categories
     ]
     assert len(seen) == len(set(seen))

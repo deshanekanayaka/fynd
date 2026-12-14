@@ -16,7 +16,7 @@ from fynd import stubs
 from fynd.adapters import ModelCost
 from fynd.cli import FETCH_RATE, main
 from fynd.pipeline import (
-    MissingResearchDomains,
+    RunRefused,
     PROPOSAL_LIMIT,
     RETRY_AFTER_DAYS,
     SEARCH_YEARS,
@@ -499,6 +499,22 @@ def test_the_problem_domain_stays_the_one_the_run_was_started_on(
     ).fetchone() == ("test-domain",)
 
 
+class PaperInBiology:
+    """The stub search, with a category the mapping does not hold.
+
+    q-bio.QM is a real arXiv category and it came back seven times on the crop
+    disease queries on 14 December, so this is a case that happens.
+    """
+
+    def search(self, query: str, since_year: int):
+        return [
+            dataclasses.replace(
+                stubs.StubPaperSearch().search(query, since_year)[0],
+                category="q-bio.QM",
+            )
+        ]
+
+
 def test_a_category_nobody_mapped_becomes_other_and_is_counted(
     seeded, bookkeeping, tmp_path
 ):
@@ -517,32 +533,6 @@ def test_a_category_nobody_mapped_becomes_other_and_is_counted(
     ).fetchone() == ("other",)
 
 
-class PaperInBiology:
-    """The stub search, with a category the mapping does not hold.
-
-    q-bio.QM is a real arXiv category and it came back seven times on the crop
-    disease queries on 14 December, so this is a case that happens.
-    """
-
-    def search(self, query: str, since_year: int):
-        return [
-            dataclasses.replace(
-                stubs.StubPaperSearch().search(query, since_year)[0],
-                category="q-bio.QM",
-            )
-        ]
-
-
-def test_a_run_refuses_before_it_pays_when_the_names_were_never_seeded():
-    # `fynd migrate` writes the column and `fynd seed` writes the names, so a
-    # database that had only the first one holds neither. Asking at the end
-    # would mean a foreign key violation at step 9, after the writer and the
-    # summary had both been charged for.
-    with pytest.raises(MissingResearchDomains) as refusal:
-        refuse_without_research_domains(EmptyResearchDomains())
-    assert "fynd seed" in str(refusal.value)
-
-
 class EmptyResearchDomains:
     """A connection whose research_domains table holds nothing."""
 
@@ -551,6 +541,16 @@ class EmptyResearchDomains:
 
     def fetchall(self):
         return []
+
+
+def test_a_run_refuses_before_it_pays_when_the_names_were_never_seeded():
+    # `fynd migrate` writes the column and `fynd seed` writes the names, so a
+    # database that had only the first one holds neither. Asking at the end
+    # would mean a foreign key violation at step 9, after the writer and the
+    # summary had both been charged for.
+    with pytest.raises(RunRefused) as refusal:
+        refuse_without_research_domains(EmptyResearchDomains())
+    assert "fynd seed" in str(refusal.value)
 
 
 def test_a_paper_seen_again_is_given_the_category_it_was_missing(

@@ -34,11 +34,10 @@ GAP_SENTENCE = (
 # make every stub run drop its only paper as a title mismatch.
 PAPER_TITLE = "Crop disease detection in three fields"
 
-# The category the stub paper carries, which is what the stub run maps into a
-# research domain. cs.CV, because the stub paper is crop disease work and that
-# is the category the two real crop disease queries returned nine times each on
-# 14 December. A stub that carried an unmapped category would make every stub
-# run produce 'other'.
+# The category the stub paper carries, which the stub run maps into a research
+# domain. cs.CV, because this is crop disease work and that is what both real
+# crop disease queries returned nine times each on 14 December. An unmapped
+# category here would make every stub run produce 'other'.
 PAPER_CATEGORY = "cs.CV"
 
 # Three parts, so the walking skeleton runs the section path rather than the

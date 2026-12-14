@@ -24,12 +24,14 @@ ORDER BY 1
 
 
 def insert_domains_and_run(connection):
-    """Insert the three rows every proposal needs before it can exist."""
+    """Insert the three rows every proposal needs before it can exist.
+
+    DO NOTHING on the research domain, because `fynd seed` writes that name on
+    every real database since 14 December. A plain insert would then fail on
+    the key rather than on the thing each test below is about.
+    """
     # One round trip rather than three, because every round trip to Neon costs
     # about two hundred milliseconds.
-    # DO NOTHING on the research domain, because `fynd seed` writes that name
-    # on every real database since 14 December, and a plain insert would then
-    # fail on the key rather than on the thing the test is about.
     connection.execute(
         """
         INSERT INTO problem_domains (name) VALUES ('test-domain');

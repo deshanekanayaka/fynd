@@ -69,13 +69,9 @@ GAP_PROMPT = (
 )
 
 # The question that turns one gap sentence into a proposal. It asks for four
-# fields and no domain name: the research domain is read off the paper's own
-# arXiv category by fynd.domains, so a model cannot put a name on a filter
-# button. (14 December)
-#
-# The existing solutions arrive as text the caller built, because the list is
-# empty until issue 10 is built and an empty list has to read as a sentence
-# rather than as a missing paragraph.
+# fields and no domain name, because the research domain is read off the
+# paper's own arXiv category by fynd.domains and a model must not put a word
+# on a filter button. (14 December)
 WRITER_PROMPT = (
     "You write final-year project proposals for computer science students, "
     "from gaps that researchers stated themselves.\n\n"
@@ -123,11 +119,10 @@ SUMMARY_PROMPT = (
 # sentences. A ceiling, not a target.
 MOST_ANSWER_TOKENS = 8000
 
-# The writer answers four short fields, so the words it returns are a few
-# hundred tokens. The ceiling is far above that because the writer model thinks
-# before it answers, that thinking is billed inside this ceiling, and a hard
-# think on one gap sentence can run long. An unused ceiling costs nothing and a
-# ceiling reached kills the run, so it is generous on purpose.
+# The writer answers four short fields, which is a few hundred tokens of words.
+# The ceiling is far above that because this model thinks before it answers and
+# the thinking is billed inside the ceiling. Generous on purpose: an unused
+# ceiling costs nothing and a ceiling reached kills the run.
 MOST_PROPOSAL_TOKENS = 16000
 
 # One sentence out. A ceiling, not a target.
@@ -336,7 +331,7 @@ class AnthropicModels:
             sentence=gap.sentence,
             solutions=solutions_as_text(solutions),
         )
-        answer, cost = self._parse(
+        answer, cost = self._answer_in_shape(
             WRITER_MODEL, prompt, WrittenProposal, MOST_PROPOSAL_TOKENS
         )
         return (
@@ -368,7 +363,7 @@ class AnthropicModels:
             EmptyAnswer: If nothing parsed, for example a refusal.
             KeyError: If the answer came from a model with no price here.
         """
-        answer, cost = self._parse(
+        answer, cost = self._answer_in_shape(
             SUMMARY_MODEL,
             SUMMARY_PROMPT.format(sentence=sentence),
             PlainSummary,
@@ -376,7 +371,7 @@ class AnthropicModels:
         )
         return answer.summary, cost
 
-    def _parse(
+    def _answer_in_shape(
         self,
         model: str,
         prompt: str,

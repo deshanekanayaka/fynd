@@ -372,8 +372,8 @@ def drop_quotes(connection: psycopg.Connection, quote_ids: list[str]) -> None:
         connection.execute("DELETE FROM quotes WHERE id = ANY(%s)", (quote_ids,))
 
 
-class MissingResearchDomains(Exception):
-    """The database holds no research domain rows, so nothing can be routed."""
+class RunRefused(Exception):
+    """Raised when a run must not start, and nothing has been written."""
 
 
 def refuse_without_research_domains(bookkeeping: psycopg.Connection) -> None:
@@ -387,7 +387,7 @@ def refuse_without_research_domains(bookkeeping: psycopg.Connection) -> None:
             matters, which is what this connection reads.
 
     Raises:
-        MissingResearchDomains: If any name the mapping can produce is not a
+        RunRefused: If any name the mapping can produce is not a
             row, naming the command that writes them.
     """
     held = {
@@ -399,7 +399,7 @@ def refuse_without_research_domains(bookkeeping: psycopg.Connection) -> None:
     }
     missing = [name for name in RESEARCH_DOMAINS if name not in held]
     if missing:
-        raise MissingResearchDomains(
+        raise RunRefused(
             f"{len(missing)} research domain names are not in the database, "
             f"starting with {missing[0]!r}. Run `fynd seed` first."
         )
@@ -490,11 +490,10 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
         )
         open_step = None
 
-    # The research domain names come from `fynd seed`, which is a separate
-    # command, so a database that was migrated and never seeded holds the
-    # column and none of the names. Asked here, before anything is paid for:
-    # the foreign key would otherwise refuse the proposal at step 9, after the
-    # writer and the summary had already been charged for. (14 December)
+    # `fynd migrate` writes the column and `fynd seed` writes the names, so a
+    # database that had only the first holds neither. Asked before anything is
+    # paid for, because the foreign key would otherwise refuse the proposal at
+    # step 9, after two paid calls. (14 December)
     refuse_without_research_domains(bookkeeping)
 
     # Read before this run's own row says finished, so a run never reads its
@@ -834,12 +833,9 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 end("searched", {"found": len(solutions)})
 
                 # 7. Write the proposal, and say its quote again in plain
-                #    words.
-                #    A call that failed after the provider charged for it
-                #    still gets its model_calls row, because the money left
-                #    the account whatever the answer was. Without this the
-                #    cap of issue 4 drifts by every refusal and every
-                #    cut-off answer. (14 December)
+                #    words. A call that failed after the provider charged for
+                #    it still gets its model_calls row, because the money left
+                #    the account whatever the answer was. (14 December)
                 begin("write_proposal", paper_id=paper_id)
                 try:
                     with connection.transaction():
