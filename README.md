@@ -1,18 +1,99 @@
-# Fynd
+<h1 align="center">Fynd</h1>
 
-Fynd turns gaps in research papers into final-year project ideas.
+<h3 align="center">We find a real, unsolved problem inside a research paper,<br>
+and hand you the blueprint to build the solution.</h3>
 
-Researchers write down what is still unsolved, usually in their own conclusions. Fynd finds those sentences, checks that each one is real, and writes each into a project brief. For example, a paper on diabetes care says that no tool predicts a patient's risk level from routine blood tests. The brief then reads: classify diabetic patients by risk level with machine learning. Beside it sit the quoted sentence, the paper link, what already exists, and how the project differs.
+<p align="center">
+  A computer science student has about three weeks to get a final-year project approved.<br>
+  The hard part is not the code. The hard part is finding a problem that is real, still open,<br>
+  and small enough for one person to solve in six months. Researchers already wrote those<br>
+  problems down, in their own papers. Fynd goes and gets them.
+</p>
+
+<p align="center">
+  <a href="#how-it-works">How it works</a> &middot;
+  <a href="#questions">Questions</a> &middot;
+  <a href="#status">Status</a> &middot;
+  <a href="#getting-started">Getting started</a> &middot;
+  <a href="docs/PRD.md">Requirements</a> &middot;
+  <a href="docs/system-design/decisions.md">Design decisions</a>
+</p>
+
+<p align="center">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white">
+  <img alt="Postgres" src="https://img.shields.io/badge/postgres-Neon-336791?style=flat-square&logo=postgresql&logoColor=white">
+  <img alt="Models" src="https://img.shields.io/badge/models-Claude%20Haiku%204.5%20%2B%20Opus%205-D97757?style=flat-square">
+  <img alt="Cost per proposal" src="https://img.shields.io/badge/cost%20per%20proposal-%240.08-16a34a?style=flat-square">
+</p>
+
+---
 
 ## How it works
 
-One run covers one field, and it goes in this order.
+You give Fynd a field. It comes back with project blueprints, and with a written reason for
+everything it threw away on the path. Each arrow below carries what the step hands to the next one.
 
-1. Find papers. Open access, last five years, one field at a time.
-2. Read the full text. Pull out the sentences where the authors say what is still unsolved.
-3. Check the evidence. The paper is recent, the quote appears word for word, the title matches, the link opens. A failed check drops the paper or the quote, before anything paid runs.
-4. Write the proposal. Search for what already exists, then write the brief and score it against the quality rules.
-5. Publish. Approved briefs become static pages. Rejected ones keep their reason.
+<p align="center">
+  <img src="docs/diagrams/how-fynd-works.png" alt="One Fynd run: search papers, read the full text, find the unsolved-problem sentences, prove each one, write the blueprint, score it, publish it" width="100%">
+</p>
+
+The orange steps cost money, and each one names the model that does the work. Everything else is
+free, including step 4, which is why it sits before the writing step rather than after it. Fynd
+never pays to write up a paper it was going to throw away.
+
+Step 4 is the one that separates Fynd from asking a chatbot. A quoted sentence has to appear in
+the paper, character for character, or the quote goes in the bin with a reason next to it.
+
+## Questions
+
+<details>
+<summary><b>How is this different from asking ChatGPT for a project idea?</b></summary>
+
+A chatbot writes an idea that sounds right. Fynd starts from a sentence a researcher published and
+keeps the sentence attached to the idea. The quote has to appear in the paper, character for
+character, and the link has to open, or the proposal is dropped before anyone sees it. You can
+check every claim yourself in about a minute.
+</details>
+
+<details>
+<summary><b>Where does the problem actually come from?</b></summary>
+
+From the papers themselves. Researchers write down what they could not solve, usually in the
+introduction or the conclusion. Fynd searches open-access papers from the last five years, reads
+the full text, and pulls out those sentences. It never writes the problem itself.
+</details>
+
+<details>
+<summary><b>Who is it for?</b></summary>
+
+A computer science student who has to pick a final-year project and has no idea yet. Supervisors
+are not users, but their expectations set the bar: a real problem, evidence behind it, and a build
+that is different from what already exists.
+</details>
+
+<details>
+<summary><b>What does it cost?</b></summary>
+
+Browsing the catalog is free and always will be. One proposal costs $0.0766 in model calls, which
+is measured and not estimated. A student who wants a run on their own topic brings their own model
+key and pays their provider directly. No money reaches the project.
+</details>
+
+<details>
+<summary><b>What stops it from inventing a quote or a dead link?</b></summary>
+
+Four checks, and all four are free to run. The paper has to be recent, the quoted sentence has to
+appear in the full text, the title has to match the record, and the link has to open. A failed
+check throws the paper or the quote away and stores the reason, so a run can be read back later.
+</details>
+
+<details>
+<summary><b>Does a person review the proposals?</b></summary>
+
+Not after launch. A model scores each proposal out of ten and that score is the gate. The owner
+grades twenty proposals by hand once, before launch, to measure how well the score agrees with a
+person. Every rejection keeps its reason.
+</details>
 
 ## Tech stack
 
@@ -22,7 +103,7 @@ One run covers one field, and it goes in this order.
 | Hosting | Cloudflare Pages |
 | Pipeline | Python 3.11 or newer, psycopg |
 | Database | Neon Postgres |
-| Models | Claude Haiku 4.5 reads the gaps and writes the plain summary, Claude Opus 5 writes the proposal |
+| Models | Claude Haiku 4.5 reads the gaps and writes the plain summary, Claude Opus 5 writes the blueprint and scores it |
 | Tests and tooling | pytest, uv |
 | Documentation | Markdown in `docs/` |
 | Run screen | Part of the Next.js front end, reading Neon live |
@@ -31,13 +112,15 @@ One run covers one field, and it goes in this order.
 
 You need Python 3.11 or newer and a Neon Postgres database.
 
-Install Fynd, its dependencies and its test tools. `uv sync` installs the development group, which `uv pip install` does not.
+Install Fynd, its dependencies and its test tools. `uv sync` installs the development group, which
+`uv pip install` does not.
 
 ```
 uv sync
 ```
 
-Create your environment file, then paste your Neon connection string into it. No connection string and no key ever enters the repository.
+Create your environment file, then paste your Neon connection string into it. No connection string
+and no key ever enters the repository.
 
 ```
 cp .env.example .env
@@ -49,7 +132,9 @@ Create the twelve tables. This command is safe to run twice.
 fynd migrate
 ```
 
-Write the three launch domains, their nine seed queries (a seed query is one line of search words for a domain) and the research domains. This command is safe to run twice, and it never switches a dead query back on.
+Write the three launch domains, their nine seed queries (a seed query is one line of search words
+for a domain) and the research domains. This command is safe to run twice, and it never switches a
+dead query back on.
 
 ```
 fynd seed
@@ -67,7 +152,8 @@ Show what this month spent on paid calls, and what is left of the cap.
 fynd spend
 ```
 
-Check the promises the database keeps. The tests write inside a transaction that is rolled back, so they leave nothing behind.
+Check the promises the database keeps. The tests write inside a transaction that is rolled back, so
+they leave nothing behind.
 
 ```
 pytest
