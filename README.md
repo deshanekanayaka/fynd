@@ -34,7 +34,10 @@ You give Fynd a field. It comes back with project blueprints, and with a written
 everything it threw away on the path. Each arrow below carries what the step hands to the next one.
 
 <p align="center">
-  <img src="docs/diagrams/how-fynd-works.png" alt="One Fynd run: search papers, read the full text, find the unsolved-problem sentences, prove each one, write the blueprint, score it, publish it" width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/how-fynd-works-dark.png">
+    <img src="docs/diagrams/how-fynd-works.png" alt="One Fynd run: you pick a field, Fynd searches papers, reads the full text, finds the unsolved-problem sentences, proves each one, compares it against what exists, writes the blueprint, scores it, and publishes it" width="100%">
+  </picture>
 </p>
 
 The orange steps cost money, and each one names the model that does the work. Everything else is
