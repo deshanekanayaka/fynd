@@ -13,7 +13,6 @@ and hand you the blueprint to build the solution.</h3>
 <p align="center">
   <a href="#how-it-works">How it works</a> &middot;
   <a href="#questions">Questions</a> &middot;
-  <a href="#status">Status</a> &middot;
   <a href="#getting-started">Getting started</a> &middot;
   <a href="docs/PRD.md">Requirements</a> &middot;
   <a href="docs/system-design/decisions.md">Design decisions</a>
