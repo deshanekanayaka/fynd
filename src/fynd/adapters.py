@@ -106,6 +106,23 @@ class ProposalDraft:
 
 
 @dataclasses.dataclass(frozen=True)
+class JudgeVerdict:
+    """What the judge said about one written proposal.
+
+    The score and the reason ride together because a rejection with no reason
+    cannot be learned from, and nothing may store one without the other.
+
+    There is no verdict with an empty score. A judge that answered with no
+    number at all is the absence of a verdict, which the pipeline carries as
+    None, and that proposal stays queued with its score box empty.
+    (21 December)
+    """
+
+    score: decimal.Decimal
+    reason: str
+
+
+@dataclasses.dataclass(frozen=True)
 class ModelCost:
     """What one paid call cost, which is one model_calls row.
 
@@ -209,8 +226,16 @@ class Models(Protocol):
         """Say one quoted sentence again in day-to-day words."""
         ...
 
-    def judge(self, draft: ProposalDraft) -> tuple[decimal.Decimal, ModelCost]:
-        """Score a written proposal out of ten."""
+    def judge(
+        self, draft: ProposalDraft, gap: Gap, paper: Paper
+    ) -> tuple[JudgeVerdict, ModelCost]:
+        """Score a written proposal out of ten, and say why.
+
+        The quote and the paper go in beside the draft, because G1 and G2 of
+        docs/PRD.md are claims about evidence and not about writing. A judge
+        shown the draft alone would grade how the proposal reads, which is the
+        partial-input baseline the ticket names.
+        """
         ...
 
 
@@ -264,21 +289,19 @@ def live(connection: psycopg.Connection, bookkeeping: psycopg.Connection) -> Ada
         The bundle of real adapters.
 
     Raises:
-        NotImplementedError: Always, for now. Issues 6 to 12 fill in one
+        NotImplementedError: Always, for now. Issues 6 to 14 fill in one
             adapter each, and this function is where each one is wired in.
-            Four are real already, which are fynd.arxiv.ArxivPaperSearch from
-            issue 5, fynd.fulltext.every_route from issue 6,
+            Four of the six are real, which are fynd.arxiv.ArxivPaperSearch
+            from issue 5, fynd.fulltext.every_route from issue 6,
             fynd.checks.HttpLinkCheck from issue 8, and
-            fynd.models.AnthropicModels, which answers three of its four
-            methods after issue 11. A bundle built on it would die at the
-            judge. A bundle needs all six whole, so this stays unavailable
-            until the solution search of issue 10, the judge of issue 12 and
-            the host of issue 14 join them.
+            fynd.models.AnthropicModels, which answers all four of its methods
+            after issue 12. A bundle needs all six whole, so this stays
+            unavailable until the solution search of issue 10 and the host of
+            issue 14 join them.
     """
     raise NotImplementedError(
-        "The paper search, the full text fetch, the link check, the gap "
-        "sentences, the writer and the summary are real so far, in "
-        "fynd.arxiv, fynd.fulltext, fynd.checks and fynd.models. The solution "
-        "search, the judge and the host are not. Use fynd.stubs.adapters to "
-        "run the whole path with no outside service."
+        "The paper search, the full text fetch, the link check and all four "
+        "paid calls are real, in fynd.arxiv, fynd.fulltext, fynd.checks and "
+        "fynd.models. The solution search and the host are not. Use "
+        "fynd.stubs.adapters to run the whole path with no outside service."
     )

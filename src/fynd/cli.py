@@ -2,6 +2,7 @@
 
 import argparse
 import decimal
+import json
 import os
 import pathlib
 import sys
@@ -181,6 +182,106 @@ def monthly_spend() -> int:
     return 0
 
 
+# Every queued proposal, with the evidence a person needs to grade it. One row
+# per cited quote, because a proposal cites one today and a merged gap of issue
+# 9 will cite several, and one query rather than one per proposal, because every
+# round trip to Neon costs about two hundred milliseconds.
+#
+# Queued and not rejected, because the queue is the pile a person reads. A
+# proposal with no score is in it too, and it shows as an empty score.
+QUEUED_PROPOSALS = """
+SELECT p.id, p.title, p.problem, p.how_it_differs, p.getting_started,
+       p.problem_domain, p.research_domain, p.judge_score, p.judge_reason,
+       q.sentence, q.plain_summary, pap.title, pap.url, pap.year
+FROM proposals p
+LEFT JOIN proposal_quotes pq ON pq.proposal_id = p.id
+LEFT JOIN quotes q ON q.id = pq.quote_id
+LEFT JOIN papers pap ON pap.id = q.paper_id
+WHERE p.status = 'queued'
+ORDER BY p.judge_score DESC NULLS FIRST, p.id, q.id
+"""
+
+
+def read_queue(connection: psycopg.Connection) -> list[dict]:
+    """Read the queued proposals and the quotes each one cites.
+
+    The score comes back as a string rather than a number, because a proposal
+    can carry 7.5 and JSON has no exact decimal. An empty score stays empty,
+    which is what a proposal the judge would not score looks like.
+
+    Args:
+        connection: The open database connection.
+
+    Returns:
+        One mapping per proposal, highest score first and the unscored ones
+        before them, because those are the ones nothing has judged at all.
+    """
+    proposals: list[dict] = []
+    # The proposal the loop is filling in, so each row of a proposal that
+    # cites several quotes adds to one mapping rather than making a new one.
+    holding: dict | None = None
+    for row in connection.execute(QUEUED_PROPOSALS).fetchall():
+        (
+            proposal_id,
+            title,
+            problem,
+            differs,
+            getting_started,
+            problem_domain,
+            research_domain,
+            judge_score,
+            judge_reason,
+            sentence,
+            plain_summary,
+            paper_title,
+            paper_url,
+            paper_year,
+        ) = row
+        if holding is None or holding["id"] != proposal_id:
+            holding = {
+                "id": proposal_id,
+                "title": title,
+                "problem": problem,
+                "how_it_differs": differs,
+                "getting_started": getting_started,
+                "problem_domain": problem_domain,
+                "research_domain": research_domain,
+                "judge_score": None if judge_score is None else str(judge_score),
+                "judge_reason": judge_reason,
+                "quotes": [],
+            }
+            proposals.append(holding)
+        # A proposal with no quote at all would be a bug in the route step,
+        # and the LEFT JOIN shows it as an empty list rather than hiding the
+        # proposal from the page.
+        if sentence is not None:
+            holding["quotes"].append(
+                {
+                    "sentence": sentence,
+                    "plain_summary": plain_summary,
+                    "paper_title": paper_title,
+                    "paper_url": paper_url,
+                    "paper_year": paper_year,
+                }
+            )
+    return proposals
+
+
+def queue() -> int:
+    """Print the queued proposals as JSON, for the grading page to read.
+
+    JSON and not a table, because its reader is the page that issue 16 grades
+    on, and a person reading the terminal wants the page instead.
+
+    Returns:
+        The exit code for the process.
+    """
+    with psycopg.connect(database_url()) as connection:
+        proposals = read_queue(connection)
+    print(json.dumps(proposals, indent=2))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the fynd command.
 
@@ -205,6 +306,9 @@ def main(argv: list[str] | None = None) -> int:
     subcommands.add_parser(
         "spend", help="show what this month has spent against the cap"
     )
+    subcommands.add_parser(
+        "queue", help="print the queued proposals as JSON, for the grading page"
+    )
 
     args = parser.parse_args(argv)
     # Commands raise, and only this entry point exits, so the review screen can
@@ -218,6 +322,8 @@ def main(argv: list[str] | None = None) -> int:
             return fetch_rate()
         if args.command == "spend":
             return monthly_spend()
+        if args.command == "queue":
+            return queue()
         # argparse refuses an unknown command before this line can run.
         return 1
     except (ConfigError, psycopg.Error) as error:

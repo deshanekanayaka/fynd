@@ -1,0 +1,42 @@
+-- Migration 008: the judge's own words, and the one proposal it would not score.
+--
+-- Every statement is conditional, so running this file a second time changes
+-- nothing.
+--
+-- Two changes, both of them issue 12.
+--
+-- judge_reason holds what the judge said about a proposal it kept. A rejected
+-- proposal puts the same kind of sentence in reject_reason instead, because
+-- that column is what the generated status column reads to put the row in the
+-- rejected pile, and a reader asking why a proposal was rejected is asking for
+-- exactly those words. So the judge's reason always lands in one of the two
+-- columns, and which column it landed in says which pile the row is in.
+-- Issue 16 reads them as coalesce(judge_reason, reject_reason). Settled on
+-- 21 December, against the alternative of one column plus a generated line
+-- naming the cut line, which duplicates nothing but makes Fynd write a
+-- sentence nobody asked it for.
+--
+-- judge_reason is empty for a rejected proposal, and for one the judge gave no
+-- number to at all.
+--
+-- judge_score stops being required, which reverses the 28 November entry. That
+-- entry made it required on one test: name a real row that must exist with
+-- that box empty, and if there is none, the box is required. There was none
+-- then. There is one now. When every try of the judge comes back with no
+-- number, issue 12 keeps the proposal and leaves it queued, because the writer
+-- call before it is the expensive one at a measured $0.0766 a proposal, and
+-- throwing the row away would lose work already paid for. The same entry says
+-- dropping a not-null rule later always works, which is why this costs one
+-- line and no data.
+--
+-- The guard moves to the publish step, which already refuses a proposal whose
+-- quote carries no plain summary. An unscored proposal cannot go live, so
+-- nothing reaches a reader with no score behind it.
+--
+-- The range check is untouched. A score still has to sit between nought and
+-- ten, so a parsing slip that reads eighty cannot sort to the top of the
+-- queue. An empty box is not a number and the check passes for it, which is
+-- what lets both rules hold at once.
+ALTER TABLE proposals ADD COLUMN IF NOT EXISTS judge_reason text;
+
+ALTER TABLE proposals ALTER COLUMN judge_score DROP NOT NULL;

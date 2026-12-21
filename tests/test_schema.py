@@ -54,6 +54,7 @@ def insert_proposal(connection, **overrides):
         "problem_domain": "test-domain",
         "research_domain": "computer vision",
         "judge_score": 8,
+        "judge_reason": "the quote states the gap and how it differs is concrete",
         "discovery_run_id": "r1",
     }
     row.update(overrides)
@@ -61,11 +62,12 @@ def insert_proposal(connection, **overrides):
         """
         INSERT INTO proposals (
             id, title, problem, how_it_differs, getting_started,
-            problem_domain, research_domain, judge_score, discovery_run_id
+            problem_domain, research_domain, judge_score, judge_reason,
+            discovery_run_id
         ) VALUES (
             %(id)s, %(title)s, %(problem)s, %(how_it_differs)s,
             %(getting_started)s, %(problem_domain)s, %(research_domain)s,
-            %(judge_score)s, %(discovery_run_id)s
+            %(judge_score)s, %(judge_reason)s, %(discovery_run_id)s
         )
         """,
         row,
@@ -79,7 +81,7 @@ def test_running_the_migration_twice_changes_nothing(connection):
     assert connection.execute(SCHEMA).fetchall() == before
 
 
-def test_exactly_eighteen_columns_accept_null(connection):
+def test_exactly_twenty_columns_accept_null(connection):
     assert [name for (name,) in connection.execute(NULLABLE).fetchall()] == [
         "decisions.reason",
         "discovery_runs.failure_reason",
@@ -90,6 +92,12 @@ def test_exactly_eighteen_columns_accept_null(connection):
         "papers.category",
         "papers.full_text_source",
         "papers.retry_after",
+        # The two of migration 008. judge_reason is empty for a rejected
+        # proposal, because the judge's words go in reject_reason there, and
+        # for one the judge gave no number to. judge_score is empty only for
+        # that second case, and the publish step is what refuses it.
+        "proposals.judge_reason",
+        "proposals.judge_score",
         "proposals.last_verified_at",
         "proposals.published_at",
         "proposals.reject_reason",
@@ -128,10 +136,28 @@ def test_the_database_works_out_which_pile_a_proposal_is_in(rolled_back):
         rolled_back.execute("UPDATE proposals SET reject_reason = 'weak' WHERE id = 'p1'")
 
 
-def test_a_proposal_cannot_be_stored_without_a_score(rolled_back):
+def test_a_proposal_the_judge_would_not_score_is_still_stored_and_queued(
+    rolled_back,
+):
+    # The failure this catches is the one migration 008 undid. While the
+    # column was required, a judge that answered with no number threw away a
+    # proposal the writer had already been paid for.
     insert_domains_and_run(rolled_back)
-    with pytest.raises(psycopg.errors.NotNullViolation):
-        insert_proposal(rolled_back, judge_score=None)
+    insert_proposal(rolled_back, judge_score=None, judge_reason=None)
+    assert rolled_back.execute(
+        "SELECT judge_score, status FROM proposals WHERE id = 'p1'"
+    ).fetchone() == (None, "queued")
+
+
+def test_a_score_outside_nought_to_ten_is_refused(rolled_back):
+    # A parsing slip that read eighty would sort to the top of the review
+    # queue, which is why this guard is on the column and not only in the
+    # shape the answer arrives in.
+    insert_domains_and_run(rolled_back)
+    for proposal_id, score in [("p1", 80), ("p2", -1)]:
+        with pytest.raises(psycopg.errors.CheckViolation):
+            with rolled_back.transaction():
+                insert_proposal(rolled_back, id=proposal_id, judge_score=score)
 
 
 def test_a_paper_cannot_hold_an_invented_outcome(rolled_back):

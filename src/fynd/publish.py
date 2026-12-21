@@ -2,6 +2,7 @@
 the pages are built from it second.
 """
 
+import decimal
 import pathlib
 
 import psycopg
@@ -36,6 +37,31 @@ def refuse_without_summary(proposal_id: str, plain_summary: str | None) -> None:
     if plain_summary is None or not plain_summary.strip():
         raise PublishRefused(
             f"Proposal {proposal_id} cites a quote with no plain summary."
+        )
+
+
+def refuse_without_score(
+    proposal_id: str, judge_score: decimal.Decimal | None
+) -> None:
+    """Refuse a proposal the judge never gave a number to.
+
+    Migration 008 lets the score box sit empty, so that a proposal the judge
+    would not score is kept and queued rather than thrown away. The guard the
+    column used to hold moves here: an unscored proposal is the one thing that
+    must not reach a reader, because the score is the only thing standing
+    between a weak idea and the page. (21 December)
+
+    Args:
+        proposal_id: The proposal going live.
+        judge_score: The score read out of the database.
+
+    Raises:
+        PublishRefused: If the proposal carries no score.
+    """
+    if judge_score is None:
+        raise PublishRefused(
+            f"Proposal {proposal_id} has no judge score. The judge answered "
+            "with no number, so it waits in the queue."
         )
 
 
@@ -135,23 +161,25 @@ def publish(proposal_id: str, adapters: Adapters) -> list[pathlib.Path]:
         The files the host wrote.
 
     Raises:
-        PublishRefused: If the proposal does not exist, if it was rejected, or
-            if a quote it cites has no plain summary. Nothing is written, so
-            the proposal stays queued.
+        PublishRefused: If the proposal does not exist, if it was rejected, if
+            the judge gave it no score, or if a quote it cites has no plain
+            summary. Nothing is written, so the proposal stays queued.
     """
     connection = adapters.connection
 
     row = connection.execute(
-        "SELECT reject_reason FROM proposals WHERE id = %s", (proposal_id,)
+        "SELECT reject_reason, judge_score FROM proposals WHERE id = %s",
+        (proposal_id,),
     ).fetchone()
     if row is None:
         raise PublishRefused(f"There is no proposal with the id {proposal_id}.")
     # A rejected proposal is refused here rather than by the database. The
     # proposals_one_pile check would raise CheckViolation instead, which the
     # caller does not expect and which leaves the transaction unusable.
-    (reject_reason,) = row
+    reject_reason, judge_score = row
     if reject_reason is not None:
         raise PublishRefused(f"Proposal {proposal_id} was rejected: {reject_reason}")
+    refuse_without_score(proposal_id, judge_score)
     cited = connection.execute(
         "SELECT q.plain_summary FROM proposal_quotes pq "
         "JOIN quotes q ON q.id = pq.quote_id WHERE pq.proposal_id = %s",

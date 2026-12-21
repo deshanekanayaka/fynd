@@ -11,6 +11,7 @@ from fynd.adapters import (
     Adapters,
     FullTextResult,
     Gap,
+    JudgeVerdict,
     ModelCost,
     Paper,
     ProposalDraft,
@@ -134,8 +135,20 @@ class StubModels:
             FREE,
         )
 
-    def judge(self, draft: ProposalDraft) -> tuple[decimal.Decimal, ModelCost]:
-        return decimal.Decimal(8), FREE
+    def judge(
+        self, draft: ProposalDraft, gap: Gap, paper: Paper
+    ) -> tuple[JudgeVerdict, ModelCost]:
+        # Eight, which is above the cut line, so a stub run leaves its one
+        # proposal queued. A stub that scored below the line would make every
+        # test of the happy path read a rejected row.
+        return (
+            JudgeVerdict(
+                score=decimal.Decimal(8),
+                reason="the quote states the gap, the link opens, and how it "
+                "differs is concrete",
+            ),
+            FREE,
+        )
 
 
 class StubLinks:

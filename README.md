@@ -154,6 +154,13 @@ Show what this month spent on paid calls, and what is left of the cap.
 fynd spend
 ```
 
+Print every queued idea as JSON, with its judge score, the judge's reason, and the quote and paper
+behind it. The review page reads this.
+
+```
+fynd queue
+```
+
 Check the promises the database keeps. The tests write inside a transaction that is rolled back, so
 they leave nothing behind.
 
