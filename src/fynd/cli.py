@@ -9,7 +9,13 @@ import sys
 
 import psycopg
 
-from fynd.pipeline import monthly_cap_gbp, spent_this_month
+from fynd.adapters import for_discovery
+from fynd.pipeline import (
+    RunRefused,
+    discover,
+    monthly_cap_gbp,
+    spent_this_month,
+)
 from fynd.seed import seed
 
 MIGRATIONS = pathlib.Path(__file__).parent / "migrations"
@@ -80,6 +86,34 @@ def database_url() -> str:
             "Copy .env.example to .env and put your connection string in it."
         )
     return url
+
+
+def model_api_key() -> str:
+    """Find the key the four paid calls are charged to.
+
+    The same two places the connection string comes from, and in the same
+    order, so one .env file holds everything a real run needs.
+
+    Returns:
+        The key.
+
+    Raises:
+        ConfigError: If neither source holds one.
+    """
+    key = os.environ.get("ANTHROPIC_API_KEY")
+    env_file = None
+    if not key:
+        env_file = find_env_file()
+        if env_file:
+            key = read_env_file(env_file).get("ANTHROPIC_API_KEY")
+    if not key:
+        looked_in = env_file or f"{pathlib.Path.cwd()}/.env and every folder above"
+        raise ConfigError(
+            f"No ANTHROPIC_API_KEY. Looked in the environment and in "
+            f"{looked_in}. A discovery run makes four paid calls per "
+            "proposal, so it cannot start without one."
+        )
+    return key
 
 
 def migrate() -> int:
@@ -179,6 +213,59 @@ def monthly_spend() -> int:
         print("The cap is reached, so a run stops before its first paid call.")
     else:
         print(f"{left:.2f} pounds left.")
+    return 0
+
+
+# Where every answer from an outside service is kept, beside the project.
+# A second run then pays nothing to read a paper the first one read, and a
+# paper that was read once can be read again with no network at all.
+CACHE = pathlib.Path("run-cache")
+
+
+def discover_run(problem_domain: str) -> int:
+    """Run one real discovery for one problem domain, and keep what it finds.
+
+    This is the first command that spends money. Every seam is the real one
+    except the two a run never touches, which are the solution search of
+    issue 10 and the host of issue 14.
+
+    Args:
+        problem_domain: The field to search in. It must already be a row in
+            problem_domains, which `fynd seed` writes.
+
+    Returns:
+        The exit code for the process.
+
+    Raises:
+        ConfigError: If there is no key to pay with.
+        RunRefused: If the research domain names were never seeded.
+    """
+    key = model_api_key()
+    # The work transaction is opened here and not inside the pipeline, which
+    # is what turns each step's own transaction() into a savepoint, and it is
+    # what throws the whole run away if a step dies. The record of the run
+    # rides on the other connection, which commits each statement on its own,
+    # and survives that.
+    with (
+        psycopg.connect(database_url()) as connection,
+        psycopg.connect(database_url(), autocommit=True) as bookkeeping,
+        connection.transaction(),
+    ):
+        summary = discover(
+            problem_domain,
+            for_discovery(connection, bookkeeping, CACHE, model_api_key=key),
+        )
+
+    print(f"run {summary.run_id}: {summary.status}")
+    for name, count in summary.step_counts.items():
+        if count:
+            print(f"  {name}: {count}")
+    kept = summary.step_counts["proposals"] - summary.step_counts["rejected"]
+    print(
+        f"{kept} ideas are queued and {summary.step_counts['rejected']} were "
+        "rejected. Read the queued ones with `fynd queue`."
+    )
+    print(f"{summary.spent_this_month_gbp:.4f} pounds spent this month so far.")
     return 0
 
 
@@ -309,6 +396,12 @@ def main(argv: list[str] | None = None) -> int:
     subcommands.add_parser(
         "queue", help="print the queued proposals as JSON, for the grading page"
     )
+    discovering = subcommands.add_parser(
+        "discover", help="run one real discovery, which spends money"
+    )
+    discovering.add_argument(
+        "problem_domain", help="the field to search in, for example agriculture"
+    )
 
     args = parser.parse_args(argv)
     # Commands raise, and only this entry point exits, so the review screen can
@@ -324,9 +417,11 @@ def main(argv: list[str] | None = None) -> int:
             return monthly_spend()
         if args.command == "queue":
             return queue()
+        if args.command == "discover":
+            return discover_run(args.problem_domain)
         # argparse refuses an unknown command before this line can run.
         return 1
-    except (ConfigError, psycopg.Error) as error:
+    except (ConfigError, RunRefused, psycopg.Error) as error:
         print(error, file=sys.stderr)
         return 1
 

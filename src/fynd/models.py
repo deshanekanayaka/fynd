@@ -13,6 +13,7 @@ pipeline writes the model_calls row.
 
 import decimal
 import os
+import re
 import time
 
 import anthropic
@@ -53,6 +54,11 @@ PRICES = {
     GAP_MODEL: (decimal.Decimal("1.00"), decimal.Decimal("5.00")),
     WRITER_MODEL: (decimal.Decimal("5.00"), decimal.Decimal("25.00")),
 }
+
+# The snapshot date an answer's model name ends with, for example the
+# -20251001 of claude-haiku-4-5-20251001. Eight digits exactly, so nothing
+# else at the end of a name is mistaken for one.
+DATED = re.compile(r"-\d{8}$")
 
 # Dollars to the pound, taken on 3 December 2026. The cap of issue 4 is in
 # pounds and providers price in dollars, and the cap is the promise a person
@@ -303,6 +309,31 @@ def solutions_as_text(solutions: list[Solution]) -> str:
     )
 
 
+def priced_as(model: str) -> str:
+    """Work out which row of PRICES one answer's model name is priced by.
+
+    An answer names the exact snapshot it came from, which carries the date
+    it was published, as in claude-haiku-4-5-20251001. The prices are written
+    against the name without it. Measured on 21 December, on the first real
+    call this project ever made: the run died on a model with no price, after
+    the call had already been paid for.
+
+    Only a date is dropped, and nothing else. A name is matched whole first,
+    so a future claude-opus-5-1 is a model nobody wrote a price for and is
+    refused, rather than quietly charged at the price of claude-opus-5.
+
+    Args:
+        model: The model that served the call, as the answer named it.
+
+    Returns:
+        The key to price it by.
+    """
+    if model in PRICES:
+        return model
+    undated = DATED.sub("", model)
+    return undated if undated in PRICES else model
+
+
 def cost_of(model: str, tokens_in: int, tokens_out: int, duration_ms: int) -> ModelCost:
     """Work out what one call cost, in pounds.
 
@@ -313,13 +344,15 @@ def cost_of(model: str, tokens_in: int, tokens_out: int, duration_ms: int) -> Mo
         duration_ms: How long the call took.
 
     Returns:
-        The facts of one model_calls row.
+        The facts of one model_calls row. The model is recorded exactly as
+        the answer named it, snapshot date and all, even though the price
+        comes from the name without it.
 
     Raises:
         KeyError: If that model has no price here. Failing is right, because a
             call with no price spends money the monthly cap cannot see.
     """
-    input_price, output_price = PRICES[model]
+    input_price, output_price = PRICES[priced_as(model)]
     dollars = (
         decimal.Decimal(tokens_in) * input_price
         + decimal.Decimal(tokens_out) * output_price
@@ -338,14 +371,22 @@ class AnthropicModels:
 
     gap_prompt_version = GAP_PROMPT_VERSION
 
-    def __init__(self, client: anthropic.Anthropic | None = None):
+    def __init__(
+        self,
+        client: anthropic.Anthropic | None = None,
+        api_key: str | None = None,
+    ):
         """
         Args:
             client: What makes the calls. A test hands in its own, so the
                 suite stays offline and spends nothing.
+            api_key: The key to pay with. The command reads it out of the
+                same .env file the connection string comes from, and it
+                falls back to the environment, so a scheduled run needs no
+                file on disk.
         """
         self.client = client or anthropic.Anthropic(
-            api_key=os.environ.get("ANTHROPIC_API_KEY")
+            api_key=api_key or os.environ.get("ANTHROPIC_API_KEY")
         )
 
     def find_gap_sentences(self, paper: str) -> tuple[list[str], ModelCost]:

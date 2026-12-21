@@ -277,6 +277,84 @@ class Adapters:
     host: Host
 
 
+class NoSolutionSearch:
+    """The solution search, until issue 10 builds one.
+
+    It finds nothing, which is the truth: no service is asked. The writer is
+    told so in a sentence by fynd.models, and a proposal page says the same
+    thing to a reader, so the empty list is carried rather than hidden.
+    """
+
+    def search(self, gap: Gap) -> list[Solution]:
+        return []
+
+
+class NoHost:
+    """The host, until issue 14 builds one.
+
+    A discovery run never publishes, so a bundle built for one carries this
+    and nothing breaks. Publishing with it says which ticket is missing
+    instead of failing somewhere inside the build.
+    """
+
+    def publish(self, site: SiteExport) -> list[pathlib.Path]:
+        """
+        Raises:
+            NotImplementedError: Always. The real host is issue 14.
+        """
+        raise NotImplementedError(
+            "There is no host yet. Issue 14 builds it. Use "
+            "fynd.stubs.StubHost to write the pages to a local folder."
+        )
+
+
+def for_discovery(
+    connection: psycopg.Connection,
+    bookkeeping: psycopg.Connection,
+    cache_dir: pathlib.Path,
+    model_api_key: str | None = None,
+) -> Adapters:
+    """Build the bundle one real discovery run needs.
+
+    Every seam a run touches is the real one: arXiv, the four full text
+    routes, the link check and the four paid calls. The two a run never
+    touches are not. The solution search finds nothing until issue 10, and
+    the host refuses until issue 14, which is also when `live` below can
+    answer at all.
+
+    Args:
+        connection: The open database connection the run writes through. The
+            caller owns the transaction and nothing here commits it.
+        bookkeeping: The connection that commits on its own, for the record
+            of the run and what it spent.
+        cache_dir: Where every answer from an outside service is kept, so a
+            second run pays nothing to read the same paper again.
+        model_api_key: The key the four paid calls are charged to, or None
+            to read it from the environment.
+
+    Returns:
+        The bundle, ready to pass to discover.
+    """
+    # Imported here and not at the top of the file, because every one of
+    # these modules imports the records above, and a top-level import would
+    # close the circle.
+    from fynd.arxiv import ArxivPaperSearch
+    from fynd.checks import HttpLinkCheck
+    from fynd.fulltext import every_route
+    from fynd.models import AnthropicModels
+
+    return Adapters(
+        connection=connection,
+        bookkeeping=bookkeeping,
+        papers=ArxivPaperSearch(cache_dir / "arxiv-search"),
+        full_text=every_route(cache_dir / "full-text"),
+        solutions=NoSolutionSearch(),
+        models=AnthropicModels(api_key=model_api_key),
+        links=HttpLinkCheck(),
+        host=NoHost(),
+    )
+
+
 def live(connection: psycopg.Connection, bookkeeping: psycopg.Connection) -> Adapters:
     """Build the bundle that talks to the real services.
 

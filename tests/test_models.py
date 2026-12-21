@@ -139,6 +139,25 @@ def test_the_call_is_timed():
     assert cost.duration_ms >= 0
 
 
+def test_a_model_named_with_its_snapshot_date_is_still_priced():
+    # Measured on 21 December, on the first real call this project made. The
+    # answer named claude-haiku-4-5-20251001 and the prices are written
+    # against claude-haiku-4-5, so the run died on a call already paid for.
+    cost = models.cost_of("claude-haiku-4-5-20251001", 1_000_000, 0, 10)
+    assert cost.cost_gbp == decimal.Decimal(1) / models.DOLLARS_TO_THE_POUND
+    # Recorded exactly as the answer named it, so the row still says which
+    # snapshot served the call.
+    assert cost.model == "claude-haiku-4-5-20251001"
+
+
+def test_a_later_model_in_the_same_family_is_not_priced_as_the_old_one():
+    # Only a date is dropped. A future claude-opus-5-1 is a model nobody
+    # wrote a price for, and charging it at the price of claude-opus-5 would
+    # spend money the monthly cap counts wrongly.
+    with pytest.raises(KeyError):
+        models.cost_of("claude-opus-5-1", 10, 10, 10)
+
+
 def test_a_model_with_no_price_is_refused_rather_than_guessed():
     # A call whose price nobody wrote down would spend money the monthly cap
     # cannot see, so it fails instead.

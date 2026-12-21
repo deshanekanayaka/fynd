@@ -154,6 +154,14 @@ Show what this month spent on paid calls, and what is left of the cap.
 fynd spend
 ```
 
+Run one real discovery for one problem domain, and keep what it finds. This is the only command
+that spends money. It makes four paid calls per idea, which measured $0.0766, and it stops on its
+own when the month reaches the cap. It needs ANTHROPIC_API_KEY in the same .env file.
+
+```
+fynd discover agriculture
+```
+
 Print every queued idea as JSON, with its judge score, the judge's reason, and the quote and paper
 behind it. The review page reads this.
 

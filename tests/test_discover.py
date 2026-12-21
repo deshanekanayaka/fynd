@@ -13,9 +13,11 @@ import decimal
 import pytest
 
 from fynd import stubs
-from fynd.adapters import JudgeVerdict, ModelCost
+from fynd.adapters import Gap, JudgeVerdict, ModelCost, for_discovery
+from fynd.arxiv import ArxivPaperSearch
+from fynd.checks import HttpLinkCheck
 from fynd.cli import FETCH_RATE, main, read_queue
-from fynd.models import EmptyAnswer
+from fynd.models import AnthropicModels, EmptyAnswer
 from fynd.pipeline import (
     JUDGE_TRIES,
     LOWEST_SCORE_KEPT,
@@ -28,6 +30,7 @@ from fynd.pipeline import (
     new_id,
     record_cost,
     refuse_without_research_domains,
+    spent_this_month,
     start_run,
 )
 
@@ -345,6 +348,7 @@ def test_a_failed_run_keeps_its_record_and_nothing_else(seeded, bookkeeping, tmp
 
 def test_the_fetch_rate_is_one_query(rolled_back):
     """The number issue 6 is measured by: the share each route read."""
+    before = dict(rolled_back.execute(FETCH_RATE).fetchall())
     for source_id, route, outcome in [
         ("rate-1", "arxiv html", "used"),
         ("rate-2", "arxiv html", "no_gap"),
@@ -363,12 +367,19 @@ def test_the_fetch_rate_is_one_query(rolled_back):
             (new_id(), source_id, route, outcome),
         )
 
-    assert rolled_back.execute(FETCH_RATE).fetchall() == [
-        ("arxiv html", 2),
-        ("dropped", 2),
-        ("pubmed central xml", 1),
-        ("repository pdf", 1),
-    ]
+    # The difference these seven rows make, and not the whole table. Real
+    # runs put real papers in it, and an assertion on the total only ever
+    # passed while the database was empty. (21 December)
+    after = dict(rolled_back.execute(FETCH_RATE).fetchall())
+    assert {
+        route: after.get(route, 0) - before.get(route, 0)
+        for route in ["arxiv html", "dropped", "pubmed central xml", "repository pdf"]
+    } == {
+        "arxiv html": 2,
+        "dropped": 2,
+        "pubmed central xml": 1,
+        "repository pdf": 1,
+    }
 
 
 class InventingModels(stubs.StubModels):
@@ -431,6 +442,10 @@ def test_a_run_stops_when_the_month_has_already_spent_the_cap(
     # across runs, so a run that starts after the month is spent buys nothing,
     # even though it has spent nothing itself.
     monkeypatch.setenv("FYND_MONTHLY_CAP_GBP", "0.50")
+    # Whatever real runs have already spent this month, which this test adds
+    # a pound to. Read first, because the cap is a running total and not a
+    # number that starts at nought. (21 December)
+    before = spent_this_month(bookkeeping)
     earlier_run = start_run(bookkeeping, "test-domain")
     record_cost(
         bookkeeping,
@@ -452,15 +467,21 @@ def test_a_run_stops_when_the_month_has_already_spent_the_cap(
     # Stopped before the call, so no quote and no proposal was paid for.
     assert summary.step_counts["quotes"] == 0
     assert summary.proposal_ids == []
-    assert summary.spent_this_month_gbp == decimal.Decimal("1.00")
+    # Compared in pence. Postgres keeps more digits than Python's decimal
+    # arithmetic does by default, so adding the two in Python rounds the
+    # total and an exact comparison fails on a sum that is really equal.
+    assert round(summary.spent_this_month_gbp - before, 2) == decimal.Decimal("1.00")
 
 
 def test_a_run_reports_what_the_month_has_spent(seeded, bookkeeping, tmp_path):
+    before = spent_this_month(bookkeeping)
+
     summary = discover("test-domain", stubs.adapters(seeded, bookkeeping, tmp_path))
 
-    # The stubs are free, so the month's total is whatever was spent before
-    # this run, which in a test database is nothing.
-    assert summary.spent_this_month_gbp == decimal.Decimal(0)
+    # The stubs are free, so the month's total is exactly what it was before
+    # this run. Read and not assumed to be nought: real runs spend real money
+    # into the same table. (21 December)
+    assert summary.spent_this_month_gbp == before
     assert summary.step_counts["capped_by_money"] == 0
 
 
@@ -722,9 +743,12 @@ def test_the_queue_carries_the_evidence_a_person_grades_on(
     adapters = stubs.adapters(seeded, bookkeeping, tmp_path)
     proposal_id = discover("test-domain", adapters).proposal_ids[0]
 
-    queue = read_queue(seeded)
+    # This run's proposal out of the whole queue, because the queue is every
+    # queued idea in the database and real runs put real ones in it.
+    # (21 December)
+    queue = [one for one in read_queue(seeded) if one["id"] == proposal_id]
 
-    assert [proposal["id"] for proposal in queue] == [proposal_id]
+    assert len(queue) == 1
     graded = queue[0]
     assert graded["judge_score"] == "8"
     assert graded["judge_reason"].startswith("the quote states the gap")
@@ -741,9 +765,11 @@ def test_a_rejected_proposal_is_not_in_the_queue(seeded, bookkeeping, tmp_path):
         stubs.adapters(seeded, bookkeeping, tmp_path), models=HarshJudge()
     )
 
-    discover("test-domain", adapters)
+    summary = discover("test-domain", adapters)
 
-    assert read_queue(seeded) == []
+    assert [
+        one["id"] for one in read_queue(seeded) if one["id"] in summary.proposal_ids
+    ] == []
 
 
 def test_a_reused_quote_still_meets_the_months_cap_before_the_writer(
@@ -789,3 +815,26 @@ def test_a_reused_quote_still_meets_the_months_cap_before_the_writer(
     assert summary.step_counts["capped_by_money"] == 1
     assert summary.step_counts["proposals"] == 0
     assert counting.gap_calls == 0
+
+
+def test_a_real_run_has_no_stub_on_the_path_it_takes(tmp_path):
+    # The failure this catches is a bundle that looks real and quietly asks
+    # a stub for its papers, which would fill the catalog with the one
+    # invented crop disease paper and nobody would see it until the page was
+    # already live.
+    bundle = for_discovery(None, None, tmp_path, model_api_key="not-a-real-key")
+
+    assert isinstance(bundle.papers, ArxivPaperSearch)
+    assert isinstance(bundle.links, HttpLinkCheck)
+    assert isinstance(bundle.models, AnthropicModels)
+    assert bundle.full_text.__class__.__name__ == "FirstRouteThatReads"
+
+    # The two a discovery run never touches, each naming the ticket that
+    # builds it. Nothing found is the truth today, and the writer is told so
+    # in a sentence rather than handed an empty space.
+    assert bundle.solutions.search(GAP_FOR_THE_BUNDLE) == []
+    with pytest.raises(NotImplementedError):
+        bundle.host.publish(None)
+
+
+GAP_FOR_THE_BUNDLE = Gap(sentence=stubs.GAP_SENTENCE, paper_section="5 Conclusion")
