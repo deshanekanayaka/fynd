@@ -73,7 +73,13 @@ def test_a_paper_older_than_the_window_is_dropped_before_it_is_read(
     # from the search, so no route was tried and no model was paid.
     assert models.gap_calls == 0
     assert summary.step_counts["unreadable"] == 0
-    assert seeded.execute("SELECT count(*) FROM quotes").fetchone() == (0,)
+    # This run's own quotes, and not every quote in the database. The table
+    # holds real rows from real runs, and a count over the whole of it only
+    # ever passed while the database was empty. (21 December)
+    assert seeded.execute(
+        "SELECT count(*) FROM quotes WHERE discovery_run_id = %s",
+        (summary.run_id,),
+    ).fetchone() == (0,)
     # No retry date, because a paper never gets younger and a later run must
     # skip it for good.
     assert seeded.execute(OUTCOME, ("stub-paper-1",)).fetchone() == ("too_old", None)
@@ -121,8 +127,11 @@ def test_a_paper_whose_text_is_not_that_paper_is_dropped(
     )
     # The quote was stored before the title was checked, and its row goes with
     # the paper, because that sentence was taken out of a document this paper
-    # is not.
-    assert seeded.execute("SELECT count(*) FROM quotes").fetchone() == (0,)
+    # is not. Scoped to this run, like the count above.
+    assert seeded.execute(
+        "SELECT count(*) FROM quotes WHERE discovery_run_id = %s",
+        (summary.run_id,),
+    ).fetchone() == (0,)
     assert summary.step_counts["quotes"] == 1
     step, outcome, _ = step_rows(bookkeeping, summary.run_id)[-1]
     assert (step, outcome) == ("check_title", "title_mismatch")

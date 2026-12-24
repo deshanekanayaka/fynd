@@ -1,4 +1,4 @@
-"""The three paid calls, against a fake client.
+"""The four paid calls, against a fake client.
 
 The suite never reaches Anthropic and never spends anything. Every test hands
 the adapter its own client, which records what it was asked for and answers
@@ -11,7 +11,7 @@ import decimal
 import pytest
 
 from fynd import models
-from fynd.adapters import Gap, Solution
+from fynd.adapters import Gap, Paper, ProposalDraft, Solution
 
 PAPER = (
     "5 Conclusion\n"
@@ -139,6 +139,25 @@ def test_the_call_is_timed():
     assert cost.duration_ms >= 0
 
 
+def test_a_model_named_with_its_snapshot_date_is_still_priced():
+    # Measured on 21 December, on the first real call this project made. The
+    # answer named claude-haiku-4-5-20251001 and the prices are written
+    # against claude-haiku-4-5, so the run died on a call already paid for.
+    cost = models.cost_of("claude-haiku-4-5-20251001", 1_000_000, 0, 10)
+    assert cost.cost_gbp == decimal.Decimal(1) / models.DOLLARS_TO_THE_POUND
+    # Recorded exactly as the answer named it, so the row still says which
+    # snapshot served the call.
+    assert cost.model == "claude-haiku-4-5-20251001"
+
+
+def test_a_later_model_in_the_same_family_is_not_priced_as_the_old_one():
+    # Only a date is dropped. A future claude-opus-5-1 is a model nobody
+    # wrote a price for, and charging it at the price of claude-opus-5 would
+    # spend money the monthly cap counts wrongly.
+    with pytest.raises(KeyError):
+        models.cost_of("claude-opus-5-1", 10, 10, 10)
+
+
 def test_a_model_with_no_price_is_refused_rather_than_guessed():
     # A call whose price nobody wrote down would spend money the monthly cap
     # cannot see, so it fails instead.
@@ -153,12 +172,6 @@ def test_an_answer_that_was_cut_off_is_not_read_as_an_empty_paper():
     adapter, _ = answering(None, stop_reason="max_tokens")
     with pytest.raises(models.TruncatedAnswer):
         adapter.find_gap_sentences(PAPER)
-
-
-def test_the_judge_says_which_ticket_owns_it():
-    adapter, _ = answering([])
-    with pytest.raises(NotImplementedError):
-        adapter.judge(None)
 
 
 # The writer and the plain summary of issue 11. Both go through one shared
@@ -319,3 +332,119 @@ def test_a_summary_that_never_arrived_is_a_fault():
     adapter, _ = writing(None, served_by="claude-haiku-4-5")
     with pytest.raises(models.EmptyAnswer):
         adapter.plain_summary(GAP.sentence)
+
+
+# The judge of issue 12. It goes through the same shared call as the writer and
+# the summary, so these tests prove what it is shown, what it refuses, and that
+# the score and the reason always arrive together.
+
+PAPER_ROW = Paper(
+    source_id="2510.24650v1",
+    title="Crop disease detection in three fields",
+    authors=("Ada Lovelace",),
+    year=2025,
+    url="https://arxiv.org/abs/2510.24650v1",
+    category="cs.CV",
+)
+
+DRAFT = ProposalDraft(
+    title="Spot crop disease from drone photographs",
+    problem="A large farm cannot inspect every row of plants by hand.",
+    how_it_differs="It reads photographs taken from the air.",
+    getting_started="Start with a public set of labelled crop photographs.",
+)
+
+
+def judging(answer, stop_reason="end_turn"):
+    """An adapter whose client answers the judge with this."""
+    client = FakeClient(
+        FakeResponse(answer, FakeUsage(1200, 400), stop_reason, "claude-opus-5")
+    )
+    return models.AnthropicModels(client=client), client
+
+
+def test_the_quote_and_the_paper_reach_the_judge_beside_the_proposal():
+    # The partial-input baseline. Four of the five goals the judge scores
+    # against are claims about evidence, so a judge shown the draft alone
+    # would be grading how the proposal reads.
+    adapter, client = judging(models.JudgedProposal(score=8, reason="the gap is real"))
+    adapter.judge(DRAFT, GAP, PAPER_ROW)
+    sent = client.messages.asked["messages"][0]["content"]
+    assert GAP.sentence in sent
+    assert PAPER_ROW.title in sent
+    assert PAPER_ROW.url in sent
+    assert DRAFT.getting_started in sent
+
+
+def test_every_band_of_the_scale_is_written_out_for_the_judge():
+    # A score out of ten with no rubric is a mood, and nothing could then say
+    # whether an 8 this week means what an 8 meant last week.
+    adapter, client = judging(models.JudgedProposal(score=8, reason="the gap is real"))
+    adapter.judge(DRAFT, GAP, PAPER_ROW)
+    sent = client.messages.asked["messages"][0]["content"]
+    for band in ["8 to 10:", "6 to 7:", "4 to 5:", "2 to 3:", "0 to 1:"]:
+        assert band in sent
+
+
+def test_the_judge_is_told_not_to_reward_a_longer_answer():
+    # Verbosity bias. These four fields are meant to be short, so a rubric
+    # with no rule against length would quietly reward padding.
+    adapter, client = judging(models.JudgedProposal(score=8, reason="the gap is real"))
+    adapter.judge(DRAFT, GAP, PAPER_ROW)
+    sent = client.messages.asked["messages"][0]["content"]
+    assert "Judge the evidence and not the writing" in sent
+
+
+def test_the_strong_model_judges_the_proposal():
+    # Since the 3 December decision removed the review queue, this score is
+    # the only thing between a weak idea and a student reading it.
+    adapter, client = judging(models.JudgedProposal(score=8, reason="the gap is real"))
+    _, cost = adapter.judge(DRAFT, GAP, PAPER_ROW)
+    assert client.messages.asked["model"] == "claude-opus-5"
+    assert cost.model == "claude-opus-5"
+    assert cost.cost_gbp > 0
+
+
+def test_the_score_and_the_reason_arrive_together():
+    # A rejection with no reason cannot be learned from, so the shape holds
+    # both or the answer does not parse at all.
+    adapter, _ = judging(
+        models.JudgedProposal(
+            score=3, reason="the quote names the field the paper is in, not a gap"
+        )
+    )
+    verdict, _ = adapter.judge(DRAFT, GAP, PAPER_ROW)
+    assert verdict.score == decimal.Decimal(3)
+    assert verdict.reason == "the quote names the field the paper is in, not a gap"
+    assert "reason" in models.JudgedProposal.model_fields
+
+
+def test_a_score_outside_nought_to_ten_is_asked_again_and_still_costs():
+    # The failure this catches is a measured one. A numeric bound put in the
+    # shape is dropped by the provider and written into the field's
+    # description, so eighty comes back parsed and only then fails, inside the
+    # call and before its cost can be read. Then the money would be spent with
+    # no model_calls row behind it.
+    adapter, _ = judging(models.JudgedProposal(score=80, reason="excellent"))
+    with pytest.raises(models.EmptyAnswer) as failure:
+        adapter.judge(DRAFT, GAP, PAPER_ROW)
+    assert "80" in str(failure.value)
+    assert failure.value.cost.cost_gbp > 0
+
+
+def test_a_judge_answer_that_never_arrived_is_asked_again_and_not_scored_zero():
+    # A refusal read as a zero would reject a proposal on an answer the judge
+    # never gave. The caller asks again, because only it can write the
+    # model_calls row for each paid try.
+    adapter, _ = judging(None)
+    with pytest.raises(models.EmptyAnswer) as failure:
+        adapter.judge(DRAFT, GAP, PAPER_ROW)
+    assert failure.value.cost.cost_gbp > 0
+
+
+def test_a_judge_answer_that_was_cut_off_says_to_raise_the_ceiling():
+    adapter, _ = judging(None, stop_reason="max_tokens")
+    with pytest.raises(models.TruncatedAnswer) as failure:
+        adapter.judge(DRAFT, GAP, PAPER_ROW)
+    assert "claude-opus-5" in str(failure.value)
+

@@ -1,7 +1,7 @@
 """The paid calls, and what each one costs.
 
-One class stands behind the Models seam. The gap sentences, the writer and the
-plain summary are real. The judge belongs to issue 12.
+One class stands behind the Models seam, and all four of its calls are real:
+the gap sentences, the writer, the plain summary and the judge.
 
 Every answer arrives in a fixed shape, so nothing here reads English to find
 out what a model said. A shape is all it guarantees, which is why the
@@ -13,12 +13,20 @@ pipeline writes the model_calls row.
 
 import decimal
 import os
+import re
 import time
 
 import anthropic
 import pydantic
 
-from fynd.adapters import Gap, ModelCost, ProposalDraft, Solution
+from fynd.adapters import (
+    Gap,
+    JudgeVerdict,
+    ModelCost,
+    Paper,
+    ProposalDraft,
+    Solution,
+)
 
 # Settled on 3 December against measured runs. On one 5,445 word paper this
 # model returned nine gap sentences for $0.017, where the strong model
@@ -35,12 +43,22 @@ WRITER_MODEL = "claude-opus-5"
 # in the pipeline, so the cheap model does it. (3 December)
 SUMMARY_MODEL = "claude-haiku-4-5"
 
+# The judge, named in the 3 December table beside the writer. The strong model
+# for the same reason: since the 3 December decision removed the review queue,
+# this score is the only thing between a weak idea and a student reading it.
+JUDGE_MODEL = "claude-opus-5"
+
 # Dollars per million tokens, input then output, from Anthropic's pricing page
 # on 14 December 2026.
 PRICES = {
     GAP_MODEL: (decimal.Decimal("1.00"), decimal.Decimal("5.00")),
     WRITER_MODEL: (decimal.Decimal("5.00"), decimal.Decimal("25.00")),
 }
+
+# The snapshot date an answer's model name ends with, for example the
+# -20251001 of claude-haiku-4-5-20251001. Eight digits exactly, so nothing
+# else at the end of a name is mistaken for one.
+DATED = re.compile(r"-\d{8}$")
 
 # Dollars to the pound, taken on 3 December 2026. The cap of issue 4 is in
 # pounds and providers price in dollars, and the cap is the promise a person
@@ -115,6 +133,57 @@ SUMMARY_PROMPT = (
     "SENTENCE: {sentence}"
 )
 
+# The question that scores one written proposal out of ten. The five goals it
+# names are G1 to G5 of docs/PRD.md, which are correct links, specific
+# evidence, accurate plain summaries, defensible proposals and fast to a
+# shortlist.
+#
+# Every band on the scale carries a written meaning. A score out of ten with no
+# rubric is a mood, and nothing could then say whether an 8 this week means
+# what an 8 meant last week, which is the calibration issue 16 measures.
+#
+# The bands break between 3 and 4, where the cut line of fynd.pipeline sits, so
+# the model is never asked to put a proposal in a band that straddles the line.
+#
+# The length rule is there for verbosity bias, which is a judge scoring a
+# longer answer higher for being longer. These four fields are meant to be
+# short, so without the rule the rubric would quietly reward padding.
+JUDGE_PROMPT = (
+    "You grade final-year project proposals written for computer science "
+    "students. Below is one proposal, the sentence it was built from, copied "
+    "word for word out of a published paper, and the paper itself.\n\n"
+    "Score the proposal out of ten against five goals. One, the paper is real "
+    "and the quoted sentence is in it. Two, the sentence states a gap, a "
+    "limitation or an unsolved problem, and not merely the field the paper "
+    "sits in. Three, the proposal claims nothing the sentence does not "
+    "support. Four, it says what it builds and how that differs from what "
+    "exists. Five, a student could start on it from what is written here.\n\n"
+    "The scale.\n"
+    "8 to 10: the sentence states a real gap, every claim in the proposal "
+    "follows from it, and the first step names something a student can go "
+    "and get.\n"
+    "6 to 7: the gap is real and the project is buildable, but one claim "
+    "reaches past the sentence, or the first step is vague.\n"
+    "4 to 5: the gap is real and the project is too broad to start on, or "
+    "how it differs is not said.\n"
+    "2 to 3: the sentence names the field the paper is in rather than a gap, "
+    "or the project only restates what the paper already did.\n"
+    "0 to 1: the sentence states no gap at all, or the proposal claims "
+    "things the sentence does not support.\n\n"
+    "Then give your reason in one or two sentences, naming what decided the "
+    "score. A reason that only repeats the score teaches nobody anything.\n\n"
+    "Judge the evidence and not the writing. A short proposal is not worse "
+    "for being short, and a fluent one is not better for being fluent.\n\n"
+    "PAPER: {paper_title} ({paper_year}), {paper_url}\n"
+    "SECTION OF THE PAPER: {section}\n"
+    "QUOTED SENTENCE: {sentence}\n\n"
+    "PROPOSAL\n"
+    "title: {title}\n"
+    "problem: {problem}\n"
+    "how it differs: {how_it_differs}\n"
+    "getting started: {getting_started}"
+)
+
 # Room for several times the largest answer measured, which was thirty eight
 # sentences. A ceiling, not a target.
 MOST_ANSWER_TOKENS = 8000
@@ -127,6 +196,18 @@ MOST_PROPOSAL_TOKENS = 16000
 
 # One sentence out. A ceiling, not a target.
 MOST_SUMMARY_TOKENS = 1000
+
+# The ends of the scale the rubric above is written on. The column carries the
+# same rule as a check constraint, so a score outside them never reaches the
+# database whichever writer sends it.
+LOWEST_SCORE = 0
+HIGHEST_SCORE = 10
+
+# A number and two sentences out, from a model that thinks before it answers
+# and is billed for that thinking inside the ceiling. The same ceiling as the
+# writer, and for the same reason: an unused ceiling costs nothing and a
+# ceiling reached kills the run.
+MOST_JUDGE_TOKENS = 16000
 
 
 class PaidCallFailed(Exception):
@@ -190,6 +271,27 @@ class PlainSummary(pydantic.BaseModel):
     summary: str
 
 
+class JudgedProposal(pydantic.BaseModel):
+    """The shape every answer to JUDGE_PROMPT has to arrive in.
+
+    The score is a whole number, because every band of the rubric is a whole
+    number. The column stays numeric so the cut line can sit between two of
+    them, which is what lets issue 16 move the line by half a point.
+
+    No range here, and the reason is measured. The provider drops a numeric
+    bound from the shape it is sent and writes it into the field's
+    description instead, so a score of eighty would come back parsed and only
+    then fail, as a validation error raised inside the call, before the cost
+    of that call can be read. Then the money would be spent with no
+    model_calls row to show it. The judge checks the range itself, on the
+    answer it already holds, and the column is the guard that cannot be got
+    round. (21 December)
+    """
+
+    score: int
+    reason: str
+
+
 def solutions_as_text(solutions: list[Solution]) -> str:
     """Write the existing solutions out for the writer prompt.
 
@@ -207,6 +309,31 @@ def solutions_as_text(solutions: list[Solution]) -> str:
     )
 
 
+def priced_as(model: str) -> str:
+    """Work out which row of PRICES one answer's model name is priced by.
+
+    An answer names the exact snapshot it came from, which carries the date
+    it was published, as in claude-haiku-4-5-20251001. The prices are written
+    against the name without it. Measured on 21 December, on the first real
+    call this project ever made: the run died on a model with no price, after
+    the call had already been paid for.
+
+    Only a date is dropped, and nothing else. A name is matched whole first,
+    so a future claude-opus-5-1 is a model nobody wrote a price for and is
+    refused, rather than quietly charged at the price of claude-opus-5.
+
+    Args:
+        model: The model that served the call, as the answer named it.
+
+    Returns:
+        The key to price it by.
+    """
+    if model in PRICES:
+        return model
+    undated = DATED.sub("", model)
+    return undated if undated in PRICES else model
+
+
 def cost_of(model: str, tokens_in: int, tokens_out: int, duration_ms: int) -> ModelCost:
     """Work out what one call cost, in pounds.
 
@@ -217,13 +344,15 @@ def cost_of(model: str, tokens_in: int, tokens_out: int, duration_ms: int) -> Mo
         duration_ms: How long the call took.
 
     Returns:
-        The facts of one model_calls row.
+        The facts of one model_calls row. The model is recorded exactly as
+        the answer named it, snapshot date and all, even though the price
+        comes from the name without it.
 
     Raises:
         KeyError: If that model has no price here. Failing is right, because a
             call with no price spends money the monthly cap cannot see.
     """
-    input_price, output_price = PRICES[model]
+    input_price, output_price = PRICES[priced_as(model)]
     dollars = (
         decimal.Decimal(tokens_in) * input_price
         + decimal.Decimal(tokens_out) * output_price
@@ -242,14 +371,22 @@ class AnthropicModels:
 
     gap_prompt_version = GAP_PROMPT_VERSION
 
-    def __init__(self, client: anthropic.Anthropic | None = None):
+    def __init__(
+        self,
+        client: anthropic.Anthropic | None = None,
+        api_key: str | None = None,
+    ):
         """
         Args:
             client: What makes the calls. A test hands in its own, so the
                 suite stays offline and spends nothing.
+            api_key: The key to pay with. The command reads it out of the
+                same .env file the connection string comes from, and it
+                falls back to the environment, so a scheduled run needs no
+                file on disk.
         """
         self.client = client or anthropic.Anthropic(
-            api_key=os.environ.get("ANTHROPIC_API_KEY")
+            api_key=api_key or os.environ.get("ANTHROPIC_API_KEY")
         )
 
     def find_gap_sentences(self, paper: str) -> tuple[list[str], ModelCost]:
@@ -433,5 +570,64 @@ class AnthropicModels:
             )
         return answer, cost
 
-    def judge(self, draft: ProposalDraft) -> tuple[decimal.Decimal, ModelCost]:
-        raise NotImplementedError("The judge belongs to issue 12.")
+    def judge(
+        self, draft: ProposalDraft, gap: Gap, paper: Paper
+    ) -> tuple[JudgeVerdict, ModelCost]:
+        """Score a written proposal out of ten, and say why.
+
+        The quote and the paper go in beside the draft. Four of the five goals
+        this scores against are claims about evidence rather than about
+        writing, so a judge shown the draft alone would be grading how the
+        proposal reads. That is the partial-input baseline, and it is
+        measurable: score the same proposals with the quote and the paper
+        taken away, and if the scores barely move, the judge is reading the
+        prose and not the evidence.
+
+        One call. Asking again is the caller's decision, because only the
+        pipeline can write the model_calls row for each try, and each try is
+        paid for.
+
+        Args:
+            draft: The four written fields, from the writer.
+            gap: The quoted sentence, and the section it sits under.
+            paper: The paper the sentence was copied out of.
+
+        Returns:
+            The score and the reason, and what the call cost.
+
+        Raises:
+            TruncatedAnswer: If the answer hit the token ceiling.
+            EmptyAnswer: If nothing parsed, for example a refusal, or if the
+                score sits outside nought to ten. The caller asks again for
+                both, because both are answers the judge could give properly
+                on the next try.
+            KeyError: If the answer came from a model with no price here.
+        """
+        prompt = JUDGE_PROMPT.format(
+            paper_title=paper.title,
+            paper_year=paper.year,
+            paper_url=paper.url,
+            section=gap.paper_section or "not recorded",
+            sentence=gap.sentence,
+            title=draft.title,
+            problem=draft.problem,
+            how_it_differs=draft.how_it_differs,
+            getting_started=draft.getting_started,
+        )
+        answer, cost = self._answer_in_shape(
+            JUDGE_MODEL, prompt, JudgedProposal, MOST_JUDGE_TOKENS
+        )
+        # Asked again rather than stored. A score of eighty from a slip would
+        # sort to the top of the review queue, and the database refuses the
+        # row anyway, which would kill the run at the step after this one.
+        # Raised with its cost, so the paid try is recorded either way.
+        if not LOWEST_SCORE <= answer.score <= HIGHEST_SCORE:
+            raise EmptyAnswer(
+                f"{JUDGE_MODEL} scored the proposal {answer.score}, which is "
+                f"outside {LOWEST_SCORE} to {HIGHEST_SCORE}.",
+                cost,
+            )
+        return (
+            JudgeVerdict(score=decimal.Decimal(answer.score), reason=answer.reason),
+            cost,
+        )

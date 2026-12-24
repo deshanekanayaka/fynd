@@ -106,6 +106,23 @@ class ProposalDraft:
 
 
 @dataclasses.dataclass(frozen=True)
+class JudgeVerdict:
+    """What the judge said about one written proposal.
+
+    The score and the reason ride together because a rejection with no reason
+    cannot be learned from, and nothing may store one without the other.
+
+    There is no verdict with an empty score. A judge that answered with no
+    number at all is the absence of a verdict, which the pipeline carries as
+    None, and that proposal stays queued with its score box empty.
+    (21 December)
+    """
+
+    score: decimal.Decimal
+    reason: str
+
+
+@dataclasses.dataclass(frozen=True)
 class ModelCost:
     """What one paid call cost, which is one model_calls row.
 
@@ -209,8 +226,16 @@ class Models(Protocol):
         """Say one quoted sentence again in day-to-day words."""
         ...
 
-    def judge(self, draft: ProposalDraft) -> tuple[decimal.Decimal, ModelCost]:
-        """Score a written proposal out of ten."""
+    def judge(
+        self, draft: ProposalDraft, gap: Gap, paper: Paper
+    ) -> tuple[JudgeVerdict, ModelCost]:
+        """Score a written proposal out of ten, and say why.
+
+        The quote and the paper go in beside the draft, because G1 and G2 of
+        docs/PRD.md are claims about evidence and not about writing. A judge
+        shown the draft alone would grade how the proposal reads, which is the
+        partial-input baseline the ticket names.
+        """
         ...
 
 
@@ -252,6 +277,84 @@ class Adapters:
     host: Host
 
 
+class NoSolutionSearch:
+    """The solution search, until issue 10 builds one.
+
+    It finds nothing, which is the truth: no service is asked. The writer is
+    told so in a sentence by fynd.models, and a proposal page says the same
+    thing to a reader, so the empty list is carried rather than hidden.
+    """
+
+    def search(self, gap: Gap) -> list[Solution]:
+        return []
+
+
+class NoHost:
+    """The host, until issue 14 builds one.
+
+    A discovery run never publishes, so a bundle built for one carries this
+    and nothing breaks. Publishing with it says which ticket is missing
+    instead of failing somewhere inside the build.
+    """
+
+    def publish(self, site: SiteExport) -> list[pathlib.Path]:
+        """
+        Raises:
+            NotImplementedError: Always. The real host is issue 14.
+        """
+        raise NotImplementedError(
+            "There is no host yet. Issue 14 builds it. Use "
+            "fynd.stubs.StubHost to write the pages to a local folder."
+        )
+
+
+def for_discovery(
+    connection: psycopg.Connection,
+    bookkeeping: psycopg.Connection,
+    cache_dir: pathlib.Path,
+    model_api_key: str | None = None,
+) -> Adapters:
+    """Build the bundle one real discovery run needs.
+
+    Every seam a run touches is the real one: arXiv, the four full text
+    routes, the link check and the four paid calls. The two a run never
+    touches are not. The solution search finds nothing until issue 10, and
+    the host refuses until issue 14, which is also when `live` below can
+    answer at all.
+
+    Args:
+        connection: The open database connection the run writes through. The
+            caller owns the transaction and nothing here commits it.
+        bookkeeping: The connection that commits on its own, for the record
+            of the run and what it spent.
+        cache_dir: Where every answer from an outside service is kept, so a
+            second run pays nothing to read the same paper again.
+        model_api_key: The key the four paid calls are charged to, or None
+            to read it from the environment.
+
+    Returns:
+        The bundle, ready to pass to discover.
+    """
+    # Imported here and not at the top of the file, because every one of
+    # these modules imports the records above, and a top-level import would
+    # close the circle.
+    from fynd.arxiv import ArxivPaperSearch
+    from fynd.checks import HttpLinkCheck
+    from fynd.fulltext import every_route
+    from fynd.models import AnthropicModels
+
+    return Adapters(
+        connection=connection,
+        bookkeeping=bookkeeping,
+        papers=ArxivPaperSearch(cache_dir / "arxiv-search"),
+        full_text=every_route(cache_dir / "full-text"),
+        solutions=NoSolutionSearch(),
+        models=AnthropicModels(api_key=model_api_key),
+        links=HttpLinkCheck(),
+        host=NoHost(),
+    )
+
+
 def live(connection: psycopg.Connection, bookkeeping: psycopg.Connection) -> Adapters:
     """Build the bundle that talks to the real services.
 
@@ -264,21 +367,19 @@ def live(connection: psycopg.Connection, bookkeeping: psycopg.Connection) -> Ada
         The bundle of real adapters.
 
     Raises:
-        NotImplementedError: Always, for now. Issues 6 to 12 fill in one
+        NotImplementedError: Always, for now. Issues 6 to 14 fill in one
             adapter each, and this function is where each one is wired in.
-            Four are real already, which are fynd.arxiv.ArxivPaperSearch from
-            issue 5, fynd.fulltext.every_route from issue 6,
+            Four of the six are real, which are fynd.arxiv.ArxivPaperSearch
+            from issue 5, fynd.fulltext.every_route from issue 6,
             fynd.checks.HttpLinkCheck from issue 8, and
-            fynd.models.AnthropicModels, which answers three of its four
-            methods after issue 11. A bundle built on it would die at the
-            judge. A bundle needs all six whole, so this stays unavailable
-            until the solution search of issue 10, the judge of issue 12 and
-            the host of issue 14 join them.
+            fynd.models.AnthropicModels, which answers all four of its methods
+            after issue 12. A bundle needs all six whole, so this stays
+            unavailable until the solution search of issue 10 and the host of
+            issue 14 join them.
     """
     raise NotImplementedError(
-        "The paper search, the full text fetch, the link check, the gap "
-        "sentences, the writer and the summary are real so far, in "
-        "fynd.arxiv, fynd.fulltext, fynd.checks and fynd.models. The solution "
-        "search, the judge and the host are not. Use fynd.stubs.adapters to "
-        "run the whole path with no outside service."
+        "The paper search, the full text fetch, the link check and all four "
+        "paid calls are real, in fynd.arxiv, fynd.fulltext, fynd.checks and "
+        "fynd.models. The solution search and the host are not. Use "
+        "fynd.stubs.adapters to run the whole path with no outside service."
     )

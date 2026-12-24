@@ -1,12 +1,14 @@
-"""The three promises the publish seam keeps.
+"""The four promises the publish seam keeps.
 
 A proposal whose quotes carry a plain summary goes live and the host wrote its
 three pages. A proposal whose cited quote has none is refused, nothing is
-written, and it stays queued. A rejected proposal is refused the same way. The
-defects these catch are pages built before the database write, a refusal
-leaking a half published row, and a refusal arriving as a database error.
+written, and it stays queued. A rejected proposal is refused the same way, and
+so is one the judge gave no score to. The defects these catch are pages built
+before the database write, a refusal leaking a half published row, a refusal
+arriving as a database error, and an unscored proposal reaching a reader with
+nothing behind it.
 
-Both tests build their proposal with the discovery stubs, because that is the
+Every test builds its proposal with the discovery stubs, because that is the
 only way a proposal row exists, and it keeps the setup to one call.
 """
 
@@ -79,4 +81,26 @@ def test_a_rejected_proposal_is_refused(seeded, bookkeeping, tmp_path):
     assert seeded.execute(
         "SELECT reject_reason FROM proposals WHERE id = %s", (proposal_id,)
     ).fetchone() == ("weak",)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_a_proposal_with_no_judge_score_is_refused(seeded, bookkeeping, tmp_path):
+    # Migration 008 let the score box sit empty, so that a proposal the judge
+    # would not score is kept rather than thrown away. The guard the column
+    # used to hold lives here now, and without it an idea nothing scored
+    # would reach a student.
+    adapters = stubs.adapters(seeded, bookkeeping, tmp_path)
+    proposal_id = discover("test-domain", adapters).proposal_ids[0]
+    seeded.execute(
+        "UPDATE proposals SET judge_score = NULL, judge_reason = NULL "
+        "WHERE id = %s",
+        (proposal_id,),
+    )
+
+    with pytest.raises(PublishRefused):
+        publish(proposal_id, adapters)
+
+    assert seeded.execute(
+        STATUS_AND_WHETHER_PUBLISHED, (proposal_id,)
+    ).fetchone() == ("queued", False)
     assert list(tmp_path.iterdir()) == []

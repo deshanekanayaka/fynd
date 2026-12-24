@@ -15,7 +15,7 @@ from psycopg.types.json import Jsonb
 from fynd import checks, quotes
 from fynd.adapters import Adapters, Gap, ModelCost
 from fynd.domains import OTHER, RESEARCH_DOMAINS, research_domain_for
-from fynd.models import PaidCallFailed
+from fynd.models import EmptyAnswer, PaidCallFailed
 
 # How far back the first search for a domain looks. A student needs a project
 # nobody has finished yet, and a gap stated ten years ago has usually been
@@ -36,6 +36,28 @@ PAPER_LIMIT = 20
 # has no readable full text, so twice the paper limit leaves room for the
 # normal failure rate and still stops a run on the day every fetch fails.
 FETCH_LIMIT = PAPER_LIMIT * 2
+
+# The lowest score a proposal may carry and still be read by a person. Below
+# it the proposal is rejected, with the judge's own words as the reason.
+#
+# Four, and not the eight of the 3 December entry. Eight is the line that
+# publishes a proposal on its own, which is issue 22, and this version
+# publishes nothing: every proposal that clears this floor is left queued and
+# `fynd publish` is run by hand. So the only line issue 12 decides is where a
+# proposal is thrown away, and the two mistakes it can make are not the same
+# size. A wrong rejection is permanent and sits in the one pile nobody reads.
+# A wrong keep costs one read in a queue that has to be read anyway, because
+# issue 16 needs twenty proposals with the owner's verdict beside each one,
+# and the proposals near the line are where the judge and the owner will
+# disagree. Nothing has measured this judge yet, so the line starts where a
+# mistake is cheap and moves after the exam. (21 December)
+LOWEST_SCORE_KEPT = decimal.Decimal(4)
+
+# How many times the judge is asked when its answer comes back with no number.
+# Three, because each try is paid for and a model that refuses twice is
+# usually refusing the prompt and not the proposal. After the last try the
+# proposal is kept and left queued with an empty score.
+JUDGE_TRIES = 3
 
 # How long a paper nobody could read waits before another try. A retry is one
 # free request, so there is no need to give up on it.
@@ -447,7 +469,17 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
         # Set when the month's spend stopped the run, so the record says which
         # of the three stops fired.
         "capped_by_money": 0,
+        # Every proposal row this run wrote, in any pile, because nothing
+        # written is ever lost. The two counters below say how that total
+        # splits.
         "proposals": 0,
+        # Proposals the judge scored below LOWEST_SCORE_KEPT, each one stored
+        # with the judge's words as its reject reason.
+        "rejected": 0,
+        # Proposals the judge answered with no number at all, after every try.
+        # They are queued with an empty score, and the publish step refuses
+        # them until one arrives.
+        "unscored": 0,
         # Proposals whose arXiv category fynd.domains does not hold, so they
         # carry 'other'. One of the two free counters the 14 December entry
         # watches: when this climbs, the mapping earns another name.
@@ -455,6 +487,11 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
         "capped": 0,
     }
     proposal_ids: list[str] = []
+    # Proposals that cleared the cut line, which is what the goal stop counts.
+    # A rejected proposal is a row the run wrote and not an idea it came for,
+    # so a run of four rejections keeps reading papers. Named in full because
+    # the quote check below already holds the quotes it kept in `kept`.
+    kept_proposals = 0
     now = datetime.datetime.now(datetime.UTC)
 
     # The step the run is inside right now, so the step that raises still
@@ -579,7 +616,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
         readable = 0
         attempted = 0
         for paper_id, paper in fresh_papers:
-            if len(proposal_ids) >= PROPOSAL_LIMIT:
+            if kept_proposals >= PROPOSAL_LIMIT:
                 # The goal stop. The run has what it came for.
                 step_counts["capped"] = 1
                 break
@@ -816,10 +853,23 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
 
             # 5. Merge the gaps that say the same thing. Issue 9 owns it.
 
+            # The money stop again, ahead of the two expensive calls, which
+            # are the writer at step 7 and the judge at step 8. The check
+            # above guards only the path that read the paper: a run reusing
+            # quotes an earlier run stored skips the gap step altogether, and
+            # would otherwise reach both paid calls with nobody asking what
+            # the month has spent. Checked before the calls and not after,
+            # because a call that was made is already paid for. (21 December)
+            spent = spent_this_month(bookkeeping)
+            if spent >= cap:
+                step_counts["capped"] = 1
+                step_counts["capped_by_money"] = 1
+                break
+
             # Steps 6 to 9 run once per gap, because one gap becomes one
             # proposal.
             for quote_id, gap in gaps:
-                if len(proposal_ids) >= PROPOSAL_LIMIT:
+                if kept_proposals >= PROPOSAL_LIMIT:
                     step_counts["capped"] = 1
                     break
 
@@ -854,16 +904,57 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                     raise
                 end("written")
 
-                # 8. Score the proposal, so step 9 can store the score with it.
+                # 8. Score the proposal, so step 9 can store the score and
+                #    the reason with it. The quote and the paper go in beside
+                #    the draft, because four of the five goals the judge
+                #    scores against are claims about evidence and not about
+                #    writing.
+                #
+                #    An answer with no number in it is asked again, up to
+                #    JUDGE_TRIES times, and every try writes its own
+                #    model_calls row, because every try was paid for. After
+                #    the last one the proposal is still written and left
+                #    queued with an empty score, because the writer call
+                #    before it is the expensive one and throwing the row away
+                #    would lose work already paid for. (21 December)
                 begin("judge", paper_id=paper_id)
-                with connection.transaction():
-                    score, cost = adapters.models.judge(draft)
-                    record_cost(bookkeeping, run_id, "judge", cost)
-                end("scored", {"score": str(score)})
+                verdict = None
+                for _ in range(JUDGE_TRIES):
+                    try:
+                        verdict, cost = adapters.models.judge(draft, gap, paper)
+                        record_cost(bookkeeping, run_id, "judge", cost)
+                        break
+                    except PaidCallFailed as failure:
+                        # The money left the account whatever arrived, so the
+                        # row is written before anything is decided about it.
+                        record_cost(bookkeeping, run_id, "judge", failure.cost)
+                        if not isinstance(failure, EmptyAnswer):
+                            # A ceiling that is too low is a fault in Fynd and
+                            # not an answer the judge would not give, so asking
+                            # again would pay for the same cut-off answer.
+                            raise
+                if verdict is None:
+                    step_counts["unscored"] += 1
+                    end("no_score", {"tries": JUDGE_TRIES})
+                else:
+                    end(
+                        "scored",
+                        {"score": str(verdict.score), "reason": verdict.reason},
+                    )
 
-                # 9. Route it. The proposal row is written once and complete,
-                #    with its score already in it, and is left queued, which
-                #    means no published date and no reject reason.
+                # 9. Route it. The proposal row is written once and
+                #    complete, with its score and the judge's reason already
+                #    in it, and it lands in exactly one pile.
+                #
+                #    Which column the reason goes in is which pile the row is
+                #    in. A proposal below the cut line puts the judge's words
+                #    in reject_reason, which is the column the generated
+                #    status reads, so a reader asking why it was rejected gets
+                #    the judge's own sentence. One above the line puts them in
+                #    judge_reason and has no reject reason at all, which
+                #    leaves it queued. Nothing is published here: the publish
+                #    date stays empty until `fynd publish` is run by hand, and
+                #    issue 22 is what removes the hand. (21 December)
                 #
                 #    The research domain is read off the paper's own arXiv
                 #    category here, and not out of the draft. The writer no
@@ -872,6 +963,16 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 #    earns its next name. (14 December)
                 begin("route", paper_id=paper_id)
                 research_domain = research_domain_for(paper.category)
+                rejected = (
+                    verdict is not None and verdict.score < LOWEST_SCORE_KEPT
+                )
+                # A proposal with no verdict carries neither reason, because
+                # the judge said nothing to store. Its empty score is what the
+                # publish step refuses it on.
+                judge_reason = (
+                    None if verdict is None or rejected else verdict.reason
+                )
+                reject_reason = verdict.reason if rejected else None
                 with connection.transaction():
                     proposal_id = new_id()
                     connection.execute(
@@ -879,8 +980,8 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                         INSERT INTO proposals (
                             id, title, problem, how_it_differs, getting_started,
                             problem_domain, research_domain, judge_score,
-                            discovery_run_id
-                        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                            judge_reason, reject_reason, discovery_run_id
+                        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
                         """,
                         (
                             proposal_id,
@@ -890,7 +991,9 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                             draft.getting_started,
                             problem_domain,
                             research_domain,
-                            score,
+                            verdict.score if verdict else None,
+                            judge_reason,
+                            reject_reason,
                             run_id,
                         ),
                     )
@@ -917,7 +1020,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                         (paper_id,),
                     )
                 end(
-                    "queued",
+                    "rejected" if rejected else "queued",
                     {
                         "proposal_id": proposal_id,
                         "research_domain": research_domain,
@@ -926,6 +1029,10 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 )
                 proposal_ids.append(proposal_id)
                 step_counts["proposals"] += 1
+                if rejected:
+                    step_counts["rejected"] += 1
+                else:
+                    kept_proposals += 1
                 # Counted after the savepoint, for the reason the search step
                 # gives above: a count of rows the transaction threw away is
                 # worse than no count.

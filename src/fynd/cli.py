@@ -2,13 +2,20 @@
 
 import argparse
 import decimal
+import json
 import os
 import pathlib
 import sys
 
 import psycopg
 
-from fynd.pipeline import monthly_cap_gbp, spent_this_month
+from fynd.adapters import for_discovery
+from fynd.pipeline import (
+    RunRefused,
+    discover,
+    monthly_cap_gbp,
+    spent_this_month,
+)
 from fynd.seed import seed
 
 MIGRATIONS = pathlib.Path(__file__).parent / "migrations"
@@ -79,6 +86,34 @@ def database_url() -> str:
             "Copy .env.example to .env and put your connection string in it."
         )
     return url
+
+
+def model_api_key() -> str:
+    """Find the key the four paid calls are charged to.
+
+    The same two places the connection string comes from, and in the same
+    order, so one .env file holds everything a real run needs.
+
+    Returns:
+        The key.
+
+    Raises:
+        ConfigError: If neither source holds one.
+    """
+    key = os.environ.get("ANTHROPIC_API_KEY")
+    env_file = None
+    if not key:
+        env_file = find_env_file()
+        if env_file:
+            key = read_env_file(env_file).get("ANTHROPIC_API_KEY")
+    if not key:
+        looked_in = env_file or f"{pathlib.Path.cwd()}/.env and every folder above"
+        raise ConfigError(
+            f"No ANTHROPIC_API_KEY. Looked in the environment and in "
+            f"{looked_in}. A discovery run makes four paid calls per "
+            "proposal, so it cannot start without one."
+        )
+    return key
 
 
 def migrate() -> int:
@@ -181,6 +216,159 @@ def monthly_spend() -> int:
     return 0
 
 
+# Where every answer from an outside service is kept, beside the project.
+# A second run then pays nothing to read a paper the first one read, and a
+# paper that was read once can be read again with no network at all.
+CACHE = pathlib.Path("run-cache")
+
+
+def discover_run(problem_domain: str) -> int:
+    """Run one real discovery for one problem domain, and keep what it finds.
+
+    This is the first command that spends money. Every seam is the real one
+    except the two a run never touches, which are the solution search of
+    issue 10 and the host of issue 14.
+
+    Args:
+        problem_domain: The field to search in. It must already be a row in
+            problem_domains, which `fynd seed` writes.
+
+    Returns:
+        The exit code for the process.
+
+    Raises:
+        ConfigError: If there is no key to pay with.
+        RunRefused: If the research domain names were never seeded.
+    """
+    key = model_api_key()
+    # The work transaction is opened here and not inside the pipeline, which
+    # is what turns each step's own transaction() into a savepoint, and it is
+    # what throws the whole run away if a step dies. The record of the run
+    # rides on the other connection, which commits each statement on its own,
+    # and survives that.
+    with (
+        psycopg.connect(database_url()) as connection,
+        psycopg.connect(database_url(), autocommit=True) as bookkeeping,
+        connection.transaction(),
+    ):
+        summary = discover(
+            problem_domain,
+            for_discovery(connection, bookkeeping, CACHE, model_api_key=key),
+        )
+
+    print(f"run {summary.run_id}: {summary.status}")
+    for name, count in summary.step_counts.items():
+        if count:
+            print(f"  {name}: {count}")
+    kept = summary.step_counts["proposals"] - summary.step_counts["rejected"]
+    print(
+        f"{kept} ideas are queued and {summary.step_counts['rejected']} were "
+        "rejected. Read the queued ones with `fynd queue`."
+    )
+    print(f"{summary.spent_this_month_gbp:.4f} pounds spent this month so far.")
+    return 0
+
+
+# Every queued proposal, with the evidence a person needs to grade it. One row
+# per cited quote, because a proposal cites one today and a merged gap of issue
+# 9 will cite several, and one query rather than one per proposal, because every
+# round trip to Neon costs about two hundred milliseconds.
+#
+# Queued and not rejected, because the queue is the pile a person reads. A
+# proposal with no score is in it too, and it shows as an empty score.
+QUEUED_PROPOSALS = """
+SELECT p.id, p.title, p.problem, p.how_it_differs, p.getting_started,
+       p.problem_domain, p.research_domain, p.judge_score, p.judge_reason,
+       q.sentence, q.plain_summary, pap.title, pap.url, pap.year
+FROM proposals p
+LEFT JOIN proposal_quotes pq ON pq.proposal_id = p.id
+LEFT JOIN quotes q ON q.id = pq.quote_id
+LEFT JOIN papers pap ON pap.id = q.paper_id
+WHERE p.status = 'queued'
+ORDER BY p.judge_score DESC NULLS FIRST, p.id, q.id
+"""
+
+
+def read_queue(connection: psycopg.Connection) -> list[dict]:
+    """Read the queued proposals and the quotes each one cites.
+
+    The score comes back as a string rather than a number, because a proposal
+    can carry 7.5 and JSON has no exact decimal. An empty score stays empty,
+    which is what a proposal the judge would not score looks like.
+
+    Args:
+        connection: The open database connection.
+
+    Returns:
+        One mapping per proposal, highest score first and the unscored ones
+        before them, because those are the ones nothing has judged at all.
+    """
+    proposals: list[dict] = []
+    # The proposal the loop is filling in, so each row of a proposal that
+    # cites several quotes adds to one mapping rather than making a new one.
+    holding: dict | None = None
+    for row in connection.execute(QUEUED_PROPOSALS).fetchall():
+        (
+            proposal_id,
+            title,
+            problem,
+            differs,
+            getting_started,
+            problem_domain,
+            research_domain,
+            judge_score,
+            judge_reason,
+            sentence,
+            plain_summary,
+            paper_title,
+            paper_url,
+            paper_year,
+        ) = row
+        if holding is None or holding["id"] != proposal_id:
+            holding = {
+                "id": proposal_id,
+                "title": title,
+                "problem": problem,
+                "how_it_differs": differs,
+                "getting_started": getting_started,
+                "problem_domain": problem_domain,
+                "research_domain": research_domain,
+                "judge_score": None if judge_score is None else str(judge_score),
+                "judge_reason": judge_reason,
+                "quotes": [],
+            }
+            proposals.append(holding)
+        # A proposal with no quote at all would be a bug in the route step,
+        # and the LEFT JOIN shows it as an empty list rather than hiding the
+        # proposal from the page.
+        if sentence is not None:
+            holding["quotes"].append(
+                {
+                    "sentence": sentence,
+                    "plain_summary": plain_summary,
+                    "paper_title": paper_title,
+                    "paper_url": paper_url,
+                    "paper_year": paper_year,
+                }
+            )
+    return proposals
+
+
+def queue() -> int:
+    """Print the queued proposals as JSON, for the grading page to read.
+
+    JSON and not a table, because its reader is the page that issue 16 grades
+    on, and a person reading the terminal wants the page instead.
+
+    Returns:
+        The exit code for the process.
+    """
+    with psycopg.connect(database_url()) as connection:
+        proposals = read_queue(connection)
+    print(json.dumps(proposals, indent=2))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the fynd command.
 
@@ -205,6 +393,15 @@ def main(argv: list[str] | None = None) -> int:
     subcommands.add_parser(
         "spend", help="show what this month has spent against the cap"
     )
+    subcommands.add_parser(
+        "queue", help="print the queued proposals as JSON, for the grading page"
+    )
+    discovering = subcommands.add_parser(
+        "discover", help="run one real discovery, which spends money"
+    )
+    discovering.add_argument(
+        "problem_domain", help="the field to search in, for example agriculture"
+    )
 
     args = parser.parse_args(argv)
     # Commands raise, and only this entry point exits, so the review screen can
@@ -218,9 +415,13 @@ def main(argv: list[str] | None = None) -> int:
             return fetch_rate()
         if args.command == "spend":
             return monthly_spend()
+        if args.command == "queue":
+            return queue()
+        if args.command == "discover":
+            return discover_run(args.problem_domain)
         # argparse refuses an unknown command before this line can run.
         return 1
-    except (ConfigError, psycopg.Error) as error:
+    except (ConfigError, RunRefused, psycopg.Error) as error:
         print(error, file=sys.stderr)
         return 1
 

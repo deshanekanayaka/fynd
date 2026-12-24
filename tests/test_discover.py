@@ -13,17 +13,24 @@ import decimal
 import pytest
 
 from fynd import stubs
-from fynd.adapters import ModelCost
-from fynd.cli import FETCH_RATE, main
+from fynd.adapters import Gap, JudgeVerdict, ModelCost, for_discovery
+from fynd.arxiv import ArxivPaperSearch
+from fynd.checks import HttpLinkCheck
+from fynd.cli import FETCH_RATE, main, read_queue
+from fynd.models import AnthropicModels, EmptyAnswer
 from fynd.pipeline import (
-    RunRefused,
+    JUDGE_TRIES,
+    LOWEST_SCORE_KEPT,
     PROPOSAL_LIMIT,
     RETRY_AFTER_DAYS,
     SEARCH_YEARS,
+    RunRefused,
     discover,
+    monthly_cap_gbp,
     new_id,
     record_cost,
     refuse_without_research_domains,
+    spent_this_month,
     start_run,
 )
 
@@ -58,6 +65,10 @@ def test_a_stub_run_stores_one_paper_one_quote_and_one_proposal(
         "quotes_dropped": 0,
         "capped_by_money": 0,
         "proposals": 1,
+        # The stub judge scores 8, which clears the cut line, so the one
+        # proposal is queued rather than rejected.
+        "rejected": 0,
+        "unscored": 0,
         # The stub paper carries cs.CV, which fynd.domains holds, so nothing
         # fell through to 'other'.
         "unmapped_category": 0,
@@ -272,7 +283,7 @@ def test_a_paper_nobody_could_read_says_so_and_waits(seeded, bookkeeping, tmp_pa
 class FallingOverModels(stubs.StubModels):
     """The stub models, except that the last paid step dies."""
 
-    def judge(self, draft):
+    def judge(self, draft, gap, paper):
         raise RuntimeError("the judge fell over")
 
 
@@ -313,6 +324,8 @@ def test_a_failed_run_keeps_its_record_and_nothing_else(seeded, bookkeeping, tmp
         # The stub spends nothing, so the month's cap never fires.
         "capped_by_money": 0,
         "proposals": 0,
+        "rejected": 0,
+        "unscored": 0,
         # The run died at the judge, which is the step before the one that
         # reads the category, so nothing was mapped either way.
         "unmapped_category": 0,
@@ -335,6 +348,7 @@ def test_a_failed_run_keeps_its_record_and_nothing_else(seeded, bookkeeping, tmp
 
 def test_the_fetch_rate_is_one_query(rolled_back):
     """The number issue 6 is measured by: the share each route read."""
+    before = dict(rolled_back.execute(FETCH_RATE).fetchall())
     for source_id, route, outcome in [
         ("rate-1", "arxiv html", "used"),
         ("rate-2", "arxiv html", "no_gap"),
@@ -353,12 +367,19 @@ def test_the_fetch_rate_is_one_query(rolled_back):
             (new_id(), source_id, route, outcome),
         )
 
-    assert rolled_back.execute(FETCH_RATE).fetchall() == [
-        ("arxiv html", 2),
-        ("dropped", 2),
-        ("pubmed central xml", 1),
-        ("repository pdf", 1),
-    ]
+    # The difference these seven rows make, and not the whole table. Real
+    # runs put real papers in it, and an assertion on the total only ever
+    # passed while the database was empty. (21 December)
+    after = dict(rolled_back.execute(FETCH_RATE).fetchall())
+    assert {
+        route: after.get(route, 0) - before.get(route, 0)
+        for route in ["arxiv html", "dropped", "pubmed central xml", "repository pdf"]
+    } == {
+        "arxiv html": 2,
+        "dropped": 2,
+        "pubmed central xml": 1,
+        "repository pdf": 1,
+    }
 
 
 class InventingModels(stubs.StubModels):
@@ -421,6 +442,10 @@ def test_a_run_stops_when_the_month_has_already_spent_the_cap(
     # across runs, so a run that starts after the month is spent buys nothing,
     # even though it has spent nothing itself.
     monkeypatch.setenv("FYND_MONTHLY_CAP_GBP", "0.50")
+    # Whatever real runs have already spent this month, which this test adds
+    # a pound to. Read first, because the cap is a running total and not a
+    # number that starts at nought. (21 December)
+    before = spent_this_month(bookkeeping)
     earlier_run = start_run(bookkeeping, "test-domain")
     record_cost(
         bookkeeping,
@@ -442,15 +467,21 @@ def test_a_run_stops_when_the_month_has_already_spent_the_cap(
     # Stopped before the call, so no quote and no proposal was paid for.
     assert summary.step_counts["quotes"] == 0
     assert summary.proposal_ids == []
-    assert summary.spent_this_month_gbp == decimal.Decimal("1.00")
+    # Compared in pence. Postgres keeps more digits than Python's decimal
+    # arithmetic does by default, so adding the two in Python rounds the
+    # total and an exact comparison fails on a sum that is really equal.
+    assert round(summary.spent_this_month_gbp - before, 2) == decimal.Decimal("1.00")
 
 
 def test_a_run_reports_what_the_month_has_spent(seeded, bookkeeping, tmp_path):
+    before = spent_this_month(bookkeeping)
+
     summary = discover("test-domain", stubs.adapters(seeded, bookkeeping, tmp_path))
 
-    # The stubs are free, so the month's total is whatever was spent before
-    # this run, which in a test database is nothing.
-    assert summary.spent_this_month_gbp == decimal.Decimal(0)
+    # The stubs are free, so the month's total is exactly what it was before
+    # this run. Read and not assumed to be nought: real runs spend real money
+    # into the same table. (21 December)
+    assert summary.spent_this_month_gbp == before
     assert summary.step_counts["capped_by_money"] == 0
 
 
@@ -574,3 +605,236 @@ def test_a_paper_seen_again_is_given_the_category_it_was_missing(
     assert seeded.execute(
         "SELECT category FROM papers WHERE source_id = 'stub-paper-1'"
     ).fetchone() == (stubs.PAPER_CATEGORY,)
+
+
+# The judge of issue 12 leaves a proposal in one of three piles, and the two
+# classes below are the two piles the stub judge never reaches.
+
+
+class HarshJudge(stubs.StubModels):
+    """The stub models, with a judge that scores below the cut line."""
+
+    REASON = "the quote names the field the paper is in, not a gap"
+
+    def judge(self, draft, gap, paper):
+        return (
+            JudgeVerdict(score=LOWEST_SCORE_KEPT - 1, reason=self.REASON),
+            stubs.FREE,
+        )
+
+
+class SilentJudge(stubs.StubModels):
+    """The stub models, with a judge that answers with no number, every try."""
+
+    def __init__(self):
+        self.tries = 0
+
+    def judge(self, draft, gap, paper):
+        self.tries += 1
+        raise EmptyAnswer("the judge returned no answer", PAID)
+
+
+# A cost that is not zero, so a test can tell a recorded try apart from the
+# free stub calls around it.
+PAID = ModelCost(
+    model="claude-opus-5",
+    tokens_in=1200,
+    tokens_out=0,
+    cost_gbp=decimal.Decimal("0.01"),
+    duration_ms=900,
+)
+
+
+def test_a_proposal_below_the_cut_line_is_rejected_in_the_judges_own_words(
+    seeded, bookkeeping, tmp_path
+):
+    # A rejection with no reason cannot be learned from, and the words have to
+    # be the judge's own rather than a line Fynd wrote about the score.
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path), models=HarshJudge()
+    )
+
+    summary = discover("test-domain", adapters)
+
+    assert summary.step_counts["proposals"] == 1
+    assert summary.step_counts["rejected"] == 1
+    assert seeded.execute(
+        "SELECT status, judge_score, judge_reason, reject_reason "
+        "FROM proposals WHERE id = %s",
+        (summary.proposal_ids[0],),
+    ).fetchone() == (
+        "rejected",
+        LOWEST_SCORE_KEPT - 1,
+        None,
+        HarshJudge.REASON,
+    )
+    # The paper still gave a sentence a proposal cites, so a later run leaves
+    # it alone whichever pile the proposal landed in.
+    assert seeded.execute(
+        "SELECT outcome FROM papers WHERE source_id = 'stub-paper-1'"
+    ).fetchone() == ("used",)
+
+
+def test_a_rejected_proposal_does_not_count_towards_the_run_goal(
+    seeded, bookkeeping, tmp_path
+):
+    # The goal stop asks whether the run has what it came for, and a rejected
+    # proposal is not that. Counting it would end a run of four rejections
+    # with nothing to read and no papers left tried.
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path),
+        papers=ManyPapers(10),
+        models=HarshJudge(),
+    )
+
+    summary = discover("test-domain", adapters)
+
+    assert summary.step_counts["rejected"] == summary.step_counts["proposals"]
+    assert summary.step_counts["proposals"] > PROPOSAL_LIMIT
+
+
+def test_a_proposal_the_judge_would_not_score_is_kept_and_queued(
+    seeded, bookkeeping, tmp_path
+):
+    # The writer call before the judge is the expensive one, at a measured
+    # $0.0766 a proposal, so throwing the row away because the cheap step
+    # would not answer would lose work already paid for. (21 December)
+    judge = SilentJudge()
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path), models=judge
+    )
+
+    summary = discover("test-domain", adapters)
+
+    assert summary.status == "finished"
+    assert judge.tries == JUDGE_TRIES
+    assert summary.step_counts["unscored"] == 1
+    assert summary.step_counts["proposals"] == 1
+    assert seeded.execute(
+        "SELECT status, judge_score, judge_reason, reject_reason "
+        "FROM proposals WHERE id = %s",
+        (summary.proposal_ids[0],),
+    ).fetchone() == ("queued", None, None, None)
+
+    # Every try was paid for, so every try has its own row. One row for three
+    # calls would leave the monthly cap of issue 4 short.
+    assert bookkeeping.execute(
+        "SELECT count(*), sum(cost_gbp) FROM model_calls "
+        "WHERE discovery_run_id = %s AND step = 'judge'",
+        (summary.run_id,),
+    ).fetchone() == (JUDGE_TRIES, PAID.cost_gbp * JUDGE_TRIES)
+
+    # The step says what happened, so the replay of issue 27 shows a judge
+    # that would not answer rather than a step that never ran.
+    assert bookkeeping.execute(
+        "SELECT outcome FROM run_steps WHERE discovery_run_id = %s "
+        "AND step = 'judge'",
+        (summary.run_id,),
+    ).fetchone() == ("no_score",)
+
+
+def test_the_queue_carries_the_evidence_a_person_grades_on(
+    seeded, bookkeeping, tmp_path
+):
+    # The judge exam of issue 16 needs twenty proposals with the owner's
+    # verdict beside each one, and a verdict on the writing alone is the same
+    # mistake the judge itself is warned against. So the quote, the paper and
+    # the score ride with every row the page reads.
+    adapters = stubs.adapters(seeded, bookkeeping, tmp_path)
+    proposal_id = discover("test-domain", adapters).proposal_ids[0]
+
+    # This run's proposal out of the whole queue, because the queue is every
+    # queued idea in the database and real runs put real ones in it.
+    # (21 December)
+    queue = [one for one in read_queue(seeded) if one["id"] == proposal_id]
+
+    assert len(queue) == 1
+    graded = queue[0]
+    assert graded["judge_score"] == "8"
+    assert graded["judge_reason"].startswith("the quote states the gap")
+    assert [quote["sentence"] for quote in graded["quotes"]] == [stubs.GAP_SENTENCE]
+    assert graded["quotes"][0]["paper_title"] == stubs.PAPER_TITLE
+    assert graded["quotes"][0]["paper_url"].startswith("https://")
+
+
+def test_a_rejected_proposal_is_not_in_the_queue(seeded, bookkeeping, tmp_path):
+    # The queue is the pile a person reads, and a rejection is the pile nobody
+    # reads. A rejected proposal appearing here would be graded as if the
+    # judge had kept it.
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path), models=HarshJudge()
+    )
+
+    summary = discover("test-domain", adapters)
+
+    assert [
+        one["id"] for one in read_queue(seeded) if one["id"] in summary.proposal_ids
+    ] == []
+
+
+def test_a_reused_quote_still_meets_the_months_cap_before_the_writer(
+    seeded, bookkeeping, tmp_path
+):
+    # The cap check at the gap step guards only the path that reads the
+    # paper. A run reusing quotes an earlier run stored skips that step, and
+    # before 21 December it reached the writer and the judge, the two
+    # expensive calls, with nobody asking what the month had spent.
+    paper_id = "paper-with-quotes-and-no-money"
+    seeded.execute(
+        "INSERT INTO papers (id, source_id, title, authors, year, url, outcome) "
+        "VALUES (%s, 'stub-paper-1', %s, ARRAY['Ada Lovelace'], 2026, "
+        "'https://example.org/p', 'quoted')",
+        (paper_id, stubs.PAPER_TITLE),
+    )
+    earlier_run = start_run(bookkeeping, "test-domain")
+    seeded.execute(
+        "INSERT INTO quotes (id, paper_id, sentence, discovery_run_id) "
+        "VALUES ('reused-quote', %s, %s, %s)",
+        (paper_id, stubs.GAP_SENTENCE, earlier_run),
+    )
+    # The month is already over the cap, on a call an earlier run paid for.
+    record_cost(
+        bookkeeping,
+        earlier_run,
+        "write_proposal",
+        ModelCost(
+            model="claude-opus-5",
+            tokens_in=1,
+            tokens_out=1,
+            cost_gbp=monthly_cap_gbp(),
+            duration_ms=1,
+        ),
+    )
+    counting = CountingModels()
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path), models=counting
+    )
+
+    summary = discover("test-domain", adapters)
+
+    assert summary.step_counts["capped_by_money"] == 1
+    assert summary.step_counts["proposals"] == 0
+    assert counting.gap_calls == 0
+
+
+def test_a_real_run_has_no_stub_on_the_path_it_takes(tmp_path):
+    # The failure this catches is a bundle that looks real and quietly asks
+    # a stub for its papers, which would fill the catalog with the one
+    # invented crop disease paper and nobody would see it until the page was
+    # already live.
+    bundle = for_discovery(None, None, tmp_path, model_api_key="not-a-real-key")
+
+    assert isinstance(bundle.papers, ArxivPaperSearch)
+    assert isinstance(bundle.links, HttpLinkCheck)
+    assert isinstance(bundle.models, AnthropicModels)
+    assert bundle.full_text.__class__.__name__ == "FirstRouteThatReads"
+
+    # The two a discovery run never touches, each naming the ticket that
+    # builds it. Nothing found is the truth today, and the writer is told so
+    # in a sentence rather than handed an empty space.
+    assert bundle.solutions.search(GAP_FOR_THE_BUNDLE) == []
+    with pytest.raises(NotImplementedError):
+        bundle.host.publish(None)
+
+
+GAP_FOR_THE_BUNDLE = Gap(sentence=stubs.GAP_SENTENCE, paper_section="5 Conclusion")
