@@ -16,9 +16,15 @@ from fynd.pipeline import (
     monthly_cap_gbp,
     spent_this_month,
 )
+from fynd.publish import PublishRefused, read_site, write_export
 from fynd.seed import seed
 
 MIGRATIONS = pathlib.Path(__file__).parent / "migrations"
+
+# Where `fynd export` writes, under the project root. It sits inside the web
+# app because the build may only read what is under its own folder.
+# (28 November)
+SITE_UNDER_ROOT = pathlib.Path("web/data/site.json")
 
 
 class ConfigError(Exception):
@@ -369,6 +375,53 @@ def queue() -> int:
     return 0
 
 
+def project_root() -> pathlib.Path:
+    """Find the folder that holds pyproject.toml, here or above.
+
+    Returns:
+        The project root.
+
+    Raises:
+        ConfigError: If no folder here or above holds a pyproject.toml. Only
+            a checkout has one, and `fynd export` writes into the web app
+            beside it.
+    """
+    here = pathlib.Path.cwd()
+    for directory in [here, *here.parents]:
+        if (directory / "pyproject.toml").exists():
+            return directory
+    raise ConfigError(
+        f"There is no pyproject.toml in {here} or above it, so fynd cannot "
+        "find the project. Run this from inside a checkout, or name the file "
+        "to write."
+    )
+
+
+def export_site(path: pathlib.Path | None) -> int:
+    """Write every published idea to the JSON file the pages are built from.
+
+    Args:
+        path: Where the file goes, or None for web/data/site.json under the
+            project root. The default is worked out here and not by argparse,
+            because `cd web && fynd export` would otherwise write
+            web/web/data/site.json and the build would keep reading the old
+            file with nothing saying so.
+
+    Returns:
+        The exit code for the process.
+    """
+    if path is None:
+        path = project_root() / SITE_UNDER_ROOT
+    with psycopg.connect(database_url()) as connection:
+        site = read_site(connection)
+    written = write_export(site, path)
+    print(
+        f"{len(site.proposals)} published ideas in {len(site.domains)} fields, "
+        f"written to {written}"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the fynd command.
 
@@ -396,6 +449,17 @@ def main(argv: list[str] | None = None) -> int:
     subcommands.add_parser(
         "queue", help="print the queued proposals as JSON, for the grading page"
     )
+    exporting = subcommands.add_parser(
+        "export", help="write every published idea to the JSON file the pages read"
+    )
+    exporting.add_argument(
+        "path",
+        nargs="?",
+        type=pathlib.Path,
+        default=None,
+        help=f"where the file goes, {SITE_UNDER_ROOT} under the project root "
+        "by default",
+    )
     discovering = subcommands.add_parser(
         "discover", help="run one real discovery, which spends money"
     )
@@ -417,11 +481,17 @@ def main(argv: list[str] | None = None) -> int:
             return monthly_spend()
         if args.command == "queue":
             return queue()
+        if args.command == "export":
+            return export_site(args.path)
         if args.command == "discover":
             return discover_run(args.problem_domain)
         # argparse refuses an unknown command before this line can run.
         return 1
-    except (ConfigError, RunRefused, psycopg.Error) as error:
+    # PublishRefused reaches here from `export`, which reads every published
+    # proposal and refuses the whole file when one of them lost its plain
+    # summary. That is a named reason and not a crash, so it leaves by the
+    # same door as the others. (24 December)
+    except (ConfigError, PublishRefused, RunRefused, psycopg.Error) as error:
         print(error, file=sys.stderr)
         return 1
 
