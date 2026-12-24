@@ -1,0 +1,74 @@
+{
+  "proposals": [
+    {
+      "id": "example-0001",
+      "published_at": "2026-12-20T09:14:00+00:00",
+      "title": "Example idea, the first one",
+      "problem": "This is example data. No real idea, paper or quote is in this file.",
+      "how_it_differs": "It is an example, so it differs from nothing.",
+      "getting_started": "Run `fynd export` to replace this file with real ideas.",
+      "problem_domain": "agriculture",
+      "research_domain": "computer vision",
+      "quotes": [
+        {
+          "sentence": "This sentence is example text and no paper says it.",
+          "plain_summary": "An example of the plain summary that sits under every quote.",
+          "paper_title": "Example paper, not a real one",
+          "paper_url": "https://example.com/not-a-real-paper",
+          "paper_year": 2025
+        }
+      ],
+      "solutions": [
+        {
+          "name": "Example tool",
+          "url": "https://example.com/not-a-real-tool",
+          "kind": "app"
+        }
+      ]
+    },
+    {
+      "id": "example-0002",
+      "published_at": "2026-12-18T16:02:00+00:00",
+      "title": "Example idea, the second one",
+      "problem": "A second example, so the research domain filter has something to narrow.",
+      "how_it_differs": "It carries a different research domain from the first one.",
+      "getting_started": "Run `fynd export` to replace this file with real ideas.",
+      "problem_domain": "agriculture",
+      "research_domain": "machine learning",
+      "quotes": [
+        {
+          "sentence": "A second example sentence, which no paper says either.",
+          "plain_summary": "An example of a second plain summary.",
+          "paper_title": "Example paper, the second one",
+          "paper_url": "https://example.com/not-a-real-paper-either",
+          "paper_year": 2025
+        }
+      ],
+      "solutions": []
+    },
+    {
+      "id": "example-0003",
+      "published_at": "2026-12-11T11:30:00+00:00",
+      "title": "Example idea, in a second field",
+      "problem": "A third example, so the homepage lists more than one field.",
+      "how_it_differs": "It sits in a different field from the other two.",
+      "getting_started": "Run `fynd export` to replace this file with real ideas.",
+      "problem_domain": "healthcare",
+      "research_domain": "computer vision",
+      "quotes": [
+        {
+          "sentence": "A third example sentence, which no paper says.",
+          "plain_summary": "An example of a third plain summary.",
+          "paper_title": "Example paper, the third one",
+          "paper_url": "https://example.com/still-not-a-real-paper",
+          "paper_year": 2025
+        }
+      ],
+      "solutions": []
+    }
+  ],
+  "domains": [
+    "agriculture",
+    "healthcare"
+  ]
+}
