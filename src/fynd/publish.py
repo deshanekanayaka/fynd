@@ -233,6 +233,31 @@ def write_export(site: SiteExport, path: pathlib.Path) -> pathlib.Path:
     return path
 
 
+@dataclasses.dataclass(frozen=True)
+class ExportFolderHost:
+    """The host issue 14 chose: one JSON file, and a build that reads it.
+
+    Publishing writes the file and stops. Pushing it is a separate step, which
+    is the 25 December decision that build and deploy stay apart, and it is why
+    this does not reach for the network. The runbook
+    docs/how-to/deploy-the-catalog.md carries the push.
+    """
+
+    path: pathlib.Path
+
+    def publish(self, site: SiteExport) -> list[pathlib.Path]:
+        """Write the whole site to the file the pages are built from.
+
+        Args:
+            site: Every published idea, read out of the database.
+
+        Returns:
+            The one file written, in a list, because the Host protocol
+            answers with the files the host wrote.
+        """
+        return [write_export(site, self.path)]
+
+
 def publish(proposal_id: str, adapters: Adapters) -> list[pathlib.Path]:
     """Put one proposal live, and rebuild the site from the database.
 

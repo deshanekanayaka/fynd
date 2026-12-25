@@ -303,21 +303,23 @@ class NoSolutionSearch:
 
 
 class NoHost:
-    """The host, until issue 14 builds one.
+    """The host a discovery run carries, which never publishes.
 
-    A discovery run never publishes, so a bundle built for one carries this
-    and nothing breaks. Publishing with it says which ticket is missing
-    instead of failing somewhere inside the build.
+    A run writes ideas into the queue and stops, so the bundle it is given
+    holds this. Publishing happens in its own command, through
+    fynd.publish.ExportFolderHost, and reaching the host from inside a run
+    would mean a half-finished run could change the public site.
     """
 
     def publish(self, site: SiteExport) -> list[pathlib.Path]:
         """
         Raises:
-            NotImplementedError: Always. The real host is issue 14.
+            NotImplementedError: Always. A run does not publish. Use
+                `fynd publish <id>`, which carries the real host.
         """
         raise NotImplementedError(
-            "There is no host yet. Issue 14 builds it. Use "
-            "fynd.stubs.StubHost to write the pages to a local folder."
+            "A discovery run does not publish. Run `fynd publish <id>` to put "
+            "one queued idea live, or fynd.stubs.StubHost in a test."
         )
 
 

@@ -1,119 +1,51 @@
 {
   "proposals": [
     {
-      "id": "example-0001",
-      "published_at": "2026-12-20T09:14:00+00:00",
-      "title": "Spotting crop blight in the first two days, on a phone",
-      "problem": "Blight is cheap to stop early and expensive to stop late, but the models a smallholder could use only recognise it once a person can already see it. Nobody has gathered pictures of the first two days, so nothing can be trained on them. This is example data until the first real run is published.",
-      "how_it_differs": "The apps that exist today classify a leaf that is already visibly sick. This one watches the same leaf over days and reports the change, and it ships the small dataset of early photographs that the papers say is missing.",
-      "getting_started": "Start with a daily photograph of the same plant and a difference measure between two days. Collect fifty plants before you train anything.",
+      "id": "6903001fb98e4394b467e022c3123730",
+      "published_at": "2026-12-25T23:05:43.895843+00:00",
+      "title": "Routing Farmer Questions Between Manuals and Live Feeds",
+      "problem": "Farm advice chatbots usually read from a fixed stack of farming handbooks, so they can explain how to treat a crop disease but go silent or guess when a farmer asks something that changes by the day, like whether it will rain before the weekend or what tomatoes are selling for at the nearest market. A farmer then has to switch to other apps or phone calls for exactly the part of the decision that is most urgent.",
+      "how_it_differs": "The paper's system answers only from a fixed corpus of agricultural manuals and stops there. This project adds the missing half: a classifier or rule layer that reads an incoming question, decides whether the answer lives in the static manuals or in a live data source, fetches current weather or market price figures when needed, and then writes one combined answer that cites where each part came from (for example, a manual passage for the spraying rule plus today's forecast for whether to spray now). It also handles the awkward in-between cases, where a question needs both at once, and reports what happens when the live source is unreachable or stale, which a manuals-only system never has to face.",
+      "getting_started": "Start by collecting about 150 to 200 real farmer questions, from agricultural extension FAQ pages, farming forums, or by interviewing a few growers, and hand-label each one as answerable from a manual, needing live data, or needing both. That labelled set is your routing benchmark. In parallel, register for a free public weather API key (OpenWeatherMap offers one) and find the official market price portal published by your country's agriculture ministry, then write a small script that pulls a single location's forecast and one commodity price and stores them as JSON. Build the router against that labelled question set before touching the retrieval side, since routing accuracy is the part the paper leaves undone.",
       "problem_domain": "agriculture",
-      "research_domain": "computer vision",
-      "arxiv_category": "cs.CV",
-      "arxiv_category_name": "Computer Vision and Pattern Recognition",
-      "quotes": [
-        {
-          "sentence": "Detection of early-stage blight on smallholder plots remains unaddressed, and no public dataset covers the first forty-eight hours after infection.",
-          "plain_summary": "The authors say early blight on small farms is not handled, and that no open dataset covers the first two days.",
-          "paper_title": "Field detection of leaf disease (example paper, not a real one)",
-          "paper_url": "https://example.com/not-a-real-paper-0001",
-          "paper_year": 2024,
-          "gap_phrase": "no public dataset covers the first forty-eight hours after infection"
-        }
-      ],
-      "solutions": [
-        {
-          "name": "Example leaf scanner app",
-          "url": "https://example.com/not-a-real-tool-0001",
-          "kind": "app"
-        }
-      ]
-    },
-    {
-      "id": "example-0002",
-      "published_at": "2026-12-19T11:40:00+00:00",
-      "title": "Discharge notes a carer can actually read",
-      "problem": "A hospital discharge note is written for the next clinician, not for the person taking the patient home. The summarisers in the literature were tested inside one hospital, on that hospital's own wording. This is example data until the first real run is published.",
-      "how_it_differs": "Existing tools shorten the note. This one rewrites it for the carer and keeps every instruction that carries a dose, a date or a warning, then shows the original line beside each rewrite.",
-      "getting_started": "Take an open discharge summary dataset, write the ten instruction types by hand, and measure how many survive the rewrite.",
-      "problem_domain": "healthcare",
       "research_domain": "natural language processing",
+      "quotes": [
+        {
+          "sentence": "The system operates over a fixed corpus of agricultural manuals and cannot answer dynamic or time-sensitive queries, such as daily weather conditions or real-time market prices.",
+          "plain_summary": "The system can only use information from a set collection of farming guides and cannot answer questions that change over time, like today's weather or current market prices.",
+          "paper_title": "Cost-Efficient Cross-Lingual Retrieval-Augmented Generation for Low-Resource Languages: A Case Study in Bengali Agricultural Advisory",
+          "paper_url": "https://arxiv.org/abs/2601.02065",
+          "paper_year": 2026
+        }
+      ],
+      "solutions": [],
       "arxiv_category": "cs.CL",
-      "arxiv_category_name": "Computation and Language",
-      "quotes": [
-        {
-          "sentence": "We could not test the summariser outside one hospital, and the carers in our study were not asked whether the output was usable.",
-          "plain_summary": "The authors tested in one hospital only, and never asked the carers whether the result helped.",
-          "paper_title": "Summarising clinical discharge text (example paper, not a real one)",
-          "paper_url": "https://example.com/not-a-real-paper-0002",
-          "paper_year": 2024,
-          "gap_phrase": "could not test the summariser outside one hospital"
-        }
-      ],
-      "solutions": [
-        {
-          "name": "Example hospital summariser",
-          "url": "https://example.com/not-a-real-tool-0002",
-          "kind": "app"
-        }
-      ]
+      "arxiv_category_name": "Computation and Language"
     },
     {
-      "id": "example-0003",
-      "published_at": "2026-12-18T16:02:00+00:00",
-      "title": "Telling a failing inverter from a cloudy hour",
-      "problem": "A solar array that produces less today is either broken or in shade, and the owner cannot tell which. The published monitors were measured at one site, on one make of inverter. This is example data until the first real run is published.",
-      "how_it_differs": "The monitors on the market raise an alarm on low output. This one compares a panel against its own neighbours and against the sky, so weather is ruled out before anybody is called.",
-      "getting_started": "Pull one open inverter dataset and a weather history for the same postcode, and plot one against the other for a month.",
-      "problem_domain": "energy",
-      "research_domain": "signal processing",
-      "arxiv_category": "eess.SP",
-      "arxiv_category_name": "Signal Processing",
-      "quotes": [
-        {
-          "sentence": "The study stopped at one site and one inverter make, so the fault thresholds reported here should not be read as general.",
-          "plain_summary": "The authors measured a single site and a single inverter make, and say their thresholds do not carry to other systems.",
-          "paper_title": "Fault signals in rooftop solar (example paper, not a real one)",
-          "paper_url": "https://example.com/not-a-real-paper-0003",
-          "paper_year": 2025,
-          "gap_phrase": "one site and one inverter make"
-        }
-      ],
-      "solutions": []
-    },
-    {
-      "id": "example-0004",
-      "published_at": "2026-12-17T08:30:00+00:00",
-      "title": "A field guide that says when it does not know",
-      "problem": "A plant identifier answers with the same confidence whether it has seen the species before or not, and a wrong answer in the field costs a season. The paper reports that accuracy falls outside the varieties it was trained on. This is example data until the first real run is published.",
-      "how_it_differs": "Other identifiers always answer. This one measures how far the photograph sits from its training set and says plainly when the answer is a guess.",
-      "getting_started": "Train on two varieties, test on a third, and plot the confidence against whether the answer was right.",
+      "id": "082bc2d5d2d745f98201375b832154a8",
+      "published_at": "2026-12-25T23:05:47.556280+00:00",
+      "title": "Testing Whether Data Format Changes Language Model Answers",
+      "problem": "The same information can be written down in many ways: a table, a bulleted list, a paragraph of prose, a JSON blob, a spreadsheet export. People assume a computer program that reads text understands the facts, not the packaging. But a chat model may answer the same question correctly when the facts arrive as a table and get it wrong when the identical facts arrive as prose, which means an application can silently break just because someone changed how data is exported.",
+      "how_it_differs": "The paper tested four ways of writing the same information and says plainly that those four do not cover all representations. This project does not stop at four. It builds a converter that takes one fixed set of facts and renders it into a much wider spread of formats, including ones with no fixed column structure and ones where the same fact appears in a different reading order, then measures how much the model's answer changes purely as a function of packaging. The paper reports results for its formats; this project produces a reusable harness so that any new format can be added later as a single converter function, plus a ranking of which formats are safest to feed a model.",
+      "getting_started": "Do not hunt for a benchmark first. Build your own small, fully controlled fact set: write roughly 100 records in a plain CSV file that you invent yourself, for example staff records with name, department, start year, city and salary, so you know every true answer with certainty. Write 20 questions over that file whose answers you can compute in Python, covering lookup (\"which city is X in\"), comparison (\"who started earlier\"), counting and arithmetic. Then write one Python function per format that turns the same CSV rows into text: Markdown table, HTML table, JSON, YAML, XML, raw CSV, one-sentence-per-row prose, a nested bullet list, a key-value block per record, and a shuffled-column version of the table. Feed each rendering plus each question to one chat model you can access reliably, at temperature zero, and record accuracy per format in a results table. Once that loop runs end to end on one model, add a second model and more exotic formats, such as a sentence order that scrambles the records or a format that splits one record across two places in the text.",
       "problem_domain": "agriculture",
-      "research_domain": "machine learning",
-      "arxiv_category": "cs.LG",
-      "arxiv_category_name": "Machine Learning",
+      "research_domain": "natural language processing",
       "quotes": [
         {
-          "sentence": "Performance degrades outside the training cultivar, which we leave to future work.",
-          "plain_summary": "The authors say the model gets worse on plant varieties it was not trained on, and that they did not fix it.",
-          "paper_title": "Cultivar transfer in plant recognition (example paper, not a real one)",
-          "paper_url": "https://example.com/not-a-real-paper-0004",
-          "paper_year": 2023,
-          "gap_phrase": "degrades outside the training cultivar"
+          "sentence": "Second, our four formats do not cover all representations.",
+          "plain_summary": "Second, the four different ways we tried do not handle every possible form something could take.",
+          "paper_title": "Graph Evidence Is Not Text Evidence: Serialization Faithfulness as Structural Invariance in Graph-Grounded Language Models",
+          "paper_url": "https://arxiv.org/abs/2612.28303",
+          "paper_year": 2026
         }
       ],
-      "solutions": [
-        {
-          "name": "Example plant identifier",
-          "url": "https://example.com/not-a-real-tool-0004",
-          "kind": "app"
-        }
-      ]
+      "solutions": [],
+      "arxiv_category": "cs.CL",
+      "arxiv_category_name": "Computation and Language"
     }
   ],
   "domains": [
-    "agriculture",
-    "healthcare",
-    "energy"
+    "agriculture"
   ]
 }
