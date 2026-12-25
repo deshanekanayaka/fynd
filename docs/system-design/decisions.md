@@ -4,6 +4,71 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-25: The exported catalog goes in the repository, so a push deploys the site
+
+The entry above pushes a folder the laptop built. That shape rules out the two things Vercel is
+worth having: a build for every push to the main branch, and a copy of the whole site for every
+pull request. Both read the repository, and `web/data/site.json` was not in it.
+
+So the file is in the repository from today. `fynd export` writes it, the owner commits it, and
+the push is the deploy. The 28 November rule does not move: the build still reads one file and
+asks no database.
+
+What it buys. A reviewer of a pull request opens the site that pull request makes. A deploy needs
+no laptop, which is the step that has to go before the pipeline moves into GitHub Actions.
+
+What it costs. The catalog is now generated data under version control, so a run that publishes
+four ideas ends in a commit. The history carries every past catalog, which is a record and a
+weight at the same time. The file is 6.6 kB for four ideas, so a thousand ideas is under two
+megabytes.
+
+What stays true. The laptop can still push a folder it built, which is the runbook above, and
+that is the way back if the connection to GitHub is ever the thing that is broken.
+
+Cost to change later: low. Putting the file back out of the repository is one line in
+`web/.gitignore` and one deploy run by hand.
+
+---
+
+## 2026-12-25: The catalog is hosted on Vercel, and the laptop pushes a folder it already built
+
+Issue 14 asks for the first public address. The host was never named. Three were weighed, and
+every one of them is free and serves files from servers around the world.
+
+GitHub Pages costs nothing to set up, because the repository is already on GitHub and the
+command line tool is already signed in. It cannot run the one small function that the report
+button of issue 17 needs, so that piece would live on a second host.
+
+Cloudflare Pages is the host written on the board in sections 1 and 8. It runs that function
+too. It costs one more account, one more secret, and a tool nothing else in the project uses.
+
+Vercel was chosen. The owner picked it for the pull request preview address, which is a copy
+of the whole site per branch, and for the review tool that reads a pull request. It runs the
+report function as well.
+
+What it costs: Vercel is the one host that hides a missing slash on the end of an address by
+rewriting the request. The 24 December entry records that this is what hid every broken link.
+The site turns `trailingSlash` on, so the folder still works on a plain server, and that is
+the thing to keep true.
+
+The push is the folder the laptop built, and not a build on Vercel. The Vercel GitHub
+connection builds from the repository, and `web/data/site.json` is not in the repository,
+so that build has no ideas to show. The same split is the 30 November rule that build turns
+rows into files and deploy moves files. The preview address per pull request arrives on the
+day the site data has a home in the repository.
+
+The push is safe to run twice. The whole folder goes up every time, and the host keeps the
+last upload, so a push that fails halfway leaves the old site serving.
+
+Sections 1, 4 and 8 of the board named Cloudflare Pages, and now name Vercel.
+
+The steps are in [docs/how-to/deploy-the-catalog.md](../how-to/deploy-the-catalog.md).
+
+Cost to change later: one day, which is the figure the 27 November stack entry already gives.
+The pages are files, the runbook is one page, and nothing in Python knows the host.
+
+---
+
 ## 2026-12-24: Every page address ends in a slash, and a page is a folder with an index file
 
 The build writes `out/domains/agriculture/index.html`, and the links on the pages point at
