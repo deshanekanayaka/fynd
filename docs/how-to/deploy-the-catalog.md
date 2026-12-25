@@ -9,8 +9,10 @@ laptop before anybody else can.
 ## Before you start
 
 - You are signed in to Vercel on this machine. Run `npx vercel whoami` inside `web/`. It
-  prints your username.
-- The Vercel project is called `fynd`, and it lives in the personal team.
+  prints `deshanekanayaka`.
+- The Vercel project is called `fynd`, and it lives in the team
+  `deshans-projects-0e644e8e`. The account holds a second team, so every command that makes
+  or links a project carries `--scope deshans-projects-0e644e8e`.
 - `DATABASE_URL` is set in `.env`, because step 1 reads the database.
 - Node and npm are installed, and `npm install` ran once inside `web/`.
 
@@ -35,7 +37,7 @@ laptop before anybody else can.
 
 3. Point the built folder at the Vercel project.
 
-       npx vercel link --yes --project fynd --cwd out
+       npx vercel link --yes --project fynd --scope deshans-projects-0e644e8e --cwd out
 
    You repeat this step on every deploy. The build deletes and rewrites `web/out`, so the
    link inside it does not survive.
@@ -65,7 +67,7 @@ laptop before anybody else can.
 
 ## The address
 
-The catalog is at https://fynd-sable.vercel.app. The Vercel project is `fynd`, and every
+The catalog is at https://fynd-vert.vercel.app. The Vercel project is `fynd`, and every
 deploy also gets its own address, which the command prints beside the production one.
 
 ## How to tell it worked

@@ -62,7 +62,9 @@ last upload, so a push that fails halfway leaves the old site serving.
 
 Sections 1, 4 and 8 of the board named Cloudflare Pages, and now name Vercel.
 
-The steps are in [docs/how-to/deploy-the-catalog.md](../how-to/deploy-the-catalog.md).
+The site is at https://fynd-vert.vercel.app, in the owner's own Vercel team. The first push
+went to a second Vercel account the owner no longer uses, and moving it cost one command and
+one new address. The steps are in [docs/how-to/deploy-the-catalog.md](../how-to/deploy-the-catalog.md).
 
 Cost to change later: one day, which is the figure the 27 November stack entry already gives.
 The pages are files, the runbook is one page, and nothing in Python knows the host.

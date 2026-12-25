@@ -11,7 +11,7 @@ and hand you the blueprint to build the solution.</h3>
 </p>
 
 <p align="center">
-  <b><a href="https://fynd-sable.vercel.app">Open the catalog</a></b> &middot;
+  <b><a href="https://fynd-vert.vercel.app">Open the catalog</a></b> &middot;
   <a href="#how-it-works">How it works</a> &middot;
   <a href="#questions">Questions</a> &middot;
   <a href="#getting-started">Getting started</a> &middot;
