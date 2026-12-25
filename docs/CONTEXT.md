@@ -24,9 +24,18 @@ and do not get, or a better approach.
 **Problem domain.** The field the problem lives in, for example healthcare, finance, or transport.
 One value per proposal, from a fixed list.
 
-**Research domain.** The discipline the project contributes to, for example machine learning,
-cyber security, or software engineering. One value per proposal, from a fixed list. A marker
-scores the contribution to each domain separately.
+**Research domain.** The discipline the paper belongs to, for example machine learning, natural
+language processing, or software engineering. Nobody types it. The pipeline copies the paper's own
+arXiv category, such as `cs.CL`, and a table in `src/fynd/domains.py` turns that code into a name a
+student reads. One value per proposal, from a fixed list.
+
+**Label.** A paper's own arXiv category and arXiv's own words for it, for example `cs.CL` and
+Computation and Language. It is stored as the paper found it and never reworded.
+
+**Shelf.** The familiar name a student browses by, for example machine learning. A code sits on a
+shelf on purpose, and the reason sits in the table beside it. Today one name does both jobs, which
+is how a paper filed under Applications came to be printed as time series and forecasting. Issue 50
+splits them.
 
 **Domain page.** The page that lists the proposals in one problem domain. It replaced the old
 category page, because a category and a problem domain were the same idea twice.
