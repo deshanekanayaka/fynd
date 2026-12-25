@@ -20,6 +20,7 @@ from fynd.adapters import (
     SiteExport,
     Solution,
 )
+from fynd.domains import arxiv_name_for
 
 
 class PublishRefused(Exception):
@@ -103,7 +104,8 @@ def read_site(connection: psycopg.Connection) -> SiteExport:
         ) = row
         quote_rows = connection.execute(
             """
-            SELECT q.sentence, q.plain_summary, p.title, p.url, p.year
+            SELECT q.sentence, q.plain_summary, p.title, p.url, p.year,
+                   p.category
             FROM proposal_quotes pq
             JOIN quotes q ON q.id = pq.quote_id
             JOIN papers p ON p.id = q.paper_id
@@ -112,12 +114,26 @@ def read_site(connection: psycopg.Connection) -> SiteExport:
             (proposal_id,),
         ).fetchall()
         quotes = []
-        for sentence, plain_summary, paper_title, paper_url, paper_year in quote_rows:
+        # The page shows the first quote's paper beside the idea, so the code
+        # printed under the shelf is that paper's and not a later one's. An
+        # idea citing two papers from different categories names only the one
+        # it leads with, which is the paper the reader can see.
+        arxiv_category = None
+        for (
+            sentence,
+            plain_summary,
+            paper_title,
+            paper_url,
+            paper_year,
+            category,
+        ) in quote_rows:
             # Checked again here, because this reads every published proposal
             # and not only the one going live. An earlier proposal whose
             # summary was taken away would otherwise reach the host as an
             # empty box and fail there, halfway through a build.
             refuse_without_summary(proposal_id, plain_summary)
+            if not quotes:
+                arxiv_category = category
             quotes.append(
                 CitedQuote(
                     sentence=sentence,
@@ -153,12 +169,44 @@ def read_site(connection: psycopg.Connection) -> SiteExport:
                 research_domain=research_domain,
                 quotes=tuple(quotes),
                 solutions=tuple(solutions),
+                arxiv_category=arxiv_category,
+                arxiv_category_name=arxiv_name_for(arxiv_category),
             )
         )
         if problem_domain not in domains:
             domains.append(problem_domain)
 
     return SiteExport(proposals=tuple(proposals), domains=tuple(domains))
+
+
+def _without_the_fields_nobody_can_prove(value: object) -> object:
+    """Drop every field whose value is None, however deep it sits.
+
+    A field Fynd cannot prove is left out of the file rather than written as
+    null. The pages read an absent field as "nothing to print here", and a
+    null would instead reach the shape check as a field of the wrong type and
+    stop the build. An idea whose paper has no arXiv category is the case this
+    is for. (25 December)
+
+    Args:
+        value: Anything dataclasses.asdict produced: a mapping, a tuple, a
+            list or a plain value. Tuples are checked as well as lists,
+            because asdict keeps a tuple field a tuple, and a record inside
+            one would otherwise keep its empty fields.
+
+    Returns:
+        The same thing with every None field gone. Every list and tuple keeps
+        its length, because a missing entry would move every later one.
+    """
+    if isinstance(value, dict):
+        return {
+            field: _without_the_fields_nobody_can_prove(held)
+            for field, held in value.items()
+            if held is not None
+        }
+    if isinstance(value, (list, tuple)):
+        return [_without_the_fields_nobody_can_prove(held) for held in value]
+    return value
 
 
 def write_export(site: SiteExport, path: pathlib.Path) -> pathlib.Path:
@@ -180,7 +228,8 @@ def write_export(site: SiteExport, path: pathlib.Path) -> pathlib.Path:
     # asdict and not a hand written mapping, so that a new field on a record
     # reaches the file without a second place to remember. The pages check
     # the shape of what arrives, which is where a rename is caught.
-    path.write_text(json.dumps(dataclasses.asdict(site), indent=2) + "\n")
+    written = _without_the_fields_nobody_can_prove(dataclasses.asdict(site))
+    path.write_text(json.dumps(written, indent=2) + "\n")
     return path
 
 

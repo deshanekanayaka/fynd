@@ -1,4 +1,4 @@
-"""The six promises the publish seam keeps.
+"""The seven promises the publish seam keeps.
 
 A proposal whose quotes carry a plain summary goes live and the host wrote its
 three pages. A proposal whose cited quote has none is refused, nothing is
@@ -8,8 +8,9 @@ before the database write, a refusal leaking a half published row, a refusal
 arriving as a database error, and an unscored proposal reaching a reader with
 nothing behind it.
 
-The last two are about the JSON file the pages are built from. It holds every
-published idea with its evidence, and it leaves out everything still queued.
+The last three are about the JSON file the pages are built from. It holds
+every published idea with its evidence, it leaves out everything still queued,
+and it leaves out a field Fynd cannot prove rather than writing it empty.
 
 Every test builds its proposal with the discovery stubs, because that is the
 only way a proposal row exists, and it keeps the setup to one call.
@@ -133,6 +134,34 @@ def test_the_export_holds_every_published_idea_with_its_evidence(
     assert idea["quotes"][0]["sentence"] == stubs.GAP_SENTENCE
     assert idea["quotes"][0]["plain_summary"]
     assert idea["quotes"][0]["paper_title"] == stubs.PAPER_TITLE
+    # The shelf alone cannot say what the paper is, so the code and arXiv's
+    # own words for it ride with every idea whose paper carries a category.
+    assert idea["arxiv_category"] == stubs.PAPER_CATEGORY
+    assert idea["arxiv_category_name"] == "Computer Vision and Pattern Recognition"
+
+
+def test_an_idea_whose_paper_has_no_category_exports_neither_arxiv_field(
+    seeded, bookkeeping, tmp_path
+):
+    # A source outside arXiv publishes no taxonomy, and the page must then
+    # print the shelf alone. An empty string or a null would reach the shape
+    # check as a field of the wrong type and stop the build.
+    adapters = stubs.adapters(seeded, bookkeeping, tmp_path)
+    proposal_id = discover("test-domain", adapters).proposal_ids[0]
+    publish(proposal_id, adapters)
+    seeded.execute(
+        "UPDATE papers SET category = NULL WHERE id IN ("
+        "SELECT q.paper_id FROM proposal_quotes pq "
+        "JOIN quotes q ON q.id = pq.quote_id WHERE pq.proposal_id = %s)",
+        (proposal_id,),
+    )
+
+    path = write_export(read_site(seeded), tmp_path / "data" / "site.json")
+
+    idea = json.loads(path.read_text())["proposals"][0]
+    assert "arxiv_category" not in idea
+    assert "arxiv_category_name" not in idea
+    assert idea["research_domain"] == "computer vision"
 
 
 def test_the_export_leaves_out_an_idea_nobody_published(

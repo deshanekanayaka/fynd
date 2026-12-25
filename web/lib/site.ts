@@ -50,6 +50,16 @@ export type Proposal = {
   getting_started: string;
   problem_domain: string;
   research_domain: string;
+  /**
+   * The paper's own arXiv category, for example "cs.CL".
+   *
+   * Optional, because a paper from a source that publishes no taxonomy
+   * carries none, and because every file exported before 25 December holds
+   * neither this nor the name below. The page prints the shelf alone then.
+   */
+  arxiv_category?: string;
+  /** arXiv's own words for that code, for example "Computation and Language". */
+  arxiv_category_name?: string;
   quotes: Quote[];
   solutions: Solution[];
 };
@@ -92,6 +102,17 @@ function count(holder: Record<string, unknown>, field: string, where: string): n
     throw new Error(`${where} has no ${field}, or it is not a whole number.`);
   }
   return value;
+}
+
+/**
+ * Read one field that may be absent, which is how an unproven fact arrives.
+ *
+ * The export leaves a field out rather than writing it empty, so an absent
+ * field and an empty one mean the same thing here: nothing to print.
+ */
+function maybeText(holder: Record<string, unknown>, field: string): string | undefined {
+  const value = holder[field];
+  return typeof value === "string" && value.trim() !== "" ? value : undefined;
 }
 
 /** Read one field that must be a list. */
@@ -163,6 +184,8 @@ function readProposal(value: unknown, position: number): Proposal {
     getting_started: text(holder, "getting_started", where),
     problem_domain: text(holder, "problem_domain", where),
     research_domain: text(holder, "research_domain", where),
+    arxiv_category: maybeText(holder, "arxiv_category"),
+    arxiv_category_name: maybeText(holder, "arxiv_category_name"),
     quotes,
     solutions,
   };
