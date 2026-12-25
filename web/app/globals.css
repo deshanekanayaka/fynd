@@ -2219,6 +2219,15 @@ table.exists td.quiet {
   color: var(--pass);
 }
 
+/* arXiv's own name for the paper's category, under the shelf the idea is
+   filed on. Smaller and quiet, because the shelf is the word a reader
+   browses by and this line is the proof behind it. (25 December) */
+.facts dd .arxiv {
+  display: block;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
 /* The two domains keep their colours here too. */
 .facts dd:nth-of-type(1) {
   color: var(--problem);

@@ -151,7 +151,20 @@ export default async function IdeaPage({
             <dt>Field</dt>
             <dd>{idea.problem_domain}</dd>
             <dt>Research area</dt>
-            <dd>{idea.research_domain}</dd>
+            {/* The shelf is the heading and arXiv's own label sits under it,
+                so the familiar word can never hide what the paper really is.
+                The code alone is shown when fynd.domains holds no row for it,
+                because the code is true and the name would be a guess. */}
+            <dd>
+              {idea.research_domain}
+              {idea.arxiv_category !== undefined && (
+                <span className="arxiv quiet">
+                  arXiv {idea.arxiv_category}
+                  {idea.arxiv_category_name !== undefined &&
+                    `, ${idea.arxiv_category_name}`}
+                </span>
+              )}
+            </dd>
             {first !== undefined && (
               <>
                 <dt>Paper</dt>
