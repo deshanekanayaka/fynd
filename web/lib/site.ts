@@ -21,6 +21,14 @@ const MISSING_FILE =
 
 export type Quote = {
   sentence: string;
+  /**
+   * The part of the sentence that names the gap, for the highlight.
+   *
+   * Optional, because the pipeline does not write it yet. It is only kept
+   * when it really is part of the sentence, so the highlight can never mark
+   * words the authors did not write.
+   */
+  gap_phrase?: string;
   plain_summary: string;
   paper_title: string;
   paper_url: string;
@@ -108,8 +116,17 @@ function readQuote(value: unknown, where: string): Quote {
         `must not reach a reader, so nothing is built.`,
     );
   }
+  const sentence = text(holder, "sentence", where);
+  // A phrase that is not inside the sentence would highlight words nobody
+  // published, so it is dropped rather than shown.
+  const phrase = holder["gap_phrase"];
+  const gap =
+    typeof phrase === "string" && phrase.trim() !== "" && sentence.includes(phrase)
+      ? phrase
+      : undefined;
   return {
-    sentence: text(holder, "sentence", where),
+    sentence,
+    gap_phrase: gap,
     plain_summary: summary,
     paper_title: text(holder, "paper_title", where),
     paper_url: text(holder, "paper_url", where),
@@ -261,4 +278,17 @@ export function ideaWithId(id: string): Proposal | undefined {
     }
   }
   return undefined;
+}
+
+/**
+ * Every published idea, newest first.
+ *
+ * The home page shows the feed before it shows the fields, so it asks for
+ * the whole list rather than walking the fields and joining them up.
+ */
+export function allIdeas(): Proposal[] {
+  const found = [...site().proposals];
+  // An ISO 8601 date sorts the same way as the date it names.
+  found.sort((first, second) => second.published_at.localeCompare(first.published_at));
+  return found;
 }

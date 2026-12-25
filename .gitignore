@@ -27,3 +27,12 @@ walk.py
 run-cache/
 run-papers/
 run-pages/
+
+# Impeccable keeps its working files here. Only the product brief, the
+# recorded surface briefs and the configuration are worth keeping.
+.impeccable/mocks/
+.impeccable/review/
+.impeccable/shots/
+.impeccable/questions/
+.impeccable/hook.cache.json
+web/AGENTS.md

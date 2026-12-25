@@ -20,7 +20,7 @@ export default async function FieldPage({
   }
   const fields = fieldsWithIdeas();
   return (
-    <>
+    <div className="page">
       <p className="crumb">
         <Link href="/">All fields</Link>
       </p>
@@ -47,6 +47,6 @@ export default async function FieldPage({
         </p>
       </nav>
       <IdeaList ideas={ideasIn(name)} />
-    </>
+    </div>
   );
 }
