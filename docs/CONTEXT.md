@@ -33,9 +33,10 @@ student reads. One value per proposal, from a fixed list.
 Computation and Language. It is stored as the paper found it and never reworded.
 
 **Shelf.** The familiar name a student browses by, for example machine learning. A code sits on a
-shelf on purpose, and the reason sits in the table beside it. Today one name does both jobs, which
+shelf on purpose, and the reason sits in the table beside it. One name used to do both jobs, which
 is how a paper filed under Applications came to be printed as time series and forecasting. Issue 50
-splits them.
+split them on 25 December: `src/fynd/domains.py` now holds one row per code, carrying arXiv's own
+name, the shelf and the reason, and the idea page prints the shelf with the label under it.
 
 **Domain page.** The page that lists the proposals in one problem domain. It replaced the old
 category page, because a category and a problem domain were the same idea twice.

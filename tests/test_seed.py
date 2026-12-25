@@ -1,11 +1,28 @@
-"""The launch rows, written twice.
+"""The launch rows, written twice, and the names that are taken back out.
 
 The promise is that the command can be run again without changing anything,
-because a seed query that switched itself off must stay off.
+because a seed query that switched itself off must stay off. The second
+promise is that a research domain the list no longer holds leaves the table,
+unless an idea is still standing on it.
 """
 
+import pytest
+
+from fynd import stubs
 from fynd.domains import OTHER, RESEARCH_DOMAINS
-from fynd.seed import LAUNCH_DOMAINS, LAUNCH_QUERIES, SOURCE, seed
+from fynd.pipeline import discover
+from fynd.seed import (
+    LAUNCH_DOMAINS,
+    LAUNCH_QUERIES,
+    SOURCE,
+    ResearchDomainInUse,
+    seed,
+)
+
+# The name the 25 December entry took off the list, which is the row this file
+# proves gets deleted. arXiv calls stat.AP "Applications", so no paper filed
+# under it was ever about time.
+SHELF_TAKEN_OFF_THE_LIST = "time series and forecasting"
 
 
 def test_seeding_twice_leaves_one_set_of_rows(rolled_back):
@@ -70,3 +87,45 @@ def test_a_proposal_can_only_carry_a_name_the_seed_wrote(rolled_back):
         ).fetchall()
     }
     assert set(RESEARCH_DOMAINS) <= held
+
+
+def test_a_research_domain_off_the_list_is_deleted(rolled_back):
+    # The failure this catches: a filter button on the site leading to a page
+    # with no ideas, because nothing can produce the name any more.
+    seed(rolled_back)
+    rolled_back.execute(
+        "INSERT INTO research_domains (name) VALUES (%s) "
+        "ON CONFLICT (name) DO NOTHING",
+        (SHELF_TAKEN_OFF_THE_LIST,),
+    )
+
+    seed(rolled_back)
+
+    assert rolled_back.execute(
+        "SELECT count(*) FROM research_domains WHERE name = %s",
+        (SHELF_TAKEN_OFF_THE_LIST,),
+    ).fetchone() == (0,)
+
+
+def test_a_research_domain_an_idea_stands_on_is_not_deleted(
+    seeded, bookkeeping, tmp_path
+):
+    # The foreign key stops the delete on its own. What it cannot say is which
+    # ideas have to move first, which is the whole point of the refusal.
+    adapters = stubs.adapters(seeded, bookkeeping, tmp_path)
+    proposal_id = discover("test-domain", adapters).proposal_ids[0]
+    seeded.execute(
+        "INSERT INTO research_domains (name) VALUES (%s) "
+        "ON CONFLICT (name) DO NOTHING",
+        (SHELF_TAKEN_OFF_THE_LIST,),
+    )
+    seeded.execute(
+        "UPDATE proposals SET research_domain = %s WHERE id = %s",
+        (SHELF_TAKEN_OFF_THE_LIST, proposal_id),
+    )
+
+    with pytest.raises(ResearchDomainInUse) as refused:
+        seed(seeded)
+
+    assert proposal_id in str(refused.value)
+    assert SHELF_TAKEN_OFF_THE_LIST in str(refused.value)

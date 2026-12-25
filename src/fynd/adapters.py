@@ -172,6 +172,13 @@ class PublishedProposal:
     research_domain: str
     quotes: tuple[CitedQuote, ...]
     solutions: tuple[Solution, ...]
+    # The paper's own arXiv category and arXiv's own words for it, which the
+    # page prints under the shelf. The code is None for a paper from a source
+    # that publishes no taxonomy, and the name is None whenever fynd.domains
+    # holds no row for the code, because arXiv owns those words and a guess
+    # is the defect this pair exists to stop. (25 December)
+    arxiv_category: str | None = None
+    arxiv_category_name: str | None = None
 
 
 @dataclasses.dataclass(frozen=True)

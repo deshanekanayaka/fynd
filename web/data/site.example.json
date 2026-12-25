@@ -8,7 +8,9 @@
       "how_it_differs": "The apps that exist today classify a leaf that is already visibly sick. This one watches the same leaf over days and reports the change, and it ships the small dataset of early photographs that the papers say is missing.",
       "getting_started": "Start with a daily photograph of the same plant and a difference measure between two days. Collect fifty plants before you train anything.",
       "problem_domain": "agriculture",
-      "research_domain": "applied machine learning",
+      "research_domain": "computer vision",
+      "arxiv_category": "cs.CV",
+      "arxiv_category_name": "Computer Vision and Pattern Recognition",
       "quotes": [
         {
           "sentence": "Detection of early-stage blight on smallholder plots remains unaddressed, and no public dataset covers the first forty-eight hours after infection.",
@@ -35,7 +37,9 @@
       "how_it_differs": "Existing tools shorten the note. This one rewrites it for the carer and keeps every instruction that carries a dose, a date or a warning, then shows the original line beside each rewrite.",
       "getting_started": "Take an open discharge summary dataset, write the ten instruction types by hand, and measure how many survive the rewrite.",
       "problem_domain": "healthcare",
-      "research_domain": "retrieval and agents",
+      "research_domain": "natural language processing",
+      "arxiv_category": "cs.CL",
+      "arxiv_category_name": "Computation and Language",
       "quotes": [
         {
           "sentence": "We could not test the summariser outside one hospital, and the carers in our study were not asked whether the output was usable.",
@@ -62,7 +66,9 @@
       "how_it_differs": "The monitors on the market raise an alarm on low output. This one compares a panel against its own neighbours and against the sky, so weather is ruled out before anybody is called.",
       "getting_started": "Pull one open inverter dataset and a weather history for the same postcode, and plot one against the other for a month.",
       "problem_domain": "energy",
-      "research_domain": "deployment and monitoring",
+      "research_domain": "signal processing",
+      "arxiv_category": "eess.SP",
+      "arxiv_category_name": "Signal Processing",
       "quotes": [
         {
           "sentence": "The study stopped at one site and one inverter make, so the fault thresholds reported here should not be read as general.",
@@ -83,7 +89,9 @@
       "how_it_differs": "Other identifiers always answer. This one measures how far the photograph sits from its training set and says plainly when the answer is a guess.",
       "getting_started": "Train on two varieties, test on a third, and plot the confidence against whether the answer was right.",
       "problem_domain": "agriculture",
-      "research_domain": "applied machine learning",
+      "research_domain": "machine learning",
+      "arxiv_category": "cs.LG",
+      "arxiv_category_name": "Machine Learning",
       "quotes": [
         {
           "sentence": "Performance degrades outside the training cultivar, which we leave to future work.",
