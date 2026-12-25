@@ -1,4 +1,4 @@
-"""The seven promises the publish seam keeps.
+"""The eight promises the publish seam keeps.
 
 A proposal whose quotes carry a plain summary goes live and the host wrote its
 three pages. A proposal whose cited quote has none is refused, nothing is
@@ -8,21 +8,29 @@ before the database write, a refusal leaking a half published row, a refusal
 arriving as a database error, and an unscored proposal reaching a reader with
 nothing behind it.
 
-The last three are about the JSON file the pages are built from. It holds
+The last four are about the JSON file the pages are built from. It holds
 every published idea with its evidence, it leaves out everything still queued,
-and it leaves out a field Fynd cannot prove rather than writing it empty.
+it leaves out a field Fynd cannot prove rather than writing it empty, and the
+host the owner publishes through writes that one file and nothing else.
 
 Every test builds its proposal with the discovery stubs, because that is the
 only way a proposal row exists, and it keeps the setup to one call.
 """
 
+import dataclasses
 import json
 
 import pytest
 
 from fynd import stubs
 from fynd.pipeline import discover
-from fynd.publish import PublishRefused, publish, read_site, write_export
+from fynd.publish import (
+    ExportFolderHost,
+    PublishRefused,
+    publish,
+    read_site,
+    write_export,
+)
 
 # status is a generated column. The database works out which pile a proposal
 # is in from published_at and reject_reason, so reading both says whether
@@ -175,3 +183,21 @@ def test_the_export_leaves_out_an_idea_nobody_published(
     path = write_export(read_site(seeded), tmp_path / "site.json")
 
     assert json.loads(path.read_text()) == {"proposals": [], "domains": []}
+
+
+def test_publishing_through_the_export_host_writes_the_file_the_pages_read(
+    seeded, bookkeeping, tmp_path
+):
+    # The host a run carries refuses to publish, so for a long time nothing
+    # could put an idea live without writing Python by hand.
+    adapters = stubs.adapters(seeded, bookkeeping, tmp_path)
+    proposal_id = discover("test-domain", adapters).proposal_ids[0]
+    path = tmp_path / "data" / "site.json"
+
+    written = publish(
+        proposal_id, dataclasses.replace(adapters, host=ExportFolderHost(path))
+    )
+
+    assert written == [path]
+    ideas = json.loads(path.read_text())["proposals"]
+    assert [idea["id"] for idea in ideas] == [proposal_id]

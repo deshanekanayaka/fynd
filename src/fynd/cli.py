@@ -1,6 +1,7 @@
 """The fynd command line interface."""
 
 import argparse
+import dataclasses
 import decimal
 import json
 import os
@@ -16,7 +17,13 @@ from fynd.pipeline import (
     monthly_cap_gbp,
     spent_this_month,
 )
-from fynd.publish import PublishRefused, read_site, write_export
+from fynd.publish import (
+    ExportFolderHost,
+    PublishRefused,
+    publish,
+    read_site,
+    write_export,
+)
 from fynd.seed import ResearchDomainInUse, seed
 
 MIGRATIONS = pathlib.Path(__file__).parent / "migrations"
@@ -422,6 +429,45 @@ def export_site(path: pathlib.Path | None) -> int:
     return 0
 
 
+def publish_idea(proposal_id: str, path: pathlib.Path | None) -> int:
+    """Put one queued idea on the public site, and rewrite the export file.
+
+    The owner runs this by hand for every idea until issue 22 lets the judge
+    score do it alone. (3 December)
+
+    Args:
+        proposal_id: The idea to publish, as `fynd queue` prints it.
+        path: Where the export file goes, or None for the default under the
+            project root, which is the same default `fynd export` uses.
+
+    Returns:
+        The exit code for the process.
+
+    Raises:
+        PublishRefused: If the idea does not exist, was rejected, carries no
+            score, or cites a quote with no plain summary. Nothing is
+            written and the idea stays queued.
+    """
+    if path is None:
+        path = project_root() / SITE_UNDER_ROOT
+    # The same two connections a run uses, because publish writes through the
+    # work connection and the bundle carries both. The paid seams in the
+    # bundle are never touched here.
+    with (
+        psycopg.connect(database_url()) as connection,
+        psycopg.connect(database_url(), autocommit=True) as bookkeeping,
+        connection.transaction(),
+    ):
+        adapters = dataclasses.replace(
+            for_discovery(connection, bookkeeping, CACHE, model_api_key=None),
+            host=ExportFolderHost(path),
+        )
+        written = publish(proposal_id, adapters)
+    for file in written:
+        print(f"published {proposal_id}, and wrote {file}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the fynd command.
 
@@ -449,6 +495,19 @@ def main(argv: list[str] | None = None) -> int:
     subcommands.add_parser(
         "queue", help="print the queued proposals as JSON, for the grading page"
     )
+    publishing = subcommands.add_parser(
+        "publish", help="put one queued idea on the public site"
+    )
+    publishing.add_argument(
+        "proposal_id", help="the idea to publish, as `fynd queue` prints it"
+    )
+    publishing.add_argument(
+        "--path",
+        type=pathlib.Path,
+        default=None,
+        help="where to write the export file, instead of the default",
+    )
+
     exporting = subcommands.add_parser(
         "export", help="write every published idea to the JSON file the pages read"
     )
@@ -481,6 +540,8 @@ def main(argv: list[str] | None = None) -> int:
             return monthly_spend()
         if args.command == "queue":
             return queue()
+        if args.command == "publish":
+            return publish_idea(args.proposal_id, args.path)
         if args.command == "export":
             return export_site(args.path)
         if args.command == "discover":
