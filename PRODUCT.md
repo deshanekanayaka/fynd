@@ -64,7 +64,7 @@ Confirmed functionality for version 1:
 
 Technical facts the pages must respect:
 
-- The catalog pages are a Next.js static export, hosted on Cloudflare Pages.
+- The catalog pages are a Next.js static export, hosted on Vercel.
 - The build reads one file, `web/data/site.json`, written by `fynd export`. That file is not in the
   repository.
 - Pages are static or cached, so a student can still browse when the pipeline or the backend fails.

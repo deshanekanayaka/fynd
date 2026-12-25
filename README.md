@@ -11,11 +11,16 @@ and hand you the blueprint to build the solution.</h3>
 </p>
 
 <p align="center">
+  <b><a href="https://fynd-sable.vercel.app">Open the catalog</a></b> &middot;
   <a href="#how-it-works">How it works</a> &middot;
   <a href="#questions">Questions</a> &middot;
   <a href="#getting-started">Getting started</a> &middot;
   <a href="docs/PRD.md">Requirements</a> &middot;
   <a href="docs/system-design/decisions.md">Design decisions</a>
+</p>
+
+<p align="center">
+  <sub>The public catalog shows four example ideas until the first real run. Every one of them says so on the page.</sub>
 </p>
 
 <p align="center">
@@ -102,7 +107,7 @@ person. Every rejection keeps its reason.
 | Layer | Choice |
 | --- | --- |
 | Catalog pages | Next.js, exported as static files |
-| Hosting | Cloudflare Pages |
+| Hosting | Vercel, serving the built folder as files |
 | Pipeline | Python 3.11 or newer, psycopg |
 | Database | Neon Postgres |
 | Models | Claude Haiku 4.5 reads the gaps and writes the plain summary, Claude Opus 5 writes the blueprint and scores it |
