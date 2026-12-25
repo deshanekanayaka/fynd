@@ -155,9 +155,15 @@ class CitedQuote:
 
 @dataclasses.dataclass(frozen=True)
 class PublishedProposal:
-    """One proposal as the site shows it, with everything its page needs."""
+    """One proposal as the site shows it, with everything its page needs.
+
+    The date it went live rides with it as a string, because the field page
+    lists the newest idea first and a JSON file carries no date type. The
+    pages sort on this value rather than trusting the order of the list.
+    """
 
     id: str
+    published_at: str
     title: str
     problem: str
     how_it_differs: str

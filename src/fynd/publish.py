@@ -1,8 +1,14 @@
 """Putting one approved idea on the website. The database is marked first and
 the pages are built from it second.
+
+This module also writes the JSON file the pages are built from, because the
+file is the same read as the one publish makes. One owner, so the two can
+never disagree about what a published idea holds.
 """
 
+import dataclasses
 import decimal
+import json
 import pathlib
 
 import psycopg
@@ -79,14 +85,15 @@ def read_site(connection: psycopg.Connection) -> SiteExport:
     domains = []
     rows = connection.execute(
         """
-        SELECT id, title, problem, how_it_differs, getting_started,
-               problem_domain, research_domain
+        SELECT id, published_at, title, problem, how_it_differs,
+               getting_started, problem_domain, research_domain
         FROM proposals WHERE status = 'published' ORDER BY published_at, id
         """
     ).fetchall()
     for row in rows:
         (
             proposal_id,
+            published_at,
             title,
             problem,
             differs,
@@ -133,6 +140,11 @@ def read_site(connection: psycopg.Connection) -> SiteExport:
         proposals.append(
             PublishedProposal(
                 id=proposal_id,
+                # Written out as text, because the pages read JSON and JSON
+                # has no date. The field page sorts on this string, which
+                # works because an ISO 8601 date sorts the same way as the
+                # date it names.
+                published_at=published_at.isoformat(),
                 title=title,
                 problem=problem,
                 how_it_differs=differs,
@@ -147,6 +159,29 @@ def read_site(connection: psycopg.Connection) -> SiteExport:
             domains.append(problem_domain)
 
     return SiteExport(proposals=tuple(proposals), domains=tuple(domains))
+
+
+def write_export(site: SiteExport, path: pathlib.Path) -> pathlib.Path:
+    """Write the whole site to one JSON file, which the pages are built from.
+
+    This file is the only agreement between the pipeline and the pages. The
+    build reads it and asks no database, so a page can show nothing the
+    database did not already say. (28 November)
+
+    Args:
+        site: Everything the site shows, as read_site read it.
+        path: Where the file goes. Its folder is created if it is missing.
+
+    Returns:
+        The path written.
+    """
+    path = pathlib.Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # asdict and not a hand written mapping, so that a new field on a record
+    # reaches the file without a second place to remember. The pages check
+    # the shape of what arrives, which is where a rename is caught.
+    path.write_text(json.dumps(dataclasses.asdict(site), indent=2) + "\n")
+    return path
 
 
 def publish(proposal_id: str, adapters: Adapters) -> list[pathlib.Path]:

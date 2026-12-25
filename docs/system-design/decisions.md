@@ -4,6 +4,49 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-24: Every page address ends in a slash, and a page is a folder with an index file
+
+The build writes `out/domains/agriculture/index.html`, and the links on the pages point at
+`/domains/agriculture/`. Issue 19 expected `out/domains/agriculture.html` instead.
+
+The reason is that the two have to agree. Next writes `domains/agriculture.html` by default, but the
+link it puts on the homepage still asks for `/domains/agriculture`, with no `.html` on the end.
+Vercel hides that by rewriting the address, and nothing else does. Measured on 24 December against
+`python3 -m http.server`, serving the built folder as it is: `/domains/agriculture` answered 301 and
+then 404, so every link in the site was broken. With `trailingSlash` turned on, all four addresses
+answered 200.
+
+What this buys: the built folder works on any host that serves files, and on a plain folder server
+on a laptop. The 28 November decision asks for a shared link that works on its own, and a link that
+only works on one host is not that.
+
+What it costs: an address ends in a slash, which is one character longer, and the file names in
+issue 19 are wrong by one level.
+
+One promise of issue 19 is still not kept. Opening the built folder straight off the file system,
+with no server at all, does not work, because the links are absolute and start with a slash. Any
+static server fixes it, and no setting in Next writes relative links.
+
+Cost to change later: one line in `web/next.config.mjs`, plus whatever already links to an address.
+
+---
+
+## 2026-12-24: The export refuses an unsummarized quote rather than leaving it out
+
+Issue 19 says the export leaves out an idea whose quote has no plain summary. It raises
+`PublishRefused` instead, and writes nothing.
+
+A silent drop hides the fault. An idea that was published and then disappears from the site looks
+the same as an idea that was never published, so nobody would go looking for the cause. The refusal
+names the idea and stops, which is the same rule `publish` already follows.
+
+The pages check the same thing a second time, in `web/lib/site.ts`, because the JSON file can also
+be written by hand.
+
+Cost to change later: low. It is one guard in `fynd.publish.read_site`.
+
+---
+
 ## 2026-12-14: The research domain is the paper's own arXiv label, mapped to a readable name
 
 Issue 11 asks the writer to pick the research domain from a list Fynd holds. Two things were wrong

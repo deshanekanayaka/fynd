@@ -1,4 +1,4 @@
-"""The four promises the publish seam keeps.
+"""The six promises the publish seam keeps.
 
 A proposal whose quotes carry a plain summary goes live and the host wrote its
 three pages. A proposal whose cited quote has none is refused, nothing is
@@ -8,15 +8,20 @@ before the database write, a refusal leaking a half published row, a refusal
 arriving as a database error, and an unscored proposal reaching a reader with
 nothing behind it.
 
+The last two are about the JSON file the pages are built from. It holds every
+published idea with its evidence, and it leaves out everything still queued.
+
 Every test builds its proposal with the discovery stubs, because that is the
 only way a proposal row exists, and it keeps the setup to one call.
 """
+
+import json
 
 import pytest
 
 from fynd import stubs
 from fynd.pipeline import discover
-from fynd.publish import PublishRefused, publish
+from fynd.publish import PublishRefused, publish, read_site, write_export
 
 # status is a generated column. The database works out which pile a proposal
 # is in from published_at and reject_reason, so reading both says whether
@@ -104,3 +109,40 @@ def test_a_proposal_with_no_judge_score_is_refused(seeded, bookkeeping, tmp_path
         STATUS_AND_WHETHER_PUBLISHED, (proposal_id,)
     ).fetchone() == ("queued", False)
     assert list(tmp_path.iterdir()) == []
+
+
+def test_the_export_holds_every_published_idea_with_its_evidence(
+    seeded, bookkeeping, tmp_path
+):
+    # The JSON file is the whole agreement between the pipeline and the pages.
+    # Without this test a renamed field reaches the build as a missing box,
+    # and the build is the first place anybody would see it.
+    adapters = stubs.adapters(seeded, bookkeeping, tmp_path)
+    proposal_id = discover("test-domain", adapters).proposal_ids[0]
+    publish(proposal_id, adapters)
+
+    path = write_export(read_site(seeded), tmp_path / "data" / "site.json")
+
+    site = json.loads(path.read_text())
+    assert site["domains"] == ["test-domain"]
+    idea = site["proposals"][0]
+    assert idea["id"] == proposal_id
+    assert idea["problem_domain"] == "test-domain"
+    assert idea["research_domain"] == "computer vision"
+    assert idea["published_at"].startswith("20")
+    assert idea["quotes"][0]["sentence"] == stubs.GAP_SENTENCE
+    assert idea["quotes"][0]["plain_summary"]
+    assert idea["quotes"][0]["paper_title"] == stubs.PAPER_TITLE
+
+
+def test_the_export_leaves_out_an_idea_nobody_published(
+    seeded, bookkeeping, tmp_path
+):
+    # A queued idea on the site would show a student an idea that no score and
+    # no link check ever stood behind.
+    adapters = stubs.adapters(seeded, bookkeeping, tmp_path)
+    discover("test-domain", adapters)
+
+    path = write_export(read_site(seeded), tmp_path / "site.json")
+
+    assert json.loads(path.read_text()) == {"proposals": [], "domains": []}

@@ -1,0 +1,3055 @@
+/* One stylesheet, because the site is four page shapes. */
+
+:root {
+  /* Light only. The dark scheme was never designed, and a page of quoted
+     text reads heavier on black. */
+  color-scheme: light;
+  --ink: #101521;
+  --quiet: #5a6472;
+  --line: #dfe3e9;
+  --paper: #f3f5f7;
+  --card: #ffffff;
+  --tint: #e8edf3;
+  --link: #1f45b8;
+  /* The black the run band and the footer are built from. */
+  --deep: #0b0b0c;
+  --deep-line: #2a2b2d;
+  --deep-ink: #f2f3f3;
+  --deep-quiet: #a3a6a9;
+  /* The highlighter only ever marks a sentence quoted from a paper. */
+  --mark: #ffd964;
+  /* One colour for the problem domain, another for the research domain, so
+     the two filters are told apart at a glance. */
+  --problem: #1f45b8;
+  --problem-tint: #eaf0fd;
+  --research: #7a3a9e;
+  --research-tint: #f5ecfa;
+  /* Amber says a practice is designed but not built yet. */
+  --plan-amber: #e2a33c;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Green only ever means a check passed. */
+  --pass: #1a7a43;
+  --measure: 38rem;
+  --shadow-card: 0 8px 20px rgba(22, 24, 27, 0.05);
+  --shadow-float: 0 16px 34px rgba(22, 24, 27, 0.12);
+}
+
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  /* The page starts black, because the first band is. Each band below sets
+     its own ground. */
+  background: #0b0b0c;
+  color: var(--ink);
+  /* 1.6 is the line height a long paragraph reads at. The pages carry one
+     paragraph of a problem statement and one quote, and both are prose. */
+  line-height: 1.6;
+}
+
+/* 1rem of side padding, so nothing touches the edge of a phone screen. */
+.page {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding-block: 2rem 4rem;
+  padding-inline: 1rem;
+}
+
+a {
+  color: var(--link);
+}
+
+/* Every interactive thing shows where the keyboard is. */
+a:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--mark);
+  color: #15171a;
+}
+
+/* The first thing the keyboard reaches, hidden until it is focused. */
+.skip {
+  position: absolute;
+  left: -100vw;
+}
+
+.skip:focus {
+  position: static;
+  display: inline-block;
+  margin: 0.5rem 1rem;
+}
+
+h1 {
+  font-size: 1.6rem;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  margin-block: 0 0.5rem;
+}
+
+h2 {
+  font-size: 1.15rem;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  margin-block: 0 0.25rem;
+}
+
+/* The small label over a part of a page. A class and not a tag, because the
+   same look is wanted on a heading and on the label of the field links,
+   which is not a heading and must not be read as one. */
+.section {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--quiet);
+  margin-block: 1.75rem 0.4rem;
+}
+
+.lead {
+  color: var(--quiet);
+  margin-block: 0 2rem;
+}
+
+.crumb {
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--quiet);
+  margin-block: 0 1rem;
+}
+
+.crumb a {
+  color: var(--quiet);
+  text-decoration: none;
+}
+
+.crumb a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+/* The navigation bar floats over the top of every page, in the middle on a
+   wide screen and across the top of a phone. */
+.bar .links {
+  display: contents;
+}
+
+.bar {
+  position: sticky;
+  top: 0.75rem;
+  z-index: 20;
+  width: fit-content;
+  max-width: calc(100% - 1.5rem);
+  margin: 0.75rem auto 0;
+  display: flex;
+  align-items: center;
+  gap: 1.6rem;
+  padding: 0.5rem 0.5rem 0.5rem 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: 0 8px 22px rgba(20, 24, 28, 0.07);
+}
+
+.bar .wordmark {
+  font-weight: 700;
+  font-size: 1.1rem;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.bar a {
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 0.95rem;
+}
+
+.bar a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.bar .go {
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 999px;
+  padding: 0.55rem 1.1rem;
+  font-weight: 500;
+}
+
+.bar .go:hover {
+  text-decoration: none;
+  opacity: 0.88;
+}
+
+/* The bar keeps all of its links on a phone. They fit once the gap and the
+   type come down, and hiding them would leave the bar holding a name only. */
+@media (max-width: 48rem) {
+  .bar {
+    gap: 0.9rem;
+    padding-inline: 1rem 1rem;
+  }
+
+  .bar a {
+    font-size: 0.85rem;
+  }
+
+  .bar .wordmark {
+    font-size: 1rem;
+  }
+}
+
+/* Every page except the home page stands on the light ground. The home
+   page's own bands paint over it. */
+main {
+  display: block;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* The white band between the black hero and the black run band. */
+.lightband {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* The home page is wider than a reading column, because it holds a feed. */
+.wide {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding-inline: 1.5rem;
+}
+
+.hero {
+  position: relative;
+  padding: 5rem 1.5rem 4rem;
+  text-align: center;
+  /* The first band is black. The tokens are swapped inside it rather than
+     for the whole page, because the ideas below it stay on white. */
+  --ink: #f4f5f5;
+  --quiet: #a3a6a9;
+  --line: #2a2b2d;
+  --card: #141416;
+  --paper: #0b0b0c;
+  --link: #9cc2f0;
+  --pass: #63c98c;
+  --mark: #f3cf6a;
+  --shadow-card: 0 8px 20px rgba(0, 0, 0, 0.5);
+  --shadow-float: 0 18px 40px rgba(0, 0, 0, 0.6);
+  background: #0b0b0c;
+  color: #f4f5f5;
+  /* On a narrow screen the quotes read after the words, not before them.
+     They come first in the markup because they float behind the headline on
+     a wide screen. */
+  display: flex;
+  flex-direction: column;
+}
+
+.hero h1 {
+  order: 1;
+}
+
+.hero .promise {
+  order: 2;
+}
+
+.hero .buttons {
+  order: 3;
+}
+
+.hero .slips {
+  order: 4;
+}
+
+@media (min-width: 75rem) {
+  .hero {
+    display: block;
+  }
+}
+
+/* The hero is tall enough to hold the floating quotes below the buttons.
+   Without the height they fall into the feed underneath. */
+@media (min-width: 60rem) {
+  .hero {
+    /* The first screen is the whole screen, the way the site the owner
+       picked as the bar does it. */
+    min-height: 100svh;
+    padding-block: 7rem 5rem;
+    justify-content: center;
+  }
+}
+
+
+
+/* The words keep the middle column and the quotes keep the two gutters, so
+   neither can ever land on the other. */
+@media (min-width: 75rem) {
+  .hero {
+    padding-inline: 23.5rem;
+  }
+}
+
+.hero h1 {
+  font-size: clamp(2.4rem, 5vw, 4rem);
+  line-height: 1.03;
+  letter-spacing: -0.042em;
+  font-weight: 700;
+  max-width: 17ch;
+  margin: 0 auto;
+}
+
+.hero .promise {
+  margin: 0.9rem auto 0;
+  font-size: clamp(1rem, 1.6vw, 1.25rem);
+  line-height: 1.5;
+  color: var(--quiet);
+  max-width: 52ch;
+}
+
+/* Narrower where the quotes take the side columns, so no quote sits on top
+   of the promise. */
+@media (min-width: 60rem) {
+  .hero .promise {
+    max-width: 44ch;
+  }
+}
+
+.buttons {
+  margin-top: 1.75rem;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.buttons a {
+  text-decoration: none;
+  border-radius: 999px;
+  padding: 0.85rem 1.5rem;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.buttons .first {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.buttons .second {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.04);
+}
+
+.buttons a:hover {
+  opacity: 0.88;
+}
+
+/* The quoted sentences. On a phone they stack under the buttons as ordinary
+   content, because they are the proof the page rests on and must never be
+   the thing a narrow screen drops. */
+.slips {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 2.5rem;
+  text-align: start;
+}
+
+.slip {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+/* On a wide screen the hero is a three column grid: a quote in each
+   corner, the words down the middle. Grid, not absolute offsets, so the two
+   can never land on top of each other. */
+@media (min-width: 75rem) {
+  .hero {
+    display: grid;
+    grid-template-columns: 19rem minmax(32rem, 44rem) 19rem;
+    grid-template-rows: auto auto auto;
+    justify-content: center;
+    align-content: center;
+    column-gap: 2.5rem;
+    row-gap: 0.5rem;
+    padding-inline: 2.5rem;
+  }
+
+  .hero h1 {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .hero .promise {
+    grid-column: 2;
+    grid-row: 2;
+    max-width: none;
+  }
+
+  .hero .buttons {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: start;
+    margin-top: 1.25rem;
+  }
+
+  /* The four quotes become grid items of their own. */
+  .slips {
+    display: contents;
+  }
+
+  .slip {
+    align-self: start;
+    font-size: 0.875rem;
+    box-shadow: var(--shadow-float);
+  }
+
+  .slip:nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+    transform: rotate(-4deg);
+  }
+
+  .slip:nth-child(2) {
+    grid-column: 3;
+    grid-row: 1;
+    transform: rotate(3deg);
+  }
+
+  .slip:nth-child(3) {
+    grid-column: 1;
+    grid-row: 3;
+    transform: rotate(2.5deg);
+  }
+
+  .slip:nth-child(4) {
+    grid-column: 3;
+    grid-row: 3;
+    transform: rotate(-2.5deg);
+  }
+}
+
+.slip blockquote {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-style: normal;
+  color: var(--ink);
+}
+
+.slip .from {
+  margin: 0.45rem 0 0;
+  font-size: 0.7rem;
+  color: var(--quiet);
+}
+
+.slip .pass {
+  color: var(--pass);
+  font-weight: 500;
+}
+
+/* The lists of fields and of ideas. No bullets, because each item is a card
+   and the border already groups it. */
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.band-head {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  border-bottom: 1px solid var(--ink);
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.band-head .note {
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--quiet);
+}
+
+/* The directory: a rail of filters on the left, the rows on the right. */
+.directory {
+  display: grid;
+  grid-template-columns: 15rem 1fr;
+  gap: 2.5rem;
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 60rem) {
+  .directory {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  /* The rail stops sticking on a phone. One column means it would ride over
+     the ideas as the reader scrolls, which is what it did. */
+  .rail {
+    position: static;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 0.5rem;
+  }
+
+  .rail .set {
+    border-bottom: 0;
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  /* The values sit in a row of their own on a phone, so a long list of
+     fields does not push the first idea off the screen. */
+  .rail .set {
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    gap: 0.9rem;
+    overflow-x: auto;
+    padding-bottom: 0.75rem;
+  }
+
+  .rail legend {
+    float: left;
+    width: 100%;
+  }
+
+  .rail label .n {
+    margin-inline-start: 0.35rem;
+  }
+}
+
+.rail {
+  position: sticky;
+  top: 5rem;
+  align-self: start;
+  font-size: 0.9rem;
+}
+
+.rail .set {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  margin: 0 0 1rem;
+  padding: 0 0 1rem;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.rail legend {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--quiet);
+  padding: 0;
+  margin-bottom: 0.5rem;
+}
+
+.rail label {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  padding: 0.2rem 0;
+  cursor: pointer;
+}
+
+.rail label .n {
+  margin-inline-start: auto;
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82rem;
+}
+
+.rail input[type="checkbox"] {
+  appearance: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--card);
+  display: grid;
+  place-content: center;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.rail input[type="checkbox"]::after {
+  content: "";
+  width: 0.55rem;
+  height: 0.3rem;
+  border-inline-start: 2px solid var(--paper);
+  border-bottom: 2px solid var(--paper);
+  transform: rotate(-45deg) translate(1px, -1px);
+  opacity: 0;
+}
+
+.rail input[type="checkbox"]:checked {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.rail input[type="checkbox"]:checked::after {
+  opacity: 1;
+}
+
+.rail label:hover input[type="checkbox"] {
+  border-color: var(--ink);
+}
+
+.rail input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.rail .all,
+.rail .clear {
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--quiet);
+  background: none;
+  border: 0;
+  padding: 0.3rem 0 0;
+  text-align: start;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.pages {
+  margin-top: 1.75rem;
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.page {
+  font: inherit;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.45rem 0.8rem;
+  cursor: pointer;
+}
+
+.page.on {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+.count {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--quiet);
+}
+
+.showing {
+  margin: 1.25rem 0 0;
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--quiet);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.empty {
+  margin-top: 1.5rem;
+  color: var(--quiet);
+}
+
+.showmore {
+  font: inherit;
+  margin-top: 1.75rem;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.8rem 1.5rem;
+  cursor: pointer;
+}
+
+.showmore:hover {
+  background: var(--tint);
+}
+
+/* The feed is a numbered list with hairlines, not a grid of boxes. One idea
+   per row reads faster than three cards across, and the number says how
+   many there are without a count. */
+.feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  gap: 1.5rem;
+  align-items: start;
+  padding-block: 1.6rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.entry .no {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--quiet);
+  padding-top: 0.35rem;
+}
+
+.entry h3 {
+  font-size: 1.6rem;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+
+.entry h3 a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.entry h3 a:hover {
+  color: var(--link);
+}
+
+.entry-body p {
+  margin: 0.45rem 0 0;
+  color: var(--quiet);
+  max-width: 62ch;
+}
+
+.entry-meta {
+  margin: 0.6rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.entry-meta .checked {
+  color: var(--pass);
+  border-color: color-mix(in srgb, var(--pass) 35%, var(--line));
+}
+
+.entry-meta span {
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--quiet);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  white-space: nowrap;
+}
+
+.entry-meta span:nth-child(1) {
+  color: var(--problem);
+  background: var(--problem-tint);
+  border-color: color-mix(in srgb, var(--problem) 22%, transparent);
+}
+
+.entry-meta span:nth-child(2) {
+  color: var(--research);
+  background: var(--research-tint);
+  border-color: color-mix(in srgb, var(--research) 22%, transparent);
+}
+
+@media (max-width: 48rem) {
+  .entry {
+    grid-template-columns: 2rem 1fr;
+  }
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1.15rem 1.25rem;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.card h2 a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.card h2 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.card p {
+  margin: 0;
+  color: var(--quiet);
+}
+
+.card .meta {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  font-size: 0.78rem;
+  margin-top: 0.8rem;
+}
+
+.tags {
+  margin-block: 0.6rem 0;
+  font-size: 0.85rem;
+  color: var(--quiet);
+}
+
+.tag {
+  display: inline-block;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+  margin-inline-end: 0.35rem;
+  background: var(--card);
+}
+
+.sample {
+  color: var(--quiet);
+  font-size: 0.78rem;
+}
+
+/* The run shown inside an ordinary reading page, where it has no band of
+   its own to sit on. */
+.runband-inline {
+  margin: 1.25rem 0 1rem;
+  background: var(--deep);
+  color: var(--deep-ink);
+  padding: 1rem;
+  border-radius: 14px;
+}
+
+/* The four checks, numbered because they run in that order. */
+.checks {
+  margin: 1rem 0 0;
+  padding-left: 1.3rem;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.checks li b {
+  display: block;
+  font-weight: 600;
+}
+
+.checks li span {
+  color: var(--quiet);
+}
+
+/* The run band. Its own deep ground, because the pipeline is the half of
+   the product a visitor never sees. */
+.runband {
+  position: relative;
+  background: var(--deep);
+  color: var(--deep-ink);
+  margin-top: 4rem;
+}
+
+.runband-inner,
+.runband-more {
+  position: relative;
+  z-index: 1;
+}
+
+.runband-more {
+  margin-top: 1.75rem;
+  font-size: 0.95rem;
+}
+
+.runband-more a {
+  color: var(--deep-ink);
+}
+
+.runband-inner {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 4.5rem 1.5rem 0;
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 4rem;
+  align-items: center;
+}
+
+.runband-run {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 4.5rem;
+}
+
+/* The key beside the drawing: one line per layer, newest on top, which is
+   the order the sheets sit in. */
+.layer-key {
+  list-style: none;
+  margin: 2rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 1.1rem;
+}
+
+.layer-key li:last-child .key-row {
+  border-bottom: 0;
+}
+
+.layer-key .n {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--deep-quiet);
+}
+
+.layer-key .what {
+  font-size: 1.05rem;
+}
+
+.layer-key .what span {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--deep-quiet);
+}
+
+/* One idea assembled, seen from a corner. Six plates, the paper at the
+   bottom and the published idea on top. */
+.stack {
+  position: relative;
+  height: 32rem;
+  perspective: 1500px;
+}
+
+.plate {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  position: absolute;
+  inset-inline-start: 50%;
+  top: 50%;
+  width: 23rem;
+  margin-inline-start: -11.5rem;
+  padding: 0.85rem 1.05rem;
+  border: 1px solid var(--deep-line);
+  border-radius: 12px;
+  background: #141416;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+}
+
+.plate .cap {
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--deep-quiet);
+}
+
+.plate .big {
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+
+.plate .small {
+  font-size: 0.9rem;
+  color: #b9bcc0;
+}
+
+.plate mark {
+  background: var(--mark);
+  color: #0b0b0c;
+  padding: 0 0.2rem;
+}
+
+.plate .lines {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.2rem;
+}
+
+.plate .lines i {
+  display: block;
+  height: 0.3rem;
+  border-radius: 3px;
+  background: #24262a;
+}
+
+.plate .ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  color: var(--pass);
+}
+
+.plate .ticks span::before {
+  content: "✓ ";
+}
+
+.plate .tagrow {
+  display: flex;
+  gap: 0.35rem;
+  margin-top: 0.3rem;
+  font-size: 0.65rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--deep-quiet);
+}
+
+.plate .tagrow span {
+  border: 1px solid var(--deep-line);
+  border-radius: 999px;
+  padding: 0.05rem 0.5rem;
+}
+
+/* The step a reader is on lights its plate. */
+.plate.lit {
+  border-color: #8a8e93;
+  background: #1f2124;
+}
+
+.plate:focus-visible {
+  outline: 2px solid var(--deep-ink);
+  outline-offset: 3px;
+}
+
+.plate.p1 { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, 7.5rem, 0); z-index: 1; }
+.plate.p2 { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, 4.5rem, 2.6rem); z-index: 2; }
+.plate.p3 { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, 1.5rem, 5.2rem); z-index: 3; }
+.plate.p4 { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, -1.5rem, 7.8rem); z-index: 4; }
+.plate.p5 { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, -4.5rem, 10.4rem); z-index: 5; }
+.plate.p6 { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, -7.5rem, 13rem); z-index: 6; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .plate {
+    opacity: 0;
+    transition:
+      transform 700ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 450ms ease-out,
+      border-color 200ms ease,
+      background-color 200ms ease;
+  }
+
+  .plate.p2 { transition-delay: 55ms; }
+  .plate.p3 { transition-delay: 110ms; }
+  .plate.p4 { transition-delay: 165ms; }
+  .plate.p5 { transition-delay: 220ms; }
+  .plate.p6 { transition-delay: 275ms; }
+
+  .plate.up {
+    opacity: 1;
+  }
+
+  .plate:not(.up) {
+    transform: rotateX(34deg) rotateZ(-22deg) translate3d(3rem, 1.5rem, 0);
+  }
+}
+
+@media (max-width: 64rem) {
+  .stack {
+    height: 26rem;
+    transform: scale(0.74);
+  }
+}
+
+@media (max-width: 40rem) {
+  .stack {
+    height: 20rem;
+    transform: scale(0.56);
+  }
+}
+
+/* The lists of fields and of ideas. No bullets, because each item is a card
+   and the border already groups it. */
+.cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.band-head {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  border-bottom: 1px solid var(--ink);
+  padding-bottom: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.band-head .note {
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--quiet);
+}
+
+/* The directory: a rail of filters on the left, the rows on the right. */
+.directory {
+  display: grid;
+  grid-template-columns: 15rem 1fr;
+  gap: 2.5rem;
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 60rem) {
+  .directory {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  /* The rail stops sticking on a phone. One column means it would ride over
+     the ideas as the reader scrolls, which is what it did. */
+  .rail {
+    position: static;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 0.5rem;
+  }
+
+  .rail .set {
+    border-bottom: 0;
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.5rem;
+  }
+
+  /* The values sit in a row of their own on a phone, so a long list of
+     fields does not push the first idea off the screen. */
+  .rail .set {
+    grid-auto-flow: column;
+    grid-auto-columns: max-content;
+    gap: 0.9rem;
+    overflow-x: auto;
+    padding-bottom: 0.75rem;
+  }
+
+  .rail legend {
+    float: left;
+    width: 100%;
+  }
+
+  .rail label .n {
+    margin-inline-start: 0.35rem;
+  }
+}
+
+.rail {
+  position: sticky;
+  top: 5rem;
+  align-self: start;
+  font-size: 0.9rem;
+}
+
+.rail .set {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  margin: 0 0 1rem;
+  padding: 0 0 1rem;
+  display: grid;
+  gap: 0.15rem;
+}
+
+.rail legend {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--quiet);
+  padding: 0;
+  margin-bottom: 0.5rem;
+}
+
+.rail label {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  padding: 0.2rem 0;
+  cursor: pointer;
+}
+
+.rail label .n {
+  margin-inline-start: auto;
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.82rem;
+}
+
+.rail input[type="checkbox"] {
+  appearance: none;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--card);
+  display: grid;
+  place-content: center;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease;
+}
+
+.rail input[type="checkbox"]::after {
+  content: "";
+  width: 0.55rem;
+  height: 0.3rem;
+  border-inline-start: 2px solid var(--paper);
+  border-bottom: 2px solid var(--paper);
+  transform: rotate(-45deg) translate(1px, -1px);
+  opacity: 0;
+}
+
+.rail input[type="checkbox"]:checked {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.rail input[type="checkbox"]:checked::after {
+  opacity: 1;
+}
+
+.rail label:hover input[type="checkbox"] {
+  border-color: var(--ink);
+}
+
+.rail input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.rail .all,
+.rail .clear {
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--quiet);
+  background: none;
+  border: 0;
+  padding: 0.3rem 0 0;
+  text-align: start;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.pages {
+  margin-top: 1.75rem;
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.page {
+  font: inherit;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.45rem 0.8rem;
+  cursor: pointer;
+}
+
+.page.on {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+.count {
+  margin: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--quiet);
+}
+
+.showing {
+  margin: 1.25rem 0 0;
+  font-size: 0.82rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--quiet);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.empty {
+  margin-top: 1.5rem;
+  color: var(--quiet);
+}
+
+.showmore {
+  font: inherit;
+  margin-top: 1.75rem;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.8rem 1.5rem;
+  cursor: pointer;
+}
+
+.showmore:hover {
+  background: var(--tint);
+}
+
+/* The feed is a numbered list with hairlines, not a grid of boxes. One idea
+   per row reads faster than three cards across, and the number says how
+   many there are without a count. */
+.feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+
+.entry {
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  gap: 1.5rem;
+  align-items: start;
+  padding-block: 1.6rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.entry .no {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--quiet);
+  padding-top: 0.35rem;
+}
+
+.entry h3 {
+  font-size: 1.6rem;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+
+.entry h3 a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.entry h3 a:hover {
+  color: var(--link);
+}
+
+.entry-body p {
+  margin: 0.45rem 0 0;
+  color: var(--quiet);
+  max-width: 62ch;
+}
+
+.entry-meta {
+  margin: 0.6rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.entry-meta .checked {
+  color: var(--pass);
+  border-color: color-mix(in srgb, var(--pass) 35%, var(--line));
+}
+
+.entry-meta span {
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--quiet);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  white-space: nowrap;
+}
+
+.entry-meta span:nth-child(1) {
+  color: var(--problem);
+  background: var(--problem-tint);
+  border-color: color-mix(in srgb, var(--problem) 22%, transparent);
+}
+
+.entry-meta span:nth-child(2) {
+  color: var(--research);
+  background: var(--research-tint);
+  border-color: color-mix(in srgb, var(--research) 22%, transparent);
+}
+
+@media (max-width: 48rem) {
+  .entry {
+    grid-template-columns: 2rem 1fr;
+  }
+}
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1.15rem 1.25rem;
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.card h2 a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.card h2 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.card p {
+  margin: 0;
+  color: var(--quiet);
+}
+
+.card .meta {
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+  font-size: 0.78rem;
+  margin-top: 0.8rem;
+}
+
+.tags {
+  margin-block: 0.6rem 0;
+  font-size: 0.85rem;
+  color: var(--quiet);
+}
+
+.tag {
+  display: inline-block;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.1rem 0.6rem;
+  margin-inline-end: 0.35rem;
+  background: var(--card);
+}
+
+.sample {
+  color: var(--quiet);
+  font-size: 0.78rem;
+}
+
+/* The run shown inside an ordinary reading page, where it has no band of
+   its own to sit on. */
+.runband-inline {
+  margin: 1.25rem 0 1rem;
+  background: var(--deep);
+  color: var(--deep-ink);
+  padding: 1rem;
+  border-radius: 14px;
+}
+
+/* The four checks, numbered because they run in that order. */
+.checks {
+  margin: 1rem 0 0;
+  padding-left: 1.3rem;
+  display: grid;
+  gap: 0.9rem;
+}
+
+.checks li b {
+  display: block;
+  font-weight: 600;
+}
+
+.checks li span {
+  color: var(--quiet);
+}
+
+/* The run band. Its own deep ground, because the pipeline is the half of
+   the product a visitor never sees. */
+.runband {
+  position: relative;
+  background: var(--deep);
+  color: var(--deep-ink);
+  margin-top: 4rem;
+}
+
+.runband-inner,
+.runband-more {
+  position: relative;
+  z-index: 1;
+}
+
+.runband-more {
+  margin-top: 1.75rem;
+  font-size: 0.95rem;
+}
+
+.runband-more a {
+  color: var(--deep-ink);
+}
+
+.runband-inner {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 4.5rem 1.5rem 0;
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 4rem;
+  align-items: center;
+}
+
+.runband-run {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem 4.5rem;
+}
+
+/* The key beside the drawing: one line per layer, newest on top, which is
+   the order the sheets sit in. */
+.layer-key {
+  list-style: none;
+  margin: 2rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 1.1rem;
+}
+
+.layer-key li:last-child .key-row {
+  border-bottom: 0;
+}
+
+.layer-key .n {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--deep-quiet);
+}
+
+.layer-key .what {
+  font-size: 1.05rem;
+}
+
+.layer-key .what span {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--deep-quiet);
+}
+
+/* The four sheets, seen from one corner, the way a stack of paper looks on
+   a desk. Each one carries the shape of what it holds, not its words. */
+.stack {
+  position: relative;
+  height: 34rem;
+  perspective: 1400px;
+}
+
+.sheet {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  position: absolute;
+  inset-inline-start: 50%;
+  top: 50%;
+  width: 23rem;
+  height: 8.5rem;
+  margin-inline-start: -11.5rem;
+  padding: 0.9rem 1.1rem;
+  gap: 0.15rem;
+  border: 1px solid var(--deep-line);
+  border-radius: 10px;
+  background: #121214;
+  box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55);
+  transform-style: preserve-3d;
+  transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, -4rem, 0);
+  display: grid;
+  align-content: start;
+  gap: 0.5rem;
+}
+
+.sheet .line {
+  height: 0.4rem;
+  border-radius: 3px;
+  background: #24262a;
+  display: block;
+}
+
+.sheet.front {
+  border-color: #7c8085;
+  background: #1f2124;
+}
+
+.sheet:focus-visible {
+  outline: 2px solid var(--deep-ink);
+  outline-offset: 3px;
+}
+
+.sheet .step-no {
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  color: var(--deep-quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+.sheet .step-name {
+  font-size: 1rem;
+  font-weight: 500;
+  margin-top: 0.1rem;
+}
+
+.sheet .step-said {
+  font-size: 0.8rem;
+  color: var(--deep-quiet);
+}
+
+.sheet .step-out {
+  font-size: 0.8rem;
+  color: var(--deep-ink);
+  font-variant-numeric: tabular-nums;
+  margin-top: 0.15rem;
+}
+
+.sheet .line.marked {
+  background: var(--mark);
+  opacity: 0.85;
+}
+
+.sheet .w85 { width: 85%; }
+.sheet .w80 { width: 80%; }
+.sheet .w75 { width: 75%; }
+.sheet .w70 { width: 70%; }
+.sheet .w60 { width: 60%; }
+.sheet .w55 { width: 55%; }
+.sheet .w50 { width: 50%; }
+.sheet .w45 { width: 45%; }
+.sheet .w40 { width: 40%; }
+
+/* Lifted apart, the newest layer highest, so the stack reads as four things
+   and not one card. */
+.sheet.s1 { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, -6.9rem, 15.6rem); z-index: 7; }
+.sheet.s2 { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, -4.6rem, 13.0rem); z-index: 6; }
+.sheet.s3 { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, -2.3rem, 10.4rem); z-index: 5; }
+.sheet.s4 { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, 0.0rem, 7.8rem); z-index: 4; }
+.sheet.s5 { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, 2.3rem, 5.2rem); z-index: 3; }
+.sheet.s6 { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, 4.6rem, 2.6rem); z-index: 2; }
+.sheet.s7 { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, 6.9rem, 0.0rem); z-index: 1; }
+
+/* The sheets arrive one at a time as the reader scrolls, which is the one
+   animation on the page. Without JavaScript, or with less motion asked for,
+   every sheet carries .up from the first paint. */
+@media (prefers-reduced-motion: no-preference) {
+  .sheet {
+    opacity: 0;
+    transform: rotateX(34deg) rotateZ(-22deg) translate3d(3rem, 1.5rem, 0);
+    transition:
+      transform 700ms cubic-bezier(0.16, 1, 0.3, 1),
+      opacity 450ms ease-out;
+  }
+
+  /* Each sheet is a breath behind the one under it, so the stack settles
+     rather than snapping into place. */
+  .sheet.s2 { transition-delay: 55ms; }
+  .sheet.s3 { transition-delay: 110ms; }
+  .sheet.s4 { transition-delay: 165ms; }
+  .sheet.s5 { transition-delay: 220ms; }
+  .sheet.s6 { transition-delay: 275ms; }
+  .sheet.s7 { transition-delay: 330ms; }
+
+  .sheet.up {
+    opacity: 1;
+  }
+
+  .sheet.s1.up { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, -6.9rem, 15.6rem); }
+  .sheet.s2.up { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, -4.6rem, 13.0rem); }
+  .sheet.s3.up { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, -2.3rem, 10.4rem); }
+  .sheet.s4.up { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, 0.0rem, 7.8rem); }
+  .sheet.s5.up { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, 2.3rem, 5.2rem); }
+  .sheet.s6.up { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, 4.6rem, 2.6rem); }
+  .sheet.s7.up { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, 6.9rem, 0.0rem); }
+}
+
+@media (max-width: 64rem) {
+  .stack {
+    height: 26rem;
+    transform: scale(0.74);
+  }
+}
+
+@media (max-width: 40rem) {
+  .stack {
+    height: 18rem;
+    transform: scale(0.58);
+  }
+}
+
+@media (max-width: 64rem) {
+  .runband-inner {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+}
+
+.kicker {
+  margin: 0 0 0.75rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--deep-quiet);
+}
+
+.runband h2 {
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.runband-copy > p {
+  margin-top: 1rem;
+  color: var(--deep-quiet);
+  max-width: 44ch;
+}
+
+/* The four layers under one idea, stacked like sheets on a desk. */
+.layers {
+  list-style: none;
+  margin: 2rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.layers li {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  gap: 1rem;
+  align-items: baseline;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--deep-line);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.layers li:nth-child(1) {
+  margin-inline-end: 0;
+}
+
+.layers li:nth-child(2) {
+  margin-inline-end: 1.5rem;
+}
+
+.layers li:nth-child(3) {
+  margin-inline-end: 3rem;
+}
+
+.layers li:nth-child(4) {
+  margin-inline-end: 4.5rem;
+}
+
+.layers .n {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--deep-quiet);
+}
+
+.layers .what {
+  font-size: 1rem;
+}
+
+.layers .what span {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--deep-quiet);
+}
+
+.run {
+  border: 1px solid var(--deep-line);
+}
+
+.run-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem 1.1rem;
+  border-bottom: 1px solid var(--deep-line);
+}
+
+.run-label {
+  font-size: 0.75rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--deep-quiet);
+}
+
+.run-play {
+  margin-inline-start: auto;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--deep);
+  background: var(--deep-ink);
+  border: 0;
+  border-radius: 999px;
+  padding: 0.4rem 0.9rem;
+  cursor: pointer;
+}
+
+.run-play:disabled {
+  background: transparent;
+  color: var(--deep-quiet);
+  cursor: default;
+}
+
+.run-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.run-step {
+  display: grid;
+  grid-template-columns: 2.2rem 1fr 8rem 3rem;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.8rem 1.1rem;
+  border-bottom: 1px solid var(--deep-line);
+  transition: opacity 320ms ease-out, background-color 320ms ease-out;
+}
+
+.run-step:last-child {
+  border-bottom: 0;
+}
+
+.run-step.waiting {
+  opacity: 0.38;
+}
+
+.run-step.now {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.run-step .n {
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--deep-quiet);
+}
+
+.run-step .what {
+  font-size: 0.98rem;
+}
+
+.run-step .what span {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--deep-quiet);
+}
+
+.run-step .result {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.run-step.done .result {
+  color: var(--pass);
+}
+
+.run-step .cost {
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--deep-quiet);
+  text-align: end;
+}
+
+@media (max-width: 48rem) {
+  .run-step {
+    grid-template-columns: 2rem 1fr auto;
+  }
+
+  .run-step .cost {
+    display: none;
+  }
+}
+
+.band {
+  padding-block: 3.5rem 1rem;
+}
+
+.band h2 {
+  font-size: clamp(1.4rem, 2.6vw, 2rem);
+  letter-spacing: -0.025em;
+}
+
+.band .lead {
+  margin-block: 0.6rem 1.5rem;
+  max-width: 54ch;
+}
+
+.filter {
+  display: grid;
+  gap: 0.35rem;
+  margin-block: 1.5rem 1.25rem;
+}
+
+.filter select {
+  font: inherit;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  /* 100% of the column on a phone, where a select at its own width is a
+     target too small to hit. */
+  width: 100%;
+  max-width: 22rem;
+}
+
+.count {
+  font-size: 0.9rem;
+  color: var(--quiet);
+  margin-block: 0 1rem;
+}
+
+blockquote {
+  margin: 0;
+  padding-inline-start: 1rem;
+  border-inline-start: 3px solid var(--mark);
+  font-style: italic;
+}
+
+.plain {
+  color: var(--quiet);
+  margin-block: 0.6rem 0;
+}
+
+.paper {
+  margin-block: 0.6rem 1.5rem;
+  font-size: 0.9rem;
+}
+
+.quiet {
+  color: var(--quiet);
+}
+
+.sitefoot {
+  background: #000000;
+  border-top: 1px solid #1a1b1d;
+  color: var(--deep-ink);
+  border-top: 1px solid var(--deep-line);
+}
+
+.sitefoot-inner {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 3.5rem 1.5rem 2rem;
+}
+
+.sitefoot .cols {
+  display: grid;
+  grid-template-columns: 14rem repeat(4, 1fr);
+  gap: 2rem;
+}
+
+.sitefoot .name {
+  font-weight: 700;
+  font-size: 1.25rem;
+  letter-spacing: -0.03em;
+}
+
+@media (max-width: 60rem) {
+  .sitefoot .cols {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.sitefoot .cols div {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  font-size: 0.9rem;
+}
+
+.sitefoot a {
+  color: var(--deep-ink);
+  text-decoration: none;
+}
+
+.sitefoot a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+.sitefoot .cols span {
+  color: var(--deep-quiet);
+}
+
+/* The name, set at the size a printed sheet says it, dark enough to read
+   without competing with the links above it. */
+.sitefoot .statement {
+  margin: 3.5rem 0 0;
+  font-size: clamp(4rem, 14vw, 11rem);
+  line-height: 0.82;
+  letter-spacing: -0.06em;
+  font-weight: 700;
+  color: #30343a;
+  user-select: none;
+}
+
+.sitefoot .smallprint {
+  margin: 2rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--deep-line);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  color: var(--deep-quiet);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ── One idea's own page ─────────────────────────────────────────────────
+   Three columns on a desktop, so the whole idea stands on one screen, and
+   one column on a phone, where it reads top to bottom instead. */
+.idea-page {
+  max-width: 82rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+}
+
+.idea-head h1 {
+  font-size: clamp(1.9rem, 3.4vw, 2.9rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  max-width: 22ch;
+  margin-block: 0.4rem 0;
+}
+
+.idea-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 38rem) 22rem;
+  justify-content: space-between;
+  gap: 3rem;
+  margin-top: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 68rem) {
+  .idea-grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+
+  /* On a phone the actions come before the reading, because a reader who
+     wants the paper should not have to pass the whole idea first. */
+  .idea-grid .facts {
+    order: -1;
+  }
+}
+
+/* The first heading of a column sits level with its neighbours. */
+.idea-col > .section:first-child {
+  margin-top: 0;
+}
+
+.idea-col p {
+  max-width: 54ch;
+}
+
+/* The quoted sentence, with the gap marked inside it. */
+blockquote.gap {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-style: normal;
+  font-size: 1.22rem;
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+}
+
+blockquote.gap mark {
+  background: var(--mark);
+  color: #15171a;
+  padding: 0 0.15rem;
+}
+
+/* What already exists, as a table, because two facts per row read faster
+   than two facts per sentence. */
+table.exists {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+table.exists td {
+  border-bottom: 1px solid var(--line);
+  padding-block: 0.6rem;
+  vertical-align: top;
+}
+
+table.exists td.quiet {
+  text-align: end;
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* One point per line, rather than a paragraph a reader has to unpick. */
+.points {
+  margin: 0.4rem 0 0;
+  padding-inline-start: 1.2rem;
+  display: grid;
+  gap: 0.5rem;
+  max-width: 54ch;
+}
+
+.points li {
+  padding-inline-start: 0.2rem;
+}
+
+.points.steps li::marker {
+  color: var(--quiet);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The facts card, which follows the reader down a wide screen and sits
+   under the idea on a phone. */
+.facts {
+  position: sticky;
+  /* Level with the first heading of the reading column, so both start at
+     the same place on the screen. */
+  top: 6rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  padding: 1.1rem 1.25rem 1.25rem;
+  box-shadow: var(--shadow-card);
+}
+
+@media (max-width: 68rem) {
+  .facts {
+    position: static;
+    margin-top: 1.5rem;
+  }
+}
+
+.facts .actions {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.facts .actions .btn,
+.facts .actions .ghost {
+  font: inherit;
+  cursor: pointer;
+}
+
+/* A button element paints its own background, which is white whatever the
+   page is doing, so it is set here. */
+.facts .actions .ghost {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.facts .btn.on {
+  background: var(--pass);
+  color: #ffffff;
+}
+
+.facts dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem 1rem;
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+}
+
+.facts dt {
+  color: var(--quiet);
+}
+
+.facts dd {
+  margin: 0;
+  text-align: end;
+}
+
+.facts .checked-word {
+  color: var(--pass);
+}
+
+/* The two domains keep their colours here too. */
+.facts dd:nth-of-type(1) {
+  color: var(--problem);
+}
+
+.facts dd:nth-of-type(2) {
+  color: var(--research);
+}
+
+.facts .btn,
+.facts .ghost {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  border-radius: 999px;
+  padding: 0.7rem 1rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.facts .btn {
+  background: var(--ink);
+  color: var(--paper);
+  margin-bottom: 0.5rem;
+}
+
+.facts .ghost {
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.more-quotes {
+  margin-top: 2.5rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.5rem;
+}
+
+/* The four checks, across the foot of the black band. */
+.checkstrip {
+  position: relative;
+  z-index: 1;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 0 1.5rem 4.5rem;
+}
+
+.checkstrip h3 {
+  font-size: 1.1rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  border-top: 1px solid var(--deep-line);
+  padding-top: 1.5rem;
+}
+
+.checkstrip ol {
+  list-style: none;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.5rem;
+}
+
+@media (max-width: 60rem) {
+  .checkstrip ol {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 36rem) {
+  .checkstrip ol {
+    grid-template-columns: 1fr;
+  }
+}
+
+.checkstrip li {
+  display: grid;
+  grid-template-columns: 1.15rem 1fr;
+  gap: 0.6rem;
+  align-items: start;
+  font-size: 0.95rem;
+  color: var(--deep-quiet);
+}
+
+.tick {
+  width: 1.15rem;
+  height: 1.15rem;
+  stroke: var(--pass);
+  overflow: visible;
+}
+
+.tick .ring,
+.tick .mark {
+  stroke: var(--pass);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tick .ring {
+    stroke-dasharray: 44;
+    stroke-dashoffset: 44;
+    transition: stroke-dashoffset 520ms ease-out;
+    transition-delay: var(--wait, 0ms);
+  }
+
+  .tick .mark {
+    stroke-dasharray: 12;
+    stroke-dashoffset: 12;
+    transition: stroke-dashoffset 320ms ease-out;
+    transition-delay: calc(var(--wait, 0ms) + 260ms);
+  }
+
+  .checkstrip.drawn .tick .ring,
+  .checkstrip.drawn .tick .mark {
+    stroke-dashoffset: 0;
+  }
+}
+
+.checkstrip li {
+  transition: color 180ms ease;
+}
+
+.checkstrip li:hover {
+  color: var(--deep-ink);
+}
+
+.checkstrip li:hover .tick {
+  transform: scale(1.12);
+  transition: transform 180ms ease;
+}
+
+/* The steps and the stack are one control: the list on the left, the sheets
+   on the right, and clicking either picks the same step. */
+.steps-and-stack {
+  position: relative;
+  z-index: 1;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 0 1.5rem 1rem;
+  display: grid;
+  grid-template-columns: 1fr 1.05fr;
+  gap: 3rem;
+  align-items: center;
+}
+
+@media (max-width: 64rem) {
+  .steps-and-stack {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+}
+
+.layer-key {
+  margin: 0;
+  gap: 0.25rem;
+}
+
+.key-row {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 2.5rem 1fr 9.5rem;
+  gap: 1rem;
+  align-items: baseline;
+  padding: 0.9rem 0.75rem;
+  border-radius: 10px;
+  border-bottom: 1px solid var(--deep-line);
+  transition: background-color 180ms ease;
+}
+
+.key-row:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.key-row.on {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.key-row:focus-visible {
+  outline: 2px solid var(--deep-ink);
+  outline-offset: 2px;
+}
+
+.key-row .n {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--deep-quiet);
+}
+
+.key-row .what {
+  font-size: 1.05rem;
+}
+
+.key-row .said {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--deep-quiet);
+  margin-top: 0.15rem;
+}
+
+.key-row .count {
+  font-size: 0.85rem;
+  color: var(--deep-quiet);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: end;
+}
+
+.key-row .count b {
+  color: var(--deep-ink);
+  font-weight: 500;
+}
+
+@media (max-width: 48rem) {
+  .key-row {
+    grid-template-columns: 2rem 1fr;
+  }
+
+  .key-row .count {
+    grid-column: 2;
+  }
+}
+
+/* The chosen sheet comes forward. */
+.sheet.front {
+  border-color: #7c8085;
+  background: #1f2124;
+}
+
+.sheet:focus-visible {
+  outline: 2px solid var(--deep-ink);
+  outline-offset: 3px;
+}
+
+/* ── How one idea is built ───────────────────────────────────────────────
+   Copy and checks on the left, the plates in the middle, one label per
+   plate down the right. */
+.built {
+  position: relative;
+  z-index: 1;
+  max-width: 82rem;
+  margin: 0 auto;
+  padding: 5rem 1.5rem;
+  display: grid;
+  grid-template-columns: 1fr 1.1fr 15rem;
+  gap: 3rem;
+  align-items: center;
+}
+
+@media (max-width: 72rem) {
+  .built {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+}
+
+.built-copy h2 {
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+}
+
+.built-said {
+  margin-top: 1rem;
+  color: var(--deep-quiet);
+  max-width: 40ch;
+}
+
+.built-checks {
+  list-style: none;
+  margin: 2rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+
+.built-checks li {
+  display: grid;
+  grid-template-columns: 1.3rem 1fr;
+  gap: 1rem;
+  align-items: baseline;
+  padding-block: 0.9rem;
+  border-top: 1px solid var(--deep-line);
+  font-size: 0.95rem;
+  color: var(--deep-quiet);
+  max-width: 42ch;
+}
+
+.built-checks li:last-child {
+  border-bottom: 1px solid var(--deep-line);
+}
+
+.built-checks .tick {
+  width: 1.15rem;
+  height: 1.15rem;
+  overflow: visible;
+  margin-top: 0.2rem;
+}
+
+.built-checks .ring,
+.built-checks .mark {
+  stroke: var(--pass);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .built-checks .ring {
+    stroke-dasharray: 44;
+    stroke-dashoffset: 44;
+    transition: stroke-dashoffset 520ms ease-out;
+    transition-delay: var(--wait, 0ms);
+  }
+
+  .built-checks .mark {
+    stroke-dasharray: 12;
+    stroke-dashoffset: 12;
+    transition: stroke-dashoffset 320ms ease-out;
+    transition-delay: calc(var(--wait, 0ms) + 260ms);
+  }
+
+  .built-checks.drawn .ring,
+  .built-checks.drawn .mark {
+    stroke-dashoffset: 0;
+  }
+}
+
+.built-checks li {
+  transition: color 180ms ease;
+}
+
+.built-checks li:hover {
+  color: var(--deep-ink);
+}
+
+.built-checks .tick {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 180ms ease;
+}
+
+.built-checks li:hover .tick {
+  transform: scale(1.15);
+}
+
+.built-checks b {
+  color: var(--deep-ink);
+  font-weight: 500;
+}
+
+/* The labels beside the plates. */
+.built-key {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+
+.built-key .key-row {
+  grid-template-columns: 2.2rem 1fr;
+  align-items: start;
+  padding: 0.6rem;
+  border-bottom: 0;
+}
+
+.built-key .n {
+  line-height: 1.5;
+}
+
+.built-key .what {
+  font-size: 0.95rem;
+}
+
+.built-key .n {
+  font-size: 0.8rem;
+}
+
+.built-key .said {
+  display: none;
+}
+
+
+
+.built-key .count {
+  display: none;
+}
+
+/* ── What is coming ──────────────────────────────────────────────────── */
+.soon-band {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.soon {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 4rem 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+}
+
+@media (max-width: 60rem) {
+  .soon {
+    grid-template-columns: 1fr;
+  }
+}
+
+.soon article {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--card);
+  padding: 1.5rem 1.6rem 1.75rem;
+  box-shadow: var(--shadow-card);
+  transition:
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 220ms ease,
+    border-color 220ms ease;
+}
+
+.soon article:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--ink) 28%, var(--line));
+  box-shadow: 0 16px 34px rgba(22, 24, 27, 0.1);
+}
+
+.soon article:hover .tag {
+  border-color: color-mix(in srgb, var(--ink) 35%, var(--line));
+  color: var(--ink);
+}
+
+.soon .tag {
+  font-size: 0.7rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--quiet);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.2rem 0.7rem;
+  width: fit-content;
+  margin: 0 0 0.9rem;
+}
+
+.soon h3 {
+  font-size: 1.4rem;
+  letter-spacing: -0.025em;
+  margin-bottom: 0.5rem;
+}
+
+.soon p {
+  color: var(--quiet);
+  max-width: 48ch;
+}
+
+/* ── Hover, the small kind ───────────────────────────────────────────── */
+@media (min-width: 75rem) {
+  .slip {
+    transition:
+      transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 260ms ease;
+  }
+
+  /* A quote straightens and lifts under the pointer, the way a sheet of
+     paper does when you pick it up. */
+  .slip:nth-child(n):hover {
+    transform: rotate(0deg) translateY(-0.4rem) scale(1.02);
+    box-shadow: 0 26px 60px rgba(0, 0, 0, 0.7);
+    position: relative;
+    z-index: 4;
+  }
+}
+
+.facts .actions .btn,
+.facts .actions .ghost {
+  transition:
+    transform 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.facts .actions .btn:hover,
+.facts .actions .ghost:hover {
+  transform: translateY(-1px);
+}
+
+.facts .actions .ghost:hover {
+  border-color: var(--ink);
+  background: var(--tint);
+}
+
+.facts .actions .btn:active,
+.facts .actions .ghost:active {
+  transform: translateY(0);
+}
+
+/* The seven steps on the how it works page. */
+.run-list {
+  list-style: none;
+  margin: 1.25rem 0 1rem;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.run-list li {
+  display: grid;
+  grid-template-columns: 2.2rem 1fr auto 3rem;
+  gap: 0.9rem;
+  align-items: baseline;
+  padding-block: 0.8rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.run-list .n {
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--quiet);
+}
+
+.run-list .what span {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--quiet);
+}
+
+.run-list .out {
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--pass);
+  text-align: end;
+}
+
+.run-list .cost {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--quiet);
+  text-align: end;
+}
+
+/* The page arrives rather than appearing: one short rise, once, on load. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero h1,
+  .hero .promise,
+  .hero .buttons,
+  .hero .slips,
+  .idea-head,
+  .page h1,
+  .page .lead {
+    animation: arrive 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .hero .promise { animation-delay: 80ms; }
+  .hero .buttons { animation-delay: 160ms; }
+  .hero .slips { animation-delay: 240ms; }
+  .page .lead { animation-delay: 80ms; }
+
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(0.9rem);
+    }
+  }
+}
+
+/* The list of sections in the card beside a document page. */
+.onpage {
+  display: grid;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+}
+
+.onpage a {
+  color: var(--ink);
+  text-decoration: none;
+  padding-inline-start: 0.6rem;
+  border-inline-start: 2px solid var(--line);
+}
+
+.onpage a:hover {
+  border-inline-start-color: var(--ink);
+}
+
+/* The GitHub link carries its mark, because an icon says "the code is
+   there" faster than the word does. */
+.bar .gh {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.bar .gh svg {
+  width: 1rem;
+  height: 1rem;
+  fill: currentColor;
+}
+
+/* ── The practices behind an idea ────────────────────────────────────────
+   A spine of stops, green where the work is built and amber where it is
+   planned. The highlight walks down the list while the section is on
+   screen, and the line itself never moves. */
+.practices {
+  position: relative;
+  z-index: 1;
+  max-width: 82rem;
+  margin: 0 auto;
+  padding: 0 1.5rem 5rem;
+}
+
+.practices-head {
+  display: flex;
+  align-items: baseline;
+  gap: 1.25rem;
+  border-top: 1px solid var(--deep-line);
+  padding-top: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.practices-head h3 {
+  font-size: 1.15rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+.practices .legend {
+  margin-inline-start: auto;
+  display: flex;
+  gap: 1.1rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--deep-quiet);
+}
+
+.practices .legend span::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  margin-inline-end: 0.45rem;
+}
+
+.practices .legend .is-built::before {
+  background: var(--pass);
+}
+
+.practices .legend .is-plan::before {
+  background: var(--plan-amber);
+}
+
+.spine {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 1.2rem;
+  position: relative;
+}
+
+.stop {
+  /* Each stop steps a little further in than the one above, so the list
+     reads as a ladder leaning to the right rather than a straight column. */
+  --indent: calc(var(--step, 0) * 1.15rem);
+  position: relative;
+  display: grid;
+  grid-template-columns: 14rem 1fr;
+  gap: 1.1rem;
+  align-items: baseline;
+  padding: 0.75rem 1rem 0.75rem 1.6rem;
+  margin-inline-start: var(--indent);
+  border-radius: 12px;
+}
+
+/* The elbow that joins this stop to the one above it, the way a sub-menu
+   line turns a corner. */
+.stop .joint {
+  position: absolute;
+  inset-inline-start: -1.25rem;
+  top: -1.15rem;
+  width: 1.15rem;
+  height: 2.25rem;
+  border-inline-start: 2px solid var(--deep-line);
+  border-bottom: 2px solid var(--deep-line);
+  border-end-start-radius: 12px;
+  transition: border-color 220ms ease;
+}
+
+.stop:first-child .joint {
+  display: none;
+}
+
+@media (max-width: 64rem) {
+  .stop {
+    /* No room to lean on a narrow screen, so the ladder straightens. */
+    --indent: 0rem;
+  }
+
+  .stop .joint {
+    display: none;
+  }
+}
+
+@media (max-width: 48rem) {
+  .stop {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
+}
+
+.stop::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -0.55rem;
+  top: 1.05rem;
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 50%;
+  background: #131416;
+  border: 2px solid var(--pass);
+  z-index: 2;
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.stop.plan {
+  opacity: 0.62;
+}
+
+.stop.plan::before {
+  border-color: var(--plan-amber);
+  border-style: dashed;
+}
+
+.stop .term {
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  letter-spacing: 0.01em;
+}
+
+.stop .said {
+  font-size: 0.95rem;
+  color: var(--deep-quiet);
+}
+
+/* The walk. One stop lights at a time, in its own colour, then the list
+   starts again. */
+@media (prefers-reduced-motion: no-preference) {
+  .spine.running .stop::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 0.9rem;
+    border-radius: 12px;
+    opacity: 0;
+    animation: lightstop 7.7s linear infinite;
+    animation-delay: var(--wait, 0ms);
+  }
+
+  .spine.running .stop.plan::after {
+    animation-name: lightstopplan;
+  }
+
+  /* The elbow above a stop lights just before the stop does, so the walk
+     reads as one signal travelling down the ladder. */
+  .spine.running .stop .joint {
+    animation: lightjoint 7.7s linear infinite;
+    animation-delay: var(--wait, 0ms);
+  }
+
+  .spine.running .stop.plan .joint {
+    animation-name: lightjointplan;
+  }
+
+  .spine.running .stop::before {
+    animation: lightdot 7.7s linear infinite;
+    animation-delay: var(--wait, 0ms);
+  }
+
+  @keyframes lightjoint {
+    0%,
+    6% {
+      border-color: var(--pass);
+    }
+    18%,
+    100% {
+      border-color: var(--deep-line);
+    }
+  }
+
+  @keyframes lightjointplan {
+    0%,
+    6% {
+      border-color: var(--plan-amber);
+    }
+    18%,
+    100% {
+      border-color: var(--deep-line);
+    }
+  }
+
+  @keyframes lightdot {
+    0%,
+    6% {
+      transform: scale(1.25);
+      box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.06);
+    }
+    20%,
+    100% {
+      transform: none;
+      box-shadow: none;
+    }
+  }
+
+  @keyframes lightstop {
+    0%,
+    5% {
+      opacity: 1;
+      background: rgba(99, 201, 138, 0.1);
+    }
+    15%,
+    100% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes lightstopplan {
+    0%,
+    5% {
+      opacity: 1;
+      background: rgba(226, 163, 60, 0.1);
+    }
+    15%,
+    100% {
+      opacity: 0;
+    }
+  }
+}
