@@ -17,7 +17,7 @@ from fynd.pipeline import (
     spent_this_month,
 )
 from fynd.publish import PublishRefused, read_site, write_export
-from fynd.seed import seed
+from fynd.seed import ResearchDomainInUse, seed
 
 MIGRATIONS = pathlib.Path(__file__).parent / "migrations"
 
@@ -491,7 +491,17 @@ def main(argv: list[str] | None = None) -> int:
     # proposal and refuses the whole file when one of them lost its plain
     # summary. That is a named reason and not a crash, so it leaves by the
     # same door as the others. (24 December)
-    except (ConfigError, PublishRefused, RunRefused, psycopg.Error) as error:
+    # ResearchDomainInUse reaches here from `seed`, which refuses to delete a
+    # research domain an idea still stands on. The message names those ideas,
+    # so it is the whole answer and must not arrive as a traceback.
+    # (25 December)
+    except (
+        ConfigError,
+        PublishRefused,
+        ResearchDomainInUse,
+        RunRefused,
+        psycopg.Error,
+    ) as error:
         print(error, file=sys.stderr)
         return 1
 
