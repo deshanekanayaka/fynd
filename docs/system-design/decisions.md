@@ -4,6 +4,49 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-25: A paper keeps arXiv's own name, and a shelf is what a student browses by
+
+Reading the twelve rows of `src/fynd/domains.py` against arXiv's published taxonomy found a wrong
+one. arXiv calls `stat.AP` "Applications" and `stat.ME` "Methodology", which are catch-all
+statistics categories, and Fynd printed both as "time series and forecasting". A paper on clinical
+trial design would have reached a student under a name about time. Two smaller stretches came with
+it: `cs.CR` is "Cryptography and Security" and Fynd says "security and privacy", and `cs.NE` is
+"Neural and Evolutionary Computing" and Fynd says "machine learning".
+
+The root cause is that one field did two jobs. A rename has to be exact, and a browsing word has to
+be familiar, and no single string is both. So the two jobs separate.
+
+The label is the paper's own category and arXiv's own words for it, stored and never reworded. The
+shelf is the familiar word a student browses by. A code sits on a shelf on purpose, and the reason
+is written in the table beside it, so a grouping is a decision and not a translation. The idea page
+shows the shelf as the heading and the label under it in small text, which means the shelf can never
+hide what the paper really is.
+
+The test for each one is short. A shelf is allowed when a final-year student has heard the word. A
+rename is allowed only when a researcher in that field would agree the two names pick out the same
+papers. `stat.AP` and `stat.ME` pass neither, so they land on `other`, where the page still says
+Applications and Methodology.
+
+What changes. "time series and forecasting" leaves the list, because only `eess.SP` was near it, and
+that code becomes its own shelf, "signal processing". `cs.NE` stays on the machine learning shelf and
+`eess.IV` stays on the computer vision shelf, both as written groupings: the first because a student
+says machine learning, the second because a student hunting vision wants medical images too, which
+is the 14 December reason kept rather than dropped.
+
+Nothing already written moves. Every proposal in the database carries "natural language processing",
+which the new rule keeps, so this is a change to a lookup table and to what the page prints.
+
+The 14 December entry is corrected here on one point. It says `stat.AP` maps to `other`, and the
+table it shipped with, in the same commit `25651cd`, mapped it to "time series and forecasting". The
+entry was right and the code was wrong.
+
+The work is issue 50.
+
+Cost to change later: low. The label is already a stored column, the shelf is a table in one file,
+and the page prints both.
+
+---
+
 ## 2026-12-25: The exported catalog goes in the repository, so a push deploys the site
 
 The entry above pushes a folder the laptop built. That shape rules out the two things Vercel is
