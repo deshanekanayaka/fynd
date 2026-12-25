@@ -51,6 +51,20 @@ never pays to write up a paper it was going to throw away.
 Step 4 is the one that separates Fynd from asking a chatbot. A quoted sentence has to appear in
 the paper, character for character, or the quote goes in the bin with a reason next to it.
 
+## The site
+
+The catalog is live at **[fynd-vert.vercel.app](https://fynd-vert.vercel.app)**. It is a folder of
+files on Vercel, so it keeps serving while the database sleeps. The ideas on it today are examples,
+each one labelled as an example on the page, until the first real run is published.
+
+<p align="center">
+  <img src="docs/proof/public-home-page-25-dec.jpg" alt="The Fynd home page: the promise in large type, two buttons, and four real quoted sentences from papers in the corners, each with its paper and the word verified" width="49%">
+  <img src="docs/proof/public-idea-page-25-dec.jpg" alt="One idea page: the title, the problem in plain words, the quoted sentence from the paper with the gap highlighted, and a card holding the field, the research area, the paper year and two actions" width="49%">
+</p>
+
+On the left, the home page. On the right, one idea, with the sentence the idea came from and the
+part of it that states the gap picked out in yellow.
+
 ## Questions
 
 <details>
@@ -111,6 +125,7 @@ person. Every rejection keeps its reason.
 | Pipeline | Python 3.11 or newer, psycopg |
 | Database | Neon Postgres |
 | Models | Claude Haiku 4.5 reads the gaps and writes the plain summary, Claude Opus 5 writes the blueprint and scores it |
+| Error reports | Sentry, in the browser only, with no session recording and no visitor address |
 | Tests and tooling | pytest, uv |
 | Documentation | Markdown in `docs/` |
 | Run screen | Part of the Next.js front end, reading Neon live |
