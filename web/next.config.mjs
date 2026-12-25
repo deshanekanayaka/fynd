@@ -1,3 +1,5 @@
+import { withSentryConfig } from "@sentry/nextjs/config";
+
 /**
  * The build writes files and runs nothing afterwards. The 28 November
  * decision is that a shared proposal link has to work on its own, which a
@@ -24,4 +26,12 @@ const nextConfig = {
   turbopack: { root: import.meta.dirname },
 };
 
-export default nextConfig;
+// Sentry reads the built files and uploads the source maps, so a stack trace
+// in Sentry names a line of our code instead of a minified bundle. The upload
+// needs SENTRY_AUTH_TOKEN. Without it the build still succeeds and the maps
+// stay unsent, which is what a fork of this repository gets.
+export default withSentryConfig(nextConfig, {
+  org: "deshan-z3",
+  project: "fynd",
+  silent: !process.env.CI,
+});

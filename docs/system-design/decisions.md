@@ -4,6 +4,27 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-25: Sentry watches the browser only, and the privacy page says so
+
+The pages are a static export, so nothing of Fynd runs on a server after the build. A
+browser is therefore the only place a Fynd page throws, and `web/instrumentation-client.ts`
+is the only Sentry file in the project. A `sentry.server.config.ts` and a
+`sentry.edge.config.ts`, which the Sentry guide asks for, would start an SDK in a runtime
+this project does not have.
+
+Three defaults in that guide are turned off, and the reason is a promise already on the
+site. The privacy page says Fynd builds no picture of a visitor. So session replay, which
+records the screen, and the feedback widget both stay out, and `dataCollection.userInfo`
+is false, which keeps the visitor's network address out of a report. Tracing stays on at
+one page view in ten, because a page load time carries nothing that names a visitor.
+
+The privacy page changed in the same commit, which is what that page promises: anything
+the site starts sending appears there first.
+
+The reporter starts only where `NEXT_PUBLIC_SENTRY_DSN` is set. A developer build and a
+fork of this repository send nothing anywhere.
+
+Cost to change later: low. Deleting the file and the two paragraphs removes it completely.
 ## 2026-12-25: A paper keeps arXiv's own name, and a shelf is what a student browses by
 
 Reading the twelve rows of `src/fynd/domains.py` against arXiv's published taxonomy found a wrong
