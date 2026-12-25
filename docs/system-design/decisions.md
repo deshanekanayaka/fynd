@@ -4,6 +4,32 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-25: The exported catalog goes in the repository, so a push deploys the site
+
+The entry above pushes a folder the laptop built. That shape rules out the two things Vercel is
+worth having: a build for every push to the main branch, and a copy of the whole site for every
+pull request. Both read the repository, and `web/data/site.json` was not in it.
+
+So the file is in the repository from today. `fynd export` writes it, the owner commits it, and
+the push is the deploy. The 28 November rule does not move: the build still reads one file and
+asks no database.
+
+What it buys. A reviewer of a pull request opens the site that pull request makes. A deploy needs
+no laptop, which is the step that has to go before the pipeline moves into GitHub Actions.
+
+What it costs. The catalog is now generated data under version control, so a run that publishes
+four ideas ends in a commit. The history carries every past catalog, which is a record and a
+weight at the same time. The file is 6.6 kB for four ideas, so a thousand ideas is under two
+megabytes.
+
+What stays true. The laptop can still push a folder it built, which is the runbook above, and
+that is the way back if the connection to GitHub is ever the thing that is broken.
+
+Cost to change later: low. Putting the file back out of the repository is one line in
+`web/.gitignore` and one deploy run by hand.
+
+---
+
 ## 2026-12-25: The catalog is hosted on Vercel, and the laptop pushes a folder it already built
 
 Issue 14 asks for the first public address. The host was never named. Three were weighed, and

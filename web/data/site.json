@@ -1,0 +1,111 @@
+{
+  "proposals": [
+    {
+      "id": "example-0001",
+      "published_at": "2026-12-20T09:14:00+00:00",
+      "title": "Spotting crop blight in the first two days, on a phone",
+      "problem": "Blight is cheap to stop early and expensive to stop late, but the models a smallholder could use only recognise it once a person can already see it. Nobody has gathered pictures of the first two days, so nothing can be trained on them. This is example data until the first real run is published.",
+      "how_it_differs": "The apps that exist today classify a leaf that is already visibly sick. This one watches the same leaf over days and reports the change, and it ships the small dataset of early photographs that the papers say is missing.",
+      "getting_started": "Start with a daily photograph of the same plant and a difference measure between two days. Collect fifty plants before you train anything.",
+      "problem_domain": "agriculture",
+      "research_domain": "applied machine learning",
+      "quotes": [
+        {
+          "sentence": "Detection of early-stage blight on smallholder plots remains unaddressed, and no public dataset covers the first forty-eight hours after infection.",
+          "plain_summary": "The authors say early blight on small farms is not handled, and that no open dataset covers the first two days.",
+          "paper_title": "Field detection of leaf disease (example paper, not a real one)",
+          "paper_url": "https://example.com/not-a-real-paper-0001",
+          "paper_year": 2024,
+          "gap_phrase": "no public dataset covers the first forty-eight hours after infection"
+        }
+      ],
+      "solutions": [
+        {
+          "name": "Example leaf scanner app",
+          "url": "https://example.com/not-a-real-tool-0001",
+          "kind": "app"
+        }
+      ]
+    },
+    {
+      "id": "example-0002",
+      "published_at": "2026-12-19T11:40:00+00:00",
+      "title": "Discharge notes a carer can actually read",
+      "problem": "A hospital discharge note is written for the next clinician, not for the person taking the patient home. The summarisers in the literature were tested inside one hospital, on that hospital's own wording. This is example data until the first real run is published.",
+      "how_it_differs": "Existing tools shorten the note. This one rewrites it for the carer and keeps every instruction that carries a dose, a date or a warning, then shows the original line beside each rewrite.",
+      "getting_started": "Take an open discharge summary dataset, write the ten instruction types by hand, and measure how many survive the rewrite.",
+      "problem_domain": "healthcare",
+      "research_domain": "retrieval and agents",
+      "quotes": [
+        {
+          "sentence": "We could not test the summariser outside one hospital, and the carers in our study were not asked whether the output was usable.",
+          "plain_summary": "The authors tested in one hospital only, and never asked the carers whether the result helped.",
+          "paper_title": "Summarising clinical discharge text (example paper, not a real one)",
+          "paper_url": "https://example.com/not-a-real-paper-0002",
+          "paper_year": 2024,
+          "gap_phrase": "could not test the summariser outside one hospital"
+        }
+      ],
+      "solutions": [
+        {
+          "name": "Example hospital summariser",
+          "url": "https://example.com/not-a-real-tool-0002",
+          "kind": "app"
+        }
+      ]
+    },
+    {
+      "id": "example-0003",
+      "published_at": "2026-12-18T16:02:00+00:00",
+      "title": "Telling a failing inverter from a cloudy hour",
+      "problem": "A solar array that produces less today is either broken or in shade, and the owner cannot tell which. The published monitors were measured at one site, on one make of inverter. This is example data until the first real run is published.",
+      "how_it_differs": "The monitors on the market raise an alarm on low output. This one compares a panel against its own neighbours and against the sky, so weather is ruled out before anybody is called.",
+      "getting_started": "Pull one open inverter dataset and a weather history for the same postcode, and plot one against the other for a month.",
+      "problem_domain": "energy",
+      "research_domain": "deployment and monitoring",
+      "quotes": [
+        {
+          "sentence": "The study stopped at one site and one inverter make, so the fault thresholds reported here should not be read as general.",
+          "plain_summary": "The authors measured a single site and a single inverter make, and say their thresholds do not carry to other systems.",
+          "paper_title": "Fault signals in rooftop solar (example paper, not a real one)",
+          "paper_url": "https://example.com/not-a-real-paper-0003",
+          "paper_year": 2025,
+          "gap_phrase": "one site and one inverter make"
+        }
+      ],
+      "solutions": []
+    },
+    {
+      "id": "example-0004",
+      "published_at": "2026-12-17T08:30:00+00:00",
+      "title": "A field guide that says when it does not know",
+      "problem": "A plant identifier answers with the same confidence whether it has seen the species before or not, and a wrong answer in the field costs a season. The paper reports that accuracy falls outside the varieties it was trained on. This is example data until the first real run is published.",
+      "how_it_differs": "Other identifiers always answer. This one measures how far the photograph sits from its training set and says plainly when the answer is a guess.",
+      "getting_started": "Train on two varieties, test on a third, and plot the confidence against whether the answer was right.",
+      "problem_domain": "agriculture",
+      "research_domain": "applied machine learning",
+      "quotes": [
+        {
+          "sentence": "Performance degrades outside the training cultivar, which we leave to future work.",
+          "plain_summary": "The authors say the model gets worse on plant varieties it was not trained on, and that they did not fix it.",
+          "paper_title": "Cultivar transfer in plant recognition (example paper, not a real one)",
+          "paper_url": "https://example.com/not-a-real-paper-0004",
+          "paper_year": 2023,
+          "gap_phrase": "degrades outside the training cultivar"
+        }
+      ],
+      "solutions": [
+        {
+          "name": "Example plant identifier",
+          "url": "https://example.com/not-a-real-tool-0004",
+          "kind": "app"
+        }
+      ]
+    }
+  ],
+  "domains": [
+    "agriculture",
+    "healthcare",
+    "energy"
+  ]
+}

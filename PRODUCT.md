@@ -65,8 +65,8 @@ Confirmed functionality for version 1:
 Technical facts the pages must respect:
 
 - The catalog pages are a Next.js static export, hosted on Vercel.
-- The build reads one file, `web/data/site.json`, written by `fynd export`. That file is not in the
-  repository.
+- The build reads one file, `web/data/site.json`, written by `fynd export`. That file is in the
+  repository, so a push is all Vercel needs to rebuild the site.
 - Pages are static or cached, so a student can still browse when the pipeline or the backend fails.
 - When part of the system is unavailable, the site shows a banner naming what is affected.
 - Every proposal shows a "last verified" date.
