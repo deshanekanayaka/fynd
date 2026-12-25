@@ -19,6 +19,116 @@ cost an hour each time, and because the fastest way to recognize one is to have 
 
 ---
 
+## 2026-12-25: A paper filed under "Applications" was printed to students as "time series and forecasting"
+
+**What broke.** Every paper arXiv files under `stat.AP` or `stat.ME` reached an idea page carrying
+the words "time series and forecasting". arXiv calls those two codes "Applications" and
+"Methodology". They are catch-all statistics buckets, so a paper on clinical trial design would
+have been handed to a student under a name about time.
+
+**How we saw it.** Reading the twelve rows of the mapping against arXiv's own published list. The
+call the pipeline makes for every paper answered like this:
+
+```
+stat.AP  -> time series and forecasting
+stat.ME  -> time series and forecasting
+eess.SP  -> time series and forecasting
+```
+
+**Why.** One piece of text did two jobs. It had to be an exact translation of arXiv's name, and it
+had to be a word a student recognises, and no single string is both. Nobody could see the clash,
+because the file held only our words and never arXiv's, so there was nothing to compare against.
+
+**Fix.** Each arXiv code now has one row holding four things: the code, arXiv's own words for it,
+the shelf a student browses by, and one sentence saying why the code sits on that shelf. A shelf
+cannot exist without a reason. `stat.AP` and `stat.ME` have no row, so they land on "other", and
+`eess.SP` became its own shelf, "signal processing". The idea page prints the shelf and arXiv's
+label under it. Files: `src/fynd/domains.py`, `src/fynd/publish.py`, `src/fynd/seed.py`,
+`web/lib/site.ts`, `web/app/proposals/[id]/page.tsx`.
+
+**Next time.** Before you rename somebody else's word, put their word in the file next to yours.
+You cannot spot a bad translation when only one side is written down.
+
+---
+
+## 2026-12-25: One paper became all four ideas a run published, and nothing stopped it
+
+**What broke.** The agriculture run of 25 December found 49 papers, read one, and turned four of
+that paper's five gap sentences into four separate ideas. A student browsing agriculture would
+see four ideas that are one paper cut into quarters.
+
+**How we saw it.** The run summary said four proposals, and joining the proposals to their papers
+gave the same arXiv id four times:
+
+```
+2601.02065  Routing Farmer Questions Between Manuals and Live Feeds
+2601.02065  Catching Bad Bengali Translations Before They Break Answers
+2601.02065  Cutting Response Time in a Farm Advice Chatbot
+2601.02065  Normalising Bengali Dialect Writing Before Standard Bengali
+```
+
+**Why.** The run stops at four proposals. The design assumed a paper gives one gap, and a real
+limitations section lists five, one per subsection. The stop counts proposals, so the first
+readable paper filled the whole run and the other 48 papers were never opened.
+
+**Fix.** Not built yet. A paper gives at most one idea per run, and its remaining sentences stay
+stored, so a later run writes them with no new model call. The machinery is already there: a paper
+whose sentences are stored is marked `quoted` and not `used`, and a `quoted` paper is picked up
+again. The work is issue 54.
+
+**Next time.** When a step can produce many of a thing, count them per source, not only in total.
+A goal stop that counts outputs will take them all from one input.
+
+---
+
+## 2026-12-25: The public catalog showed three research areas the pipeline cannot produce
+
+**What broke.** The example data that the live site serves carried "applied machine learning",
+"deployment and monitoring" and "retrieval and agents". No run can write any of those three. The
+shelf list holds twelve names and none of them is in it.
+
+**How we saw it.** Reading the labels out of the file that builds the pages:
+
+```
+grep -o '"research_domain": "[^"]*"' web/data/site.example.json | sort -u
+```
+
+**Why.** The example file was written by hand to look right, and nothing checked it against the
+list the pipeline can produce. The pages check the shape of the file and not the values in it.
+
+**Fix.** The example ideas now carry real shelves, with the matching arXiv code and name beside
+them. Files: `web/data/site.example.json`, `web/data/site.json`.
+
+**Next time.** Example data is data. Make it come from the same list the real thing comes from, or
+it will say something the real thing never can.
+
+---
+
+## 2026-12-25: A Sentry example API route stopped the whole site building
+
+**What broke.** `npm run build` failed. No pages were written at all, so no deploy could happen.
+
+**How we saw it.**
+
+```
+Error: export const dynamic = "force-static"/export const revalidate not configured on route
+"/api/sentry-example-api" with "output: export"
+Build error occurred
+```
+
+**Why.** The Sentry setup wizard writes files for an app that runs on a server, including a test
+API route. This site is a static export, which has no server at all, so a route handler has
+nowhere to run and the export refuses it.
+
+**Fix.** The route, the example page, the server config and the instrumentation file were deleted.
+`global-error.tsx` stayed, because a crash inside a React render really does need it. Files:
+`web/app/global-error.tsx`.
+
+**Next time.** A setup wizard writes for the common shape of a framework. This project is the
+uncommon shape. Build immediately after running one, and delete what the build refuses.
+
+---
+
 ## 2026-12-07: A foreign key on run_steps.paper_id refused every row, because the two connections cannot see each other
 
 **What broke.** A new column on the record of a run pointed at the papers table with a foreign
@@ -197,6 +307,26 @@ into a permanent one.
 ---
 
 # Not bugs
+
+## 2026-12-25: 401 invalid x-api-key ended a run before it spent anything
+
+**What broke.** Nothing in Fynd. A discovery run died on the first paid call.
+
+**How we saw it.**
+
+```
+anthropic.AuthenticationError: 401 invalid x-api-key
+```
+
+**Why.** The key in `.env` had stopped working. The run had already done the free half, which is
+49 papers found and one read, and it failed at the first model call, so nothing was charged.
+
+**Fix.** A new key in `.env`. The same command then finished and wrote four proposals for 17p.
+
+**Next time.** A 401 from the provider is never your code. Check the key before you read the
+traceback.
+
+---
 
 ## 2026-12-07: Twenty three tests failed in setup because the route to Neon stopped answering
 
