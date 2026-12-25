@@ -27,9 +27,20 @@ export default function Privacy() {
 
       <h2 className="section" id="cookies">Cookies</h2>
       <p>
-        Fynd sets no cookies and uses no analytics. If that ever changes, this page
-        changes first, and anything that is not strictly needed will ask you before it
-        runs.
+        Fynd sets no cookies and counts no visitors. There is no analytics product
+        here, and nothing follows you between pages or between visits. The one thing
+        the site does send is described under error reports below. If anything else
+        changes, this page changes first.
+      </p>
+
+      <h2 className="section" id="errors">Error reports</h2>
+      <p>
+        When a page breaks in your browser, Fynd sends a report to Sentry, which is an
+        error reporting service. The report holds what broke, the page address and the
+        browser version. It does not hold your network address, because that is switched
+        off, and there is no recording of your screen or your clicks. One page view in
+        ten also sends how long the page took to load, with nothing in it that names a
+        visitor.
       </p>
 
       <h2 className="section" id="host">What the host sees</h2>
