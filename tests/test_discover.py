@@ -24,14 +24,17 @@ from fynd.pipeline import (
     PROPOSAL_LIMIT,
     RETRY_AFTER_DAYS,
     SEARCH_YEARS,
+    SETTLED_OUTCOMES,
     RunRefused,
     discover,
     monthly_cap_gbp,
     new_id,
+    papers_with_stored_gaps,
     record_cost,
     refuse_without_research_domains,
     spent_this_month,
     start_run,
+    stored_gaps,
 )
 
 ROWS = """
@@ -65,6 +68,8 @@ def test_a_stub_run_stores_one_paper_one_quote_and_one_proposal(
         "quotes_dropped": 0,
         "capped_by_money": 0,
         "proposals": 1,
+        # One paper, one idea, which is the rule a run follows now.
+        "papers_with_ideas": 1,
         # The stub judge scores 8, which clears the cut line, so the one
         # proposal is queued rather than rejected.
         "rejected": 0,
@@ -324,6 +329,9 @@ def test_a_failed_run_keeps_its_record_and_nothing_else(seeded, bookkeeping, tmp
         # The stub spends nothing, so the month's cap never fires.
         "capped_by_money": 0,
         "proposals": 0,
+        # The judge fell over before a proposal was kept, so no paper gave
+        # this run an idea.
+        "papers_with_ideas": 0,
         "rejected": 0,
         "unscored": 0,
         # The run died at the judge, which is the step before the one that
@@ -838,3 +846,196 @@ def test_a_real_run_has_no_stub_on_the_path_it_takes(tmp_path):
 
 
 GAP_FOR_THE_BUNDLE = Gap(sentence=stubs.GAP_SENTENCE, paper_section="5 Conclusion")
+
+
+# The five sentences of one paper, which is the shape of arXiv 2601.02065:
+# its limitations section lists five limitations in five subsections, and on
+# 25 December all four ideas of one run came from that single paper. The
+# sentences have to appear in the paper's own words, because check 4 drops a
+# sentence the paper does not hold. (issue 54)
+FIVE_GAPS = tuple(
+    f"The system cannot answer question {number} of the five we left open."
+    for number in range(1, 6)
+)
+
+
+class WordyPaper:
+    """A full text that holds five gap sentences instead of one."""
+
+    def fetch(self, paper):
+        return stubs.FullTextResult(
+            sections=(
+                stubs.Section(heading=None, text=stubs.PAPER_TITLE),
+                stubs.Section(heading="6 Limitations", text=" ".join(FIVE_GAPS)),
+            ),
+            route="stub",
+            source_url=paper.url,
+        )
+
+
+class FiveGapsEachTime(stubs.StubModels):
+    """A gap finder that returns all five sentences of the paper it reads."""
+
+    def find_gap_sentences(self, paper):
+        return list(FIVE_GAPS), stubs.FREE
+
+
+def test_one_paper_gives_one_idea_to_a_run(seeded, bookkeeping, tmp_path):
+    # The run of 25 December read one paper, found five gap sentences in it,
+    # and wrote four ideas off that one paper, because the only stop counted
+    # ideas and nothing counted papers.
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path),
+        papers=ManyPapers(10),
+        full_text=WordyPaper(),
+        models=FiveGapsEachTime(),
+    )
+
+    summary = discover("test-domain", adapters)
+
+    papers_behind_the_ideas = seeded.execute(
+        """
+        SELECT count(DISTINCT quotes.paper_id)
+        FROM proposals
+        JOIN proposal_quotes ON proposal_quotes.proposal_id = proposals.id
+        JOIN quotes ON quotes.id = proposal_quotes.quote_id
+        WHERE proposals.discovery_run_id = %s
+        """,
+        (summary.run_id,),
+    ).fetchone()[0]
+    assert len(summary.proposal_ids) == PROPOSAL_LIMIT
+    assert papers_behind_the_ideas == PROPOSAL_LIMIT
+    assert summary.step_counts["papers_with_ideas"] == PROPOSAL_LIMIT
+
+
+def test_a_papers_other_sentences_wait_for_a_later_run(seeded, bookkeeping, tmp_path):
+    # The four sentences the run did not use are paid for and stored, so the
+    # paper stays open and the next run writes them before it pays to read
+    # anything new.
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path),
+        papers=ManyPapers(10),
+        full_text=WordyPaper(),
+        models=FiveGapsEachTime(),
+    )
+
+    summary = discover("test-domain", adapters)
+
+    first_paper = seeded.execute(
+        "SELECT id, outcome FROM papers WHERE source_id = 'many-paper-0'"
+    ).fetchone()
+    unused = seeded.execute(
+        """
+        SELECT count(*) FROM quotes
+        LEFT JOIN proposal_quotes ON proposal_quotes.quote_id = quotes.id
+        WHERE quotes.paper_id = %s AND proposal_quotes.quote_id IS NULL
+        """,
+        (first_paper[0],),
+    ).fetchone()[0]
+    assert unused == len(FIVE_GAPS) - 1
+    # 'quoted' is the open outcome of migration 006: the paper gave
+    # sentences and they are not all spent. 'used' is settled, and writing it
+    # here would shut the paper for good with four paid-for sentences inside
+    # it that nobody has read.
+    assert first_paper[1] == "quoted"
+    assert first_paper[1] not in SETTLED_OUTCOMES
+    assert summary.status == "finished"
+
+
+def test_a_run_with_one_readable_paper_ends_with_one_idea(
+    seeded, bookkeeping, tmp_path
+):
+    # A thin domain, where one paper is all there is. One idea is the right
+    # answer, and four off that paper is the bug.
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path),
+        papers=ManyPapers(1),
+        full_text=WordyPaper(),
+        models=FiveGapsEachTime(),
+    )
+
+    summary = discover("test-domain", adapters)
+
+    assert len(summary.proposal_ids) == 1
+    assert summary.step_counts["papers_with_ideas"] == 1
+
+
+class PapersOnce:
+    """A search that finds papers the first time and nothing after that."""
+
+    def __init__(self, count: int):
+        self.count = count
+        self.times_asked = 0
+
+    def search(self, query, since_year):
+        self.times_asked += 1
+        if self.times_asked > 1:
+            return []
+        return [
+            dataclasses.replace(
+                stubs.StubPaperSearch().search(query, since_year)[0],
+                source_id=f"many-paper-{number}",
+            )
+            for number in range(self.count)
+        ]
+
+
+class CountingFullText(stubs.StubFullText):
+    """The wordy paper, counting the fetches a second run must not make."""
+
+    def __init__(self):
+        self.fetches = 0
+
+    def fetch(self, paper):
+        self.fetches += 1
+        return WordyPaper().fetch(paper)
+
+
+def test_a_later_run_writes_the_sentences_already_paid_for(
+    seeded, bookkeeping, tmp_path
+):
+    # The sentences cost a paid call and they are stored. A second run that
+    # searched again and found nothing new would otherwise end empty while
+    # four usable sentences sat in the database.
+    full_text = CountingFullText()
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path),
+        papers=PapersOnce(2),
+        full_text=full_text,
+        models=FiveGapsEachTime(),
+    )
+
+    first = discover("test-domain", adapters)
+    fetches_after_the_first_run = full_text.fetches
+    second = discover("test-domain", adapters)
+
+    # Two papers, one idea each, so the first run came up short of four.
+    assert len(first.proposal_ids) == 2
+    # The second run found no new paper and still wrote ideas, from the
+    # sentences the first run stored.
+    assert len(second.proposal_ids) == 2
+    assert second.step_counts["papers_with_ideas"] == 2
+    # And it paid nothing to read a paper again.
+    assert full_text.fetches == fetches_after_the_first_run
+
+
+def test_a_sentence_quoted_in_one_field_is_not_an_idea_in_another(
+    seeded, bookkeeping, tmp_path
+):
+    # One paper can be found by two fields, and an idea takes the field of
+    # the run that writes it. Without the field on the quote, the four
+    # sentences this run stored would become ideas in somebody else's field.
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path),
+        papers=ManyPapers(1),
+        full_text=WordyPaper(),
+        models=FiveGapsEachTime(),
+    )
+    discover("test-domain", adapters)
+    paper_id = seeded.execute(
+        "SELECT id FROM papers WHERE source_id = 'many-paper-0'"
+    ).fetchone()[0]
+
+    assert len(stored_gaps(seeded, paper_id, "test-domain")) == len(FIVE_GAPS) - 1
+    assert stored_gaps(seeded, paper_id, "a-field-nobody-ran") == []
+    assert papers_with_stored_gaps(seeded, "a-field-nobody-ran") == []

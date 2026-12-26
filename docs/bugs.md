@@ -71,10 +71,12 @@ gave the same arXiv id four times:
 limitations section lists five, one per subsection. The stop counts proposals, so the first
 readable paper filled the whole run and the other 48 papers were never opened.
 
-**Fix.** Not built yet. A paper gives at most one idea per run, and its remaining sentences stay
-stored, so a later run writes them with no new model call. The machinery is already there: a paper
-whose sentences are stored is marked `quoted` and not `used`, and a `quoted` paper is picked up
-again. The work is issue 54.
+**Fix.** A paper gives at most one idea per run. Its remaining sentences stay stored, and the next
+run in that field writes them before it pays to read anything new. Two rules were wrong, not one:
+the gap loop counted only ideas, and every written proposal marked its paper `used`, which is a
+settled outcome, so the four unread sentences would have been shut away for good. The paper is now
+marked `used` only once every sentence it gave has a proposal. `src/fynd/pipeline.py`, and the run
+summary in `src/fynd/cli.py` now says how many papers the ideas came from. (issue 54)
 
 **Next time.** When a step can produce many of a thing, count them per source, not only in total.
 A goal stop that counts outputs will take them all from one input.
