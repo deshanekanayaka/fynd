@@ -20,9 +20,20 @@ if (dsn) {
     // twelve static pages, so a full sample buys repetition and not insight.
     tracesSampleRate: process.env.NODE_ENV === "development" ? 1.0 : 0.1,
     // The privacy page says Fynd builds no picture of a visitor. So the
-    // visitor's address stays out, and session replay and the feedback widget,
-    // which the Sentry guide turns on by default, are both left off.
+    // visitor's address stays out, and session replay, which the Sentry guide
+    // turns on by default, is left off.
     dataCollection: { userInfo: false },
+    integrations: [
+      // Reporting a bad idea needs this one, because the capture path lives
+      // inside it: without it `captureFeedback` is undefined on the client
+      // and every report is dropped with no error. Measured on 26 December,
+      // when five reports returned a thank you and reached nobody.
+      //
+      // autoInject keeps Sentry's own floating widget off the page. The form
+      // in web/app/report-problem.tsx is ours, so it asks for no name and no
+      // email, and it carries no screenshot.
+      Sentry.feedbackIntegration({ autoInject: false, enableScreenshot: false }),
+    ],
   });
 }
 

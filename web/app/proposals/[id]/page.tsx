@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 
 import IdeaActions from "@/app/idea-actions";
 
+import ReportProblem from "@/app/report-problem";
+
 import { fileNameFor, ideaWithId, site, type Quote } from "@/lib/site";
 
 export function generateStaticParams() {
@@ -177,6 +179,9 @@ export default async function IdeaPage({
             <dd>{dayOf(idea.published_at)}</dd>
           </dl>
           <IdeaActions paperUrl={first?.paper_url} />
+          {/* A reader who spots a wrong idea has to be able to say so here,
+              where the idea is, rather than find the issue tracker. */}
+          <ReportProblem ideaId={idea.id} title={idea.title} />
         </aside>
       </div>
 

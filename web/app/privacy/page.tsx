@@ -43,6 +43,15 @@ export default function Privacy() {
         visitor.
       </p>
 
+      <h2 className="section" id="reports">When you tell us an idea is wrong</h2>
+      <p>
+        Every idea page asks whether the idea looks right. Your answer goes to the same
+        error reporting service, with the tick boxes you chose, anything you typed in the
+        box, and which idea it was about. It does not ask for your name or your email
+        address and it does not hold your network address, so the report says what is
+        wrong with the idea and nothing about you.
+      </p>
+
       <h2 className="section" id="host">What the host sees</h2>
       <p>
         The pages are files served by a hosting company. Like every web host, it sees the

@@ -2259,6 +2259,121 @@ table.exists td.quiet {
   color: var(--ink);
 }
 
+/* The report form, under the two actions in the card. Quiet by design: it
+   is there when a reader needs it and it never competes with the idea.
+   (25 December, issue 58) */
+.report {
+  margin-top: 1rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.9rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.report-list {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.report-list legend {
+  padding: 0;
+  margin-bottom: 0.5rem;
+  font-size: 0.82rem;
+}
+
+.report-ask {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.report-verdict {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.report-verdict .ghost {
+  padding: 0.55rem 0.9rem;
+  font-size: 0.88rem;
+}
+
+/* The paper squares fall inside this box and nowhere else, so nothing of the
+   cheer can cover the card or the page behind it. */
+.report-cheer {
+  display: block;
+  width: 100%;
+  height: 90px;
+  pointer-events: none;
+}
+
+.report-line {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.55rem;
+  align-items: start;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+/* The box sits on the first line of a label that wraps to two. */
+.report-line input {
+  margin: 0.15rem 0 0;
+  accent-color: var(--ink);
+}
+
+.report-note {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+}
+
+.report-note textarea {
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.5rem 0.6rem;
+  resize: vertical;
+}
+
+.report button[disabled] {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.report-thanks {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: var(--pass);
+}
+
+.report-failed {
+  margin: 0;
+  font-size: 0.8rem;
+  /* The one red on the site, and it says only that a send did not go. */
+  color: #a3261f;
+}
+
+.report-small {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+/* A report belongs on a screen, not on paper. */
+@media print {
+  .report {
+    display: none;
+  }
+}
+
 .more-quotes {
   margin-top: 2.5rem;
   border-top: 1px solid var(--line);
