@@ -3186,6 +3186,28 @@ table.exists td.quiet {
   }
 }
 
+/* Fynd's header and footer belong to paper and to nothing else. */
+.printmark {
+  display: none;
+}
+
+/* The sheet itself. Chrome keeps whatever orientation the reader last used
+   in any print dialog, and landscape turned one page of idea into two: an
+   A4 printed on 26 December came out 841.92 by 594.96 points, with the card
+   of facts alone on page 2. The page belongs to the document, not to the
+   last thing the reader printed. */
+@page {
+  size: A4 portrait;
+  /* No margin, because the browser draws its own date, title, address and
+     page number inside that margin and no stylesheet can edit them. With
+     nothing there to draw in, the page is ours: `body` holds the white edge
+     and the two lines below are Fynd's own header and footer.
+     ponytail: one page per idea is the case this is tuned for. A second page
+     keeps the side edges and loses the top one, which is the day an idea
+     needs a running header instead. */
+  margin: 0;
+}
+
 /* What "Save as PDF" prints. The browser's own print dialog writes the file,
    because a PDF library in the page would be a dependency for a thing every
    browser already does. The page is cut down to the idea itself: no bar, no
@@ -3234,14 +3256,41 @@ table.exists td.quiet {
   .idea-col p,
   .points li,
   .exists {
-    font-size: 10.5pt;
-    line-height: 1.45;
+    font-size: 10pt;
+    line-height: 1.38;
+  }
+
+  body {
+    /* The white edge the page margin used to hold. */
+    padding: 12mm;
   }
 
   .idea-page {
     max-width: none;
     padding: 0;
     margin: 0;
+  }
+
+  /* Fynd's own header and footer, in place of the browser's. The name says
+     where the page came from and the address says where to start, which is
+     the one thing a printed page cannot link to. */
+  .printmark {
+    display: block;
+    font-size: 8pt;
+    color: #666666;
+    margin: 0;
+  }
+
+  .printmark.top {
+    margin-bottom: 0.6rem;
+    padding-bottom: 0.3rem;
+    border-bottom: 1px solid #cccccc;
+  }
+
+  .printmark.bottom {
+    margin-top: 0.6rem;
+    padding-top: 0.3rem;
+    border-top: 1px solid #cccccc;
   }
 
   /* `.idea-head h1` sets the screen size, so the paper size takes the same
@@ -3293,9 +3342,59 @@ table.exists td.quiet {
     margin-block: 0.2rem 0.6rem;
   }
 
+  /* On paper the card of facts becomes one run of text under a rule. As a
+     bordered box of five rows it took 178 of the 1032 pixels a sheet holds,
+     which is a sixth of the page for six short facts. (26 December) */
   .facts {
-    margin-top: 0.6rem;
-    padding: 0.5rem 0.7rem;
+    margin-top: 0.7rem;
+    padding: 0.35rem 0 0;
+    border: 0;
+    border-top: 1px solid #999999;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+  }
+
+  .facts dl {
+    display: block;
+    margin: 0;
+  }
+
+  .facts dt {
+    display: inline;
+    color: #333333;
+  }
+
+  .facts dt::after {
+    content: " ";
+  }
+
+  .facts dd {
+    display: inline;
+    margin: 0;
+  }
+
+  .facts dd::after {
+    content: " · ";
+    color: #999999;
+  }
+
+  .facts dd:last-of-type::after {
+    content: "";
+  }
+
+  /* The arXiv code sits on its own line on a screen. In a run of text it is
+     one more fact. */
+  .facts .arxiv {
+    display: inline;
+  }
+
+  .facts .arxiv::before {
+    content: " (";
+  }
+
+  .facts .arxiv::after {
+    content: ")";
   }
 
   /* Grey on a screen is quiet. Grey on paper is faint, and some of these

@@ -178,7 +178,10 @@ export default async function IdeaPage({
             <dt>Published</dt>
             <dd>{dayOf(idea.published_at)}</dd>
           </dl>
-          <IdeaActions paperUrl={first?.paper_url} />
+          <IdeaActions
+            fileName={`fynd-${fileNameFor(idea.title)}`}
+            paperUrl={first?.paper_url}
+          />
           {/* A reader who spots a wrong idea has to be able to say so here,
               where the idea is, rather than find the issue tracker. */}
           <ReportProblem ideaId={idea.id} title={idea.title} />

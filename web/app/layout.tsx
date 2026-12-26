@@ -41,7 +41,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </a>
           </span>
         </nav>
+        {/* Printed pages only. The browser's own header and footer are off,
+            because they carry a date and a localhost address that mean
+            nothing to a student reading the sheet. */}
+        <p className="printmark top">Fynd</p>
         <main id="main">{children}</main>
+        <p className="printmark bottom">
+          Every idea comes from a sentence in a published paper.
+          github.com/deshanekanayaka/fynd
+        </p>
       </body>
     </html>
   );
