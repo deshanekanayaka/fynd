@@ -37,6 +37,14 @@ underneath, and `break-inside: avoid` on anything read as one piece. `@react-pdf
 `pdfmake` and `jsPDF` with `html2canvas` were the alternatives. None of them would have put fewer
 words on the page, and the last one photographs the page, which loses selectable text.
 
+Three sheets were drawn and the third was chosen. The first put the facts at the foot and read
+straight down one column. The second set the idea in two narrow columns under a heavy masthead,
+which ended a third of the way up the sheet and read like a printed brief, but a list could split
+across the column break. The third puts the five facts in a strip under the title and rules the
+quoted sentence above and below, so a supervisor reads the field, the paper and the evidence in the
+first third of the page. That is the one a student is holding when they ask for a meeting, which is
+why it won.
+
 The sheet carries the site's own world rather than a print reset. Ink and grey, one yellow that
 only ever marks a quoted gap, one green that only ever means a check passed. The screen's blue and
 purple field tints stay on the screen, because they exist to tell two filters apart and a sheet of

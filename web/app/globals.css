@@ -3236,9 +3236,9 @@ table.exists td.quiet {
     background: #ffffff;
     color: #15171a;
     font-size: 10pt;
-    line-height: 1.38;
+    line-height: 1.34;
     /* The white edge the page margin used to hold. */
-    padding: 12mm;
+    padding: 11mm;
   }
 
   .idea-page {
@@ -3247,8 +3247,13 @@ table.exists td.quiet {
     margin: 0;
   }
 
+  /* The facts come first on paper. A supervisor picking the sheet up wants
+     the field, the paper and the checked quote before the prose, and the
+     flex order puts them there without moving anything in the markup. */
   .idea-grid {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
   }
 
   /* Fynd's own header and footer, in place of the browser's. The name says
@@ -3265,44 +3270,51 @@ table.exists td.quiet {
   .printmark.top {
     font-weight: 600;
     letter-spacing: -0.01em;
-    font-size: 9pt;
+    font-size: 10pt;
     color: #15171a;
-    margin-bottom: 4mm;
+    margin-bottom: 3mm;
     padding-bottom: 1.5mm;
-    border-bottom: 1pt solid #15171a;
+    border-bottom: 2pt solid #15171a;
   }
 
   .printmark.bottom {
     margin-top: 3mm;
     padding-top: 1.5mm;
-    border-top: 0.5pt solid #c9c9c4;
+    border-top: 1pt solid #c9c9c4;
   }
 
   /* `.idea-head h1` sets the screen size, so the paper size takes the same
      two-word selector to beat it. */
   h1,
   .idea-head h1 {
-    font-size: 21pt;
+    font-size: 23pt;
     line-height: 1.1;
-    letter-spacing: -0.03em;
+    letter-spacing: -0.04em;
     max-width: none;
-    margin: 0 0 3mm;
+    margin: 0 0 2.5mm;
   }
 
   /* More air above a label than below it, so each label belongs to what
      follows rather than floating between two blocks. */
+  /* Ink rather than grey, because the labels are the only thing holding
+     six sections apart on a sheet with no colour and no rules between
+     them. More air above a label than below it. */
   .section {
-    font-size: 7.5pt;
+    font-size: 8pt;
     letter-spacing: 0.1em;
-    color: #6b7177;
-    margin-top: 3.3mm;
-    margin-bottom: 0.7mm;
+    color: #15171a;
+    margin-top: 2.6mm;
+    margin-bottom: 0.6mm;
     break-after: avoid;
+  }
+
+  .idea-col > .section:first-child {
+    margin-top: 0;
   }
 
   .idea-col p,
   .points {
-    margin-block: 1mm;
+    margin-block: 0.8mm;
   }
 
   /* On a screen the column is 54 characters wide because the card of facts
@@ -3324,12 +3336,17 @@ table.exists td.quiet {
      rule takes a selector that beats it. */
   .gap,
   .idea-col blockquote.gap {
-    font-size: 13pt;
-    line-height: 1.3;
+    font-size: 14pt;
+    line-height: 1.25;
     letter-spacing: -0.01em;
     margin: 1mm 0 2mm;
-    padding-inline-start: 5mm;
+    padding: 2mm 0;
+    padding-inline-start: 0;
+    /* Ruled top and bottom rather than indented, so the sentence reads as
+       the quoted evidence and not as a long heading. */
     border: 0;
+    border-top: 1pt solid #15171a;
+    border-bottom: 0.5pt solid #c9c9c4;
   }
 
   /* Chrome prints a background colour only when the reader turns background
@@ -3381,10 +3398,12 @@ table.exists td.quiet {
      a middle dot between them a line could start with the dot. The pairs
      are spaced apart instead, so the wrap can fall anywhere. */
   .facts {
-    margin-top: 3.5mm;
-    padding: 1.5mm 0 0;
+    order: -1;
+    position: static;
+    margin: 0 0 3mm;
+    padding: 0 0 1.5mm;
     border: 0;
-    border-top: 0.5pt solid #c9c9c4;
+    border-bottom: 0.5pt solid #c9c9c4;
     border-radius: 0;
     box-shadow: none;
     background: none;
