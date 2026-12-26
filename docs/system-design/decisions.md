@@ -4,6 +4,65 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-26: No kept list, and the PDF is the browser's own print dialog
+
+A keep button was built and then taken out on the same day. It held the ideas a reader liked under
+one `localStorage` key, which is a store the origin owns, so two readers on one network already had
+two separate lists and no account was needed. It worked. It was removed anyway.
+
+The reason is that it did nothing a reader could not already do. A saved list earns its place when
+it follows a reader to another device, and that needs accounts, which Fynd does not have and does
+not want yet. Without them the list dies with the browser's next clear, and a browser bookmark and
+the PDF export below already cover "I want this later". A feature a reader loses nothing by losing
+is a feature to subtract.
+
+The count of keeps was never collected either, and that part of the argument stands on its own. A
+number is worth collecting when you can name the decision it changes and the action at a high count
+and at a low one. The one decision a keep count could change is which research areas the pipeline
+runs on next, and with four published ideas it cannot separate a good shelf from a thin one. The
+yes on an idea's page, from the entry below, already carries the closest signal: a reader saying
+the idea looks right.
+
+What stayed is the PDF. "Save as PDF" calls `window.print()`, and a print stylesheet now drops the
+bar, the buttons, the breadcrumb and the report, and writes the paper's address after its link,
+because a printed link cannot be clicked. The browser writes the file, so there is no PDF library
+in the page for a thing every browser already does.
+
+A library was weighed for it and refused, and the measurement is the reason. The first print ran
+to two pages with a third of every sheet blank. Measured at A4's content box, which is 718 by 1047
+pixels at 96 dots per inch, one idea was 1937 pixels tall, or 1.85 pages. Three changes in the
+stylesheet brought it to 1057 pixels, which is one page: sizes in points rather than the screen's
+pixels, the reading column released from its 54-character measure once the card of facts moves
+underneath, and `break-inside: avoid` on anything read as one piece. `@react-pdf/renderer`,
+`pdfmake` and `jsPDF` with `html2canvas` were the alternatives. None of them would have put fewer
+words on the page, and the last one photographs the page, which loses selectable text.
+
+Three sheets were drawn and the third was chosen. The first put the facts at the foot and read
+straight down one column. The second set the idea in two narrow columns under a heavy masthead,
+which ended a third of the way up the sheet and read like a printed brief, but a list could split
+across the column break. The third puts the five facts in a strip under the title and rules the
+quoted sentence above and below, so a supervisor reads the field, the paper and the evidence in the
+first third of the page. That is the one a student is holding when they ask for a meeting, which is
+why it won.
+
+The sheet carries the site's own world rather than a print reset. Ink and grey, one yellow that
+only ever marks a quoted gap, one green that only ever means a check passed. The screen's blue and
+purple field tints stay on the screen, because they exist to tell two filters apart and a sheet of
+paper has no filters. The quoted sentence is the largest thing after the title, because the
+sentence is what the idea rests on, and it is indented rather than barred. The six facts sit in a
+two-column block under a hairline rule, because a row of them separated by middle dots wrapped
+wherever the words ran out and left a line starting with a dot.
+
+Two rules of the sheet are about the printer rather than the design. Chrome prints a background
+colour only when the reader turns background graphics on, so the yellow highlighter is a ruled line
+under the words instead of a fill. The paper's address starts its own line, because run on after
+the title it broke mid word at the right edge and read as a typing mistake.
+
+Cost to change later: low. The kept list is written down as a ticket parked behind accounts, and
+nothing in the pages or the export has to move first.
+
+---
+
 ## 2026-12-26: A reader answers one question, and the answer travels as a tagged message
 
 The report-a-problem button of NFR2 is built, and three things about it were decided by

@@ -92,7 +92,7 @@ more brings their own model key.
 | G2 | Specific evidence | Every cited passage directly states the problem, gap or limitation. Not the broad field (e.g. a machine learning security project cites ML security papers, not general ML papers). No references added just for the sake of having references. |
 | G3 | Accurate plain-English summaries | The summary says only what the quoted passage says, nothing more. |
 | G4 | Defensible proposals | Every entry shows: the problem or gap from the research; existing solutions and where they fall short; how the proposed software addresses the gap (a feature, a workflow or an algorithm). |
-| G5 | Fast to a shortlist | A student with no idea can shortlist a few proposals worth taking to their supervisor in under 20 minutes. |
+| G5 | Fast to a shortlist | A student with no idea can find a few proposals worth taking to their supervisor in under 20 minutes, and leaves with a PDF of each. *(Amended 26 Dec 2026: the shortlist was dropped, so the measure is the PDF the student leaves with.)* |
 
 ### Non-goals
 
@@ -106,7 +106,7 @@ more brings their own model key.
 - Mobile-first design (desktop first)
 - Monetisation in v1 (audience is mostly students with little money; revisit later). *(Amended 3 Dec 2026: the project still charges nobody. A student who wants more than the free sample pays their own model provider directly with their own key, and no money reaches the project.)*
 - A person reviewing proposals after launch. *(Added 3 Dec 2026, corrected 4 Dec 2026: the judge score is the gate, so no person works the review queue in v1. The queue itself still exists in the data, because `proposals.status` is a generated column and a proposal with no `published_at` and no `reject_reason` is already queued. The owner grades twenty proposals once, before launch, to measure the judge.)*
-- User accounts and sign-in: no authentication in v1. Shortlists are saved in the student's browser.
+- User accounts and sign-in: no authentication in v1. *(Amended 26 Dec 2026: the browser-saved shortlist that stood in for an account is dropped too. See the 26 December entry in system-design/decisions.md.)*
 - Subjective difficulty labels (easy/medium/hard): there's no standard metric, so the two domain tags are shown instead
 
 ---
@@ -120,8 +120,8 @@ more brings their own model key.
 3. Clicks a problem domain, sees proposals.
 4. Narrows down using the two filters: problem domain and research domain.
 5. Opens a proposal detail page.
-6. Shortlists a few proposals (saved in their browser, no account needed).
-7. Exports a PDF to take to the supervisor meeting.
+6. Exports a PDF of each proposal worth keeping, to take to the supervisor meeting.
+   *(Amended 26 Dec 2026: a shortlist step stood here. The PDF is what the student leaves with.)*
 
 ### Secondary: vague-interest student
 
@@ -176,11 +176,11 @@ There are two kinds of discovery run:
   - the problem domain and the research domain
   - a getting-started guide with starting points, not a full plan
 
-### 5.3 Shortlist and export
+### 5.3 Export
 
-- **FR6.** The system shall let a student add a proposal to, or remove it from, a shortlist, saved in their browser without an account.
-- **FR7.** The system shall let a student view their shortlist.
-- **FR8.** The system shall let a student export a proposal as a PDF containing everything in FR5, one PDF per proposal.
+- ~~**FR6.** The system shall let a student add a proposal to, or remove it from, a shortlist, saved in their browser without an account.~~ *(Removed 26 Dec 2026: built and taken out the same day. A list a reader loses with the next browser clear does nothing a browser bookmark and the PDF of FR8 do not already do. It returns with accounts, as issue 61.)*
+- ~~**FR7.** The system shall let a student view their shortlist.~~ *(Removed 26 Dec 2026, with FR6.)*
+- **FR8.** The system shall let a student export a proposal as a PDF containing everything in FR5, one PDF per proposal. The browser's own print dialog writes the file, over a print stylesheet that drops the site around the proposal.
 
 ### 5.4 Discovery request
 
@@ -309,7 +309,7 @@ proposal showed a hundred of them cost about £6.)*
 
 | Metric | Target | How it's measured |
 |---|---|---|
-| Time to a shortlist (G5) | Under 20 minutes | Watch 3 to 5 students use it once |
+| Time to a first PDF (G5) | Under 20 minutes | Watch 3 to 5 students use it once *(Amended 26 Dec 2026: was time to a shortlist, which no longer exists.)* |
 | Students who export at least one PDF | Tracked | Cookieless analytics |
 
 ## 8. Scope: MVP vs later
@@ -327,7 +327,7 @@ proposal showed a hundred of them cost about £6.)*
 
 ### Later
 
-- Shortlist saved in the browser (FR6, FR7)
+- ~~Shortlist saved in the browser (FR6, FR7)~~ *(Removed 26 Dec 2026. The saved list returns with accounts, as issue 61.)*
 - "Request ideas" button with live progress (FR9 to FR13)
 - Scheduled discovery runs (FR14)
 - Report a problem button (NFR2)
@@ -389,7 +389,7 @@ Check each project's licence before reusing any code directly.
 | Plain-English summary on every entry | Many students can't easily read research papers. |
 | Entries include existing solutions and shortcomings | Directly answers the supervisor question "why should anyone use this instead of existing solutions?" |
 | No user accounts in v1 | Not worth the friction or personal-data obligations for this product. Everything is free to browse. |
-| Shortlist saved in the browser (local storage) | Keeps the useful save/like feature without accounts. Trade-off: tied to one browser and device, lost if browser data is cleared. |
+| ~~Shortlist saved in the browser (local storage)~~ *(Removed 26 Dec 2026)* | The trade-off decided it: tied to one browser and device, and lost when browser data is cleared. A bookmark and the PDF already cover that, so the feature was built, measured against what it added, and taken out. |
 | PDF export with no sign-in | Follows from no accounts. |
 | "Request ideas for this topic" button, protected by per-IP rate limiting, a CAPTCHA and a global daily cost cap | More responsive to the student than passive logging; the protections stop bots running up AI costs without needing accounts. |
 | Requested runs show live progress on the page | Student sees results without an account or email. Scheduled runs stay behind the scenes. |

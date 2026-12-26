@@ -2300,6 +2300,14 @@ table.exists td.quiet {
   font-size: 0.88rem;
 }
 
+/* Every button in the report, because .facts .actions .ghost is where the
+   card's own buttons get their pointer and the report sits outside it. The
+   disabled rule below turns it back off. (26 December) */
+.report button {
+  cursor: pointer;
+}
+
+
 /* The paper squares fall inside this box and nowhere else, so nothing of the
    cheer can cover the card or the page behind it. */
 .report-cheer {
@@ -3175,5 +3183,289 @@ table.exists td.quiet {
     100% {
       opacity: 0;
     }
+  }
+}
+
+/* Fynd's header and footer belong to paper and to nothing else. */
+.printmark {
+  display: none;
+}
+
+/* The sheet itself. Chrome keeps whatever orientation the reader last used
+   in any print dialog, and landscape turned one page of idea into two: an
+   A4 printed on 26 December came out 841.92 by 594.96 points, with the card
+   of facts alone on page 2. The page belongs to the document, not to the
+   last thing the reader printed. */
+@page {
+  size: A4 portrait;
+  /* No margin, because the browser draws its own date, title, address and
+     page number inside that margin and no stylesheet can edit them. With
+     nothing there to draw in, the page is ours: `body` holds the white edge
+     and the two lines below are Fynd's own header and footer.
+     ponytail: one page per idea is the case this is tuned for. A second page
+     keeps the side edges and loses the top one, which is the day an idea
+     needs a running header instead. */
+  margin: 0;
+}
+
+/* The printed sheet, which is one idea on one side of A4.
+   The site's own world, carried to paper: ink and grey, one yellow that only
+   ever marks a quoted gap, one green that only ever means a check passed.
+   The screen's blue and purple field tints stay on the screen, because they
+   are a way of telling two filters apart and there are no filters here.
+   The quoted sentence is the largest thing after the title, because the
+   sentence is what the whole idea rests on. (26 December, issue 17) */
+@media print {
+  /* `.facts .actions` dresses the card's buttons, so hiding them takes the
+     same two-part selector that rule uses. */
+  .skip,
+  .bar,
+  .facts .actions,
+  .crumb,
+  .sitefoot,
+  .rail,
+  .pages,
+  .filter {
+    display: none;
+  }
+
+  /* Sizes in points, because a page is measured in points and not in the
+     16px a screen starts from. Printed at A4 the first draft ran to 1937px
+     of the 1123px a sheet holds. (26 December, measured) */
+  body {
+    background: #ffffff;
+    color: #15171a;
+    font-size: 10pt;
+    line-height: 1.34;
+    /* The white edge the page margin used to hold. */
+    padding: 11mm;
+  }
+
+  .idea-page {
+    max-width: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  /* The facts come first on paper. A supervisor picking the sheet up wants
+     the field, the paper and the checked quote before the prose, and the
+     flex order puts them there without moving anything in the markup. */
+  .idea-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  /* Fynd's own header and footer, in place of the browser's. The name says
+     where the sheet came from and the address says where to start, which is
+     the one thing a printed page cannot link to. */
+  .printmark {
+    display: block;
+    margin: 0;
+    font-size: 7.5pt;
+    letter-spacing: 0.06em;
+    color: #6b7177;
+  }
+
+  .printmark.top {
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    font-size: 10pt;
+    color: #15171a;
+    margin-bottom: 3mm;
+    padding-bottom: 1.5mm;
+    border-bottom: 2pt solid #15171a;
+  }
+
+  .printmark.bottom {
+    margin-top: 3mm;
+    padding-top: 1.5mm;
+    border-top: 1pt solid #c9c9c4;
+  }
+
+  /* `.idea-head h1` sets the screen size, so the paper size takes the same
+     two-word selector to beat it. */
+  h1,
+  .idea-head h1 {
+    font-size: 23pt;
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+    max-width: none;
+    margin: 0 0 2.5mm;
+  }
+
+  /* More air above a label than below it, so each label belongs to what
+     follows rather than floating between two blocks. */
+  /* Ink rather than grey, because the labels are the only thing holding
+     six sections apart on a sheet with no colour and no rules between
+     them. More air above a label than below it. */
+  .section {
+    font-size: 8pt;
+    letter-spacing: 0.1em;
+    color: #15171a;
+    margin-top: 2.6mm;
+    margin-bottom: 0.6mm;
+    break-after: avoid;
+  }
+
+  .idea-col > .section:first-child {
+    margin-top: 0;
+  }
+
+  .idea-col p,
+  .points {
+    margin-block: 0.8mm;
+  }
+
+  /* On a screen the column is 54 characters wide because the card of facts
+     sits beside it. On paper the card moves underneath, so the same 54
+     characters leave a third of the sheet blank. The sheet is the measure
+     here. */
+  .idea-col p,
+  .idea-col blockquote.gap,
+  .points,
+  .points li,
+  .plain {
+    max-width: none;
+  }
+
+  /* The sentence the idea rests on, which is the one thing a supervisor
+     will ask about. Indented rather than barred, and it never breaks over
+     two pages. */
+  /* `blockquote.gap` sets the screen's own indent and bar, so the paper
+     rule takes a selector that beats it. */
+  .gap,
+  .idea-col blockquote.gap {
+    font-size: 14pt;
+    line-height: 1.25;
+    letter-spacing: -0.01em;
+    margin: 1mm 0 2mm;
+    padding: 2mm 0;
+    padding-inline-start: 0;
+    /* Ruled top and bottom rather than indented, so the sentence reads as
+       the quoted evidence and not as a long heading. */
+    border: 0;
+    border-top: 1pt solid #15171a;
+    border-bottom: 0.5pt solid #c9c9c4;
+  }
+
+  /* Chrome prints a background colour only when the reader turns background
+     graphics on, and the highlighter is the one mark on the sheet that
+     carries meaning. A ruled line under the words prints either way. */
+  .gap mark {
+    background: none;
+    color: inherit;
+    border-bottom: 2pt solid #ffd964;
+  }
+
+  .plain,
+  .paper {
+    font-size: 9pt;
+  }
+
+  /* Grey on a screen is quiet. Grey on paper is faint, and one of these
+     lines says whether anything was searched for, which a supervisor will
+     ask about. */
+  .quiet,
+  .plain {
+    color: #4a4f57;
+  }
+
+  /* The paper's own line: its title, then its address, because a printed
+     link cannot be clicked. Ink and not the screen's blue, which on paper
+     reads as a link that failed to print. */
+  .paper a {
+    color: #15171a;
+  }
+
+  /* The address starts its own line. Run on after the title it broke mid
+     word at the right edge, which read as a typing mistake rather than a
+     link. */
+  .paper a[href]::after {
+    content: "\A" attr(href);
+    white-space: pre-wrap;
+    font-size: 0.85em;
+    color: #6b7177;
+    word-break: break-all;
+  }
+
+  .paper {
+    margin-block: 0 2mm;
+  }
+
+  /* The facts become one row of pairs under a rule. As a bordered card of
+     five rows they took a sixth of the sheet for six short facts, and with
+     a middle dot between them a line could start with the dot. The pairs
+     are spaced apart instead, so the wrap can fall anywhere. */
+  .facts {
+    order: -1;
+    position: static;
+    margin: 0 0 3mm;
+    padding: 0 0 1.5mm;
+    border: 0;
+    border-bottom: 0.5pt solid #c9c9c4;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+    break-inside: avoid;
+  }
+
+  /* Two pairs to a row, label then value, so the six facts line up in a
+     block instead of running on. A row of them separated by middle dots
+     wrapped wherever the words ran out, which left a line starting with a
+     dot and the arXiv label stranded on its own. */
+  .facts dl {
+    display: grid;
+    grid-template-columns: auto 1fr auto 1fr;
+    column-gap: 3mm;
+    row-gap: 1mm;
+    align-items: baseline;
+    margin: 0;
+    font-size: 8.5pt;
+  }
+
+  .facts dt {
+    color: #6b7177;
+    letter-spacing: 0.04em;
+  }
+
+  /* Ink, because the blue and the purple are how the screen tells two
+     filters apart and there is nothing to filter on a sheet of paper. The
+     two-part selector matches the screen rule it has to beat. */
+  .facts dd,
+  .facts dd:nth-of-type(1),
+  .facts dd:nth-of-type(2) {
+    margin: 0;
+    /* Beside its label, not pushed to the far side of the column. The card
+       on the screen sets the value hard right, which is right in a narrow
+       box and wrong in a row that runs the width of the sheet. */
+    text-align: left;
+    color: #15171a;
+  }
+
+  /* Green is the site's one colour for a check that passed, and this is the
+     only check on the sheet. */
+  .facts .checked-word {
+    color: #1f8a4c;
+  }
+
+  /* Under its value rather than beside it, so the longest fact on the sheet
+     cannot stretch the column the other five share. */
+  .facts .arxiv {
+    display: block;
+    color: #6b7177;
+  }
+
+  /* Nothing that is read as one thing is split across two pages. */
+  blockquote,
+  .points li,
+  .more-quotes div,
+  table {
+    break-inside: avoid;
+  }
+
+  p {
+    orphans: 2;
+    widows: 2;
   }
 }
