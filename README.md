@@ -192,8 +192,10 @@ behind it. The review page reads this.
 fynd queue
 ```
 
-Check the promises the database keeps. The tests write inside a transaction that is rolled back, so
-they leave nothing behind.
+Check the promises the database keeps. The tests run against a database of their own, named by
+`TEST_DATABASE_URL`, and the suite stops before the first test without it. See
+[docs/how-to/run-the-tests.md](docs/how-to/run-the-tests.md) for the one command that makes that
+database.
 
 ```
 pytest

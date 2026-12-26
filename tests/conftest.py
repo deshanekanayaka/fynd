@@ -5,13 +5,78 @@ kept by Postgres and not by Fynd. The work of a test is written inside one
 outer transaction that is always rolled back. The record of a run is not,
 because the pipeline commits it on purpose, so a fixture deletes those rows by
 hand after the transaction ends.
+
+They run against a database of their own, named by TEST_DATABASE_URL, and the
+suite refuses to start without it. Rolling a test's writes back hides what that
+test did and nothing else: on 25 December, publishing the first two real ideas
+turned five green tests red, because those tests compared the whole export
+against what one test had made. (issue 56)
 """
+
+import os
 
 import psycopg
 import pytest
 
-from fynd.cli import database_url, main
+from fynd.cli import database_url, find_env_file, main, read_env_file
 from fynd.domains import RESEARCH_DOMAINS
+
+# The setting that keeps the suite away from the published catalog. Its own
+# name, and not DATABASE_URL, so that forgetting it stops the run instead of
+# quietly pointing every test at the real database.
+TEST_DATABASE_SETTING = "TEST_DATABASE_URL"
+
+MISSING_TEST_DATABASE = (
+    f"There is no {TEST_DATABASE_SETTING}. The suite creates and deletes rows, "
+    f"so it needs a database of its own and will not run against the one the "
+    f"catalog is published from. Add {TEST_DATABASE_SETTING} to your .env, and "
+    f"see docs/how-to/run-the-tests.md for the one command that makes it."
+)
+
+SAME_AS_THE_REAL_DATABASE = (
+    f"{TEST_DATABASE_SETTING} and DATABASE_URL are the same address. That is "
+    f"the fault this setting exists to remove, because the suite would then "
+    f"write to the published catalog."
+)
+
+
+def _setting(name: str) -> str | None:
+    """Read one setting from the environment, then from the .env file.
+
+    Args:
+        name: The setting to look for.
+
+    Returns:
+        Its value, or None when neither source holds one. The environment wins
+        over the file, which is the order `fynd.cli.database_url` uses.
+    """
+    value = os.environ.get(name)
+    if value:
+        return value
+    env_file = find_env_file()
+    return read_env_file(env_file).get(name) if env_file else None
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Point every connection the suite opens at the test database.
+
+    Setting DATABASE_URL in this process is what does it, because that is the
+    one place `fynd.cli.database_url` looks first, so nothing else in the
+    codebase has to know a test is running.
+
+    Args:
+        config: pytest's own configuration, which is not read here.
+
+    Raises:
+        pytest.UsageError: If the test database is missing, or if it is the
+            database the catalog is published from.
+    """
+    test_url = _setting(TEST_DATABASE_SETTING)
+    if not test_url:
+        raise pytest.UsageError(MISSING_TEST_DATABASE)
+    if test_url == _setting("DATABASE_URL"):
+        raise pytest.UsageError(SAME_AS_THE_REAL_DATABASE)
+    os.environ["DATABASE_URL"] = test_url
 
 
 @pytest.fixture(scope="module")
