@@ -37,6 +37,19 @@ underneath, and `break-inside: avoid` on anything read as one piece. `@react-pdf
 `pdfmake` and `jsPDF` with `html2canvas` were the alternatives. None of them would have put fewer
 words on the page, and the last one photographs the page, which loses selectable text.
 
+The sheet carries the site's own world rather than a print reset. Ink and grey, one yellow that
+only ever marks a quoted gap, one green that only ever means a check passed. The screen's blue and
+purple field tints stay on the screen, because they exist to tell two filters apart and a sheet of
+paper has no filters. The quoted sentence is the largest thing after the title, because the
+sentence is what the idea rests on, and it is indented rather than barred. The six facts sit in a
+two-column block under a hairline rule, because a row of them separated by middle dots wrapped
+wherever the words ran out and left a line starting with a dot.
+
+Two rules of the sheet are about the printer rather than the design. Chrome prints a background
+colour only when the reader turns background graphics on, so the yellow highlighter is a ruled line
+under the words instead of a fill. The paper's address starts its own line, because run on after
+the title it broke mid word at the right edge and read as a typing mistake.
+
 Cost to change later: low. The kept list is written down as a ticket parked behind accounts, and
 nothing in the pages or the export has to move first.
 
