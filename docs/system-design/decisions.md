@@ -4,6 +4,38 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-26: A reader answers one question, and the answer travels as a tagged message
+
+The report-a-problem button of NFR2 is built, and three things about it were decided by
+measurement rather than by argument.
+
+It asks one question first. "Does this idea look right to you?" takes one click to answer, and
+only the no opens the list of faults. A reader who agrees is done in one click, and the yes is
+worth having: it is the only evidence that an idea was read and nobody objected.
+
+The reader's words and Fynd's words are two columns of one table in
+`web/app/report-problem.tsx`. A person reads "The subject area is wrong" and the report carries
+`wrong-problem-domain`. Counting reports then needs no reading, and the sentences can be reworded
+for a student without touching anything that counts them.
+
+The report is a tagged Sentry message and not a Sentry feedback item. `captureFeedback` was tried
+first and put nothing on the wire at all: five reports returned a thank you and reached nobody, and
+the feedback inbox stayed at zero while the network showed no envelope. A message with
+`report`, `idea` and `faults` tags arrived first time, which is the shape that ships.
+
+What it stores. The answer, the ticked codes, anything typed, the idea's id and title, and the page
+address. No name box, no email box, no screenshot and no session recording, which is the same
+promise the 25 December entry on Sentry made. The privacy page changed in the same commit.
+
+The cheer. A yes throws thirty-six paper squares down a box inside the card for a second and a
+half, and `prefers-reduced-motion` turns it off. It is thirty lines of canvas rather than a
+library, because a library for one animation is a dependency for one animation.
+
+Cost to change later: low. Moving the reports into a table of our own is a new seam, and the codes
+are already the column it would store.
+
+---
+
 ## 2026-12-25: Sentry watches the browser only, and the privacy page says so
 
 The pages are a static export, so nothing of Fynd runs on a server after the build. A
