@@ -28,6 +28,15 @@ bar, the buttons, the breadcrumb and the report, and writes the paper's address 
 because a printed link cannot be clicked. The browser writes the file, so there is no PDF library
 in the page for a thing every browser already does.
 
+A library was weighed for it and refused, and the measurement is the reason. The first print ran
+to two pages with a third of every sheet blank. Measured at A4's content box, which is 718 by 1047
+pixels at 96 dots per inch, one idea was 1937 pixels tall, or 1.85 pages. Three changes in the
+stylesheet brought it to 1057 pixels, which is one page: sizes in points rather than the screen's
+pixels, the reading column released from its 54-character measure once the card of facts moves
+underneath, and `break-inside: avoid` on anything read as one piece. `@react-pdf/renderer`,
+`pdfmake` and `jsPDF` with `html2canvas` were the alternatives. None of them would have put fewer
+words on the page, and the last one photographs the page, which loses selectable text.
+
 Cost to change later: low. The kept list is written down as a ticket parked behind accounts, and
 nothing in the pages or the export has to move first.
 

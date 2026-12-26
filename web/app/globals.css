@@ -3225,4 +3225,98 @@ table.exists td.quiet {
     font-size: 0.85em;
     word-break: break-all;
   }
+
+  /* Paper sizes, in points, because a page is measured in points and not in
+     the 16px a screen starts from. Printed at A4 the idea ran to 1937px of
+     the 1047px a page holds, which is two pages for one idea. (26 December,
+     measured) */
+  body,
+  .idea-col p,
+  .points li,
+  .exists {
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+
+  .idea-page {
+    max-width: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  /* `.idea-head h1` sets the screen size, so the paper size takes the same
+     two-word selector to beat it. */
+  h1,
+  .idea-head h1 {
+    font-size: 20pt;
+    line-height: 1.15;
+    max-width: none;
+    margin: 0 0 0.5rem;
+  }
+
+  .section {
+    font-size: 8.5pt;
+    margin-top: 0.7rem;
+    margin-bottom: 0.15rem;
+  }
+
+  .idea-col p,
+  .points {
+    margin-block: 0.35rem;
+  }
+
+  /* On a screen the column is 54 characters wide because the card of facts
+     sits beside it. On paper the card moves underneath, so the same 54
+     characters leave a third of the sheet blank: 1937px of content over two
+     pages, measured on 26 December. The page is the measure here. */
+  .idea-col p,
+  .idea-col blockquote.gap,
+  .points,
+  .points li,
+  .plain {
+    max-width: none;
+  }
+
+  .gap {
+    font-size: 12pt;
+    line-height: 1.35;
+    margin-block: 0.3rem;
+  }
+
+  .plain,
+  .paper,
+  .facts dl {
+    font-size: 9.5pt;
+  }
+
+  .paper {
+    margin-block: 0.2rem 0.6rem;
+  }
+
+  .facts {
+    margin-top: 0.6rem;
+    padding: 0.5rem 0.7rem;
+  }
+
+  /* Grey on a screen is quiet. Grey on paper is faint, and some of these
+     lines are the plain-English summary a student reads first. */
+  .quiet,
+  .plain,
+  .section {
+    color: #333333;
+  }
+
+  /* Nothing that is read as one thing is split across two pages. */
+  blockquote,
+  .facts,
+  .points li,
+  .more-quotes div,
+  table {
+    break-inside: avoid;
+  }
+
+  p {
+    orphans: 2;
+    widows: 2;
+  }
 }
