@@ -27,7 +27,7 @@ and hand you the blueprint to build the solution.</h3>
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white">
   <img alt="Postgres" src="https://img.shields.io/badge/postgres-Neon-336791?style=flat-square&logo=postgresql&logoColor=white">
   <img alt="Models" src="https://img.shields.io/badge/models-Claude%20Haiku%204.5%20%2B%20Opus%205-D97757?style=flat-square">
-  <img alt="Cost per proposal" src="https://img.shields.io/badge/cost%20per%20proposal-%240.08-16a34a?style=flat-square">
+  <img alt="Cost per proposal, measured December 2026" src="https://img.shields.io/badge/cost%20per%20proposal-%240.08%20(Dec%202026)-16a34a?style=flat-square">
 </p>
 
 ---
@@ -95,9 +95,12 @@ that is different from what already exists.
 <details>
 <summary><b>What does it cost?</b></summary>
 
-Browsing the catalog is free and always will be. One proposal costs $0.0766 in model calls, which
-is measured and not estimated. A student who wants a run on their own topic brings their own model
-key and pays their provider directly. No money reaches the project.
+Browsing the catalog is free and always will be. One proposal cost $0.0766 in model calls on
+3 December 2026, measured and not estimated, on Claude Haiku 4.5 and Claude Opus 5. Model prices
+move and the models themselves get replaced, so read that figure as what it cost on that day, not
+as a price list. The arithmetic is in `docs/system-design/decisions.md`, so you can redo it against
+today's prices. A student who wants a run on their own topic brings their own model key and pays
+their provider directly. No money reaches the project.
 </details>
 
 <details>
@@ -175,8 +178,8 @@ fynd spend
 ```
 
 Run one real discovery for one problem domain, and keep what it finds. This is the only command
-that spends money. It makes four paid calls per idea, which measured $0.0766, and it stops on its
-own when the month reaches the cap. It needs ANTHROPIC_API_KEY in the same .env file.
+that spends money. It makes four paid calls per idea, which measured $0.0766 on 3 December 2026
+at that day's prices, and it stops on its own when the month reaches the cap. It needs ANTHROPIC_API_KEY in the same .env file.
 
 ```
 fynd discover agriculture
