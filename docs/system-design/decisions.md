@@ -4,6 +4,35 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-26: No kept list, and the PDF is the browser's own print dialog
+
+A keep button was built and then taken out on the same day. It held the ideas a reader liked under
+one `localStorage` key, which is a store the origin owns, so two readers on one network already had
+two separate lists and no account was needed. It worked. It was removed anyway.
+
+The reason is that it did nothing a reader could not already do. A saved list earns its place when
+it follows a reader to another device, and that needs accounts, which Fynd does not have and does
+not want yet. Without them the list dies with the browser's next clear, and a browser bookmark and
+the PDF export below already cover "I want this later". A feature a reader loses nothing by losing
+is a feature to subtract.
+
+The count of keeps was never collected either, and that part of the argument stands on its own. A
+number is worth collecting when you can name the decision it changes and the action at a high count
+and at a low one. The one decision a keep count could change is which research areas the pipeline
+runs on next, and with four published ideas it cannot separate a good shelf from a thin one. The
+yes on an idea's page, from the entry below, already carries the closest signal: a reader saying
+the idea looks right.
+
+What stayed is the PDF. "Save as PDF" calls `window.print()`, and a print stylesheet now drops the
+bar, the buttons, the breadcrumb and the report, and writes the paper's address after its link,
+because a printed link cannot be clicked. The browser writes the file, so there is no PDF library
+in the page for a thing every browser already does.
+
+Cost to change later: low. The kept list is written down as a ticket parked behind accounts, and
+nothing in the pages or the export has to move first.
+
+---
+
 ## 2026-12-26: A reader answers one question, and the answer travels as a tagged message
 
 The report-a-problem button of NFR2 is built, and three things about it were decided by

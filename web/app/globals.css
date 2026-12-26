@@ -2300,6 +2300,14 @@ table.exists td.quiet {
   font-size: 0.88rem;
 }
 
+/* Every button in the report, because .facts .actions .ghost is where the
+   card's own buttons get their pointer and the report sits outside it. The
+   disabled rule below turns it back off. (26 December) */
+.report button {
+  cursor: pointer;
+}
+
+
 /* The paper squares fall inside this box and nowhere else, so nothing of the
    cheer can cover the card or the page behind it. */
 .report-cheer {
@@ -3175,5 +3183,46 @@ table.exists td.quiet {
     100% {
       opacity: 0;
     }
+  }
+}
+
+/* What "Save as PDF" prints. The browser's own print dialog writes the file,
+   because a PDF library in the page would be a dependency for a thing every
+   browser already does. The page is cut down to the idea itself: no bar, no
+   buttons, and the paper's address written out, because a printed link that
+   cannot be clicked has to be readable. (26 December, issue 17) */
+@media print {
+  /* `.facts .actions` dresses the card's buttons, so hiding them takes the
+     same two-part selector that rule uses. */
+  .skip,
+  .bar,
+  .facts .actions,
+  .crumb,
+  .sitefoot,
+  .rail,
+  .pages,
+  .filter {
+    display: none;
+  }
+
+  body {
+    background: #ffffff;
+  }
+
+  .idea-grid {
+    display: block;
+  }
+
+  .facts {
+    position: static;
+    box-shadow: none;
+    margin-top: 1.5rem;
+    break-inside: avoid;
+  }
+
+  .paper a[href]::after {
+    content: " (" attr(href) ")";
+    font-size: 0.85em;
+    word-break: break-all;
   }
 }
