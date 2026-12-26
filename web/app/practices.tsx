@@ -37,7 +37,11 @@ const PRACTICES: [string, string, boolean][] = [
     "A small model extracts, a strong model writes and grades.",
     true,
   ],
-  ["Cost accounting", "Every call priced: $0.0766 per published idea.", true],
+  [
+    "Cost accounting",
+    "Every call priced: $0.0766 per idea at December 2026 prices.",
+    true,
+  ],
   ["LLM as a judge", "Graded out of ten, and the score is the gate.", true],
   [
     "Offline evals",

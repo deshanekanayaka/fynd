@@ -24,14 +24,20 @@ import { useEffect, useRef, useState } from "react";
 // Every fault a reader can report, in their words and ours. The first two are
 // the ones that sent us looking: an idea about data formats was published in
 // agriculture, and the research area beside it is read off the paper's arXiv
-// code, which can be right about the paper and wrong for the idea.
+// code, which can be right about the paper and wrong for the idea. The last
+// two are about the writing rather than the facts, because an idea a student
+// cannot follow is as useless as one that is wrong, and nothing else on the
+// site asks whether the writing landed.
+//
+// A dead link is not here. The link check of issue 8 runs on every paper
+// before it is published, so a reader is not the instrument for that.
 const FAULTS = [
   { code: "wrong-problem-domain", says: "The subject area is wrong" },
   { code: "wrong-research-domain", says: "The research area is wrong" },
   { code: "not-in-paper", says: "It does not match the paper" },
   { code: "quote-wrong", says: "The quoted sentence looks wrong" },
-  { code: "link-broken", says: "A link does not open" },
-  { code: "not-buildable", says: "Too big or too vague to build" },
+  { code: "problem-unclear", says: "The problem is not explained clearly" },
+  { code: "solution-unclear", says: "The plan is vague or hard to follow" },
 ] as const;
 
 // Long enough for a paragraph, short enough that nobody pastes a book into a
@@ -194,61 +200,65 @@ export default function ReportProblem({
     );
   }
 
+  if (step === "faults") {
+    return (
+      <div className="report">
+        <p className="report-ask">What is wrong with it?</p>
+        <fieldset className="report-list">
+          <legend className="visually-hidden">What is wrong with it?</legend>
+          {FAULTS.map((fault) => (
+            <label key={fault.code} className="report-line">
+              <input
+                type="checkbox"
+                checked={ticked.includes(fault.code)}
+                onChange={() => toggle(fault.code)}
+              />
+              <span>{fault.says}</span>
+            </label>
+          ))}
+        </fieldset>
+
+        <label className="report-note">
+          <span className="quiet">Anything else (optional)</span>
+          <textarea
+            rows={3}
+            maxLength={MOST_NOTE_CHARACTERS}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+          />
+        </label>
+
+        <button
+          type="button"
+          className="ghost"
+          disabled={ticked.length === 0 && note.trim() === ""}
+          onClick={sendFaults}
+        >
+          Send the report
+        </button>
+
+        <p className="quiet report-small">
+          No name, no email, nothing about you. Only what you tick, anything
+          you type, and which idea it is about.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="report">
       <p className="report-ask">Does this idea look right to you?</p>
-
-      {step === "asking" && (
-        <div className="report-verdict">
-          <button type="button" className="ghost" onClick={answerGood}>
-            Yes, it looks right
-          </button>
-          <button type="button" className="ghost" onClick={answerWrong}>
-            No, something is wrong
-          </button>
-        </div>
-      )}
-
-      {step === "faults" && (
-        <>
-          <fieldset className="report-list">
-            <legend className="quiet">What is wrong with it?</legend>
-            {FAULTS.map((fault) => (
-              <label key={fault.code} className="report-line">
-                <input
-                  type="checkbox"
-                  checked={ticked.includes(fault.code)}
-                  onChange={() => toggle(fault.code)}
-                />
-                <span>{fault.says}</span>
-              </label>
-            ))}
-          </fieldset>
-
-          <label className="report-note">
-            <span className="quiet">Anything else (optional)</span>
-            <textarea
-              rows={3}
-              maxLength={MOST_NOTE_CHARACTERS}
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-            />
-          </label>
-
-          <button
-            type="button"
-            className="ghost"
-            disabled={ticked.length === 0 && note.trim() === ""}
-            onClick={sendFaults}
-          >
-            Send the report
-          </button>
-        </>
-      )}
-
+      <div className="report-verdict">
+        <button type="button" className="ghost" onClick={answerGood}>
+          Yes, it looks right
+        </button>
+        <button type="button" className="ghost" onClick={answerWrong}>
+          No, something is wrong
+        </button>
+      </div>
       <p className="quiet report-small">
-        No name, no email, nothing about you. Only your answer, anything you
-        type, and which idea it is about.
+        No name, no email, nothing about you. Only your answer and which idea
+        it is about.
       </p>
     </div>
   );
