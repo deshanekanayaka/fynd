@@ -203,7 +203,7 @@ proposal showed a hundred of them cost about £6.)*
 - **FR32.** The system shall rank the papers a query returns by meaning as well as by keyword. It shall publish two measurements against the graded set of docs/retrieval-set-grading-rule.md. Recall is the share of the relevant papers the ranking found. nDCG scores the ranking for putting the better papers higher. *(added 4 Dec 2026, issues 5 and 9)*
 - **FR33.** The system shall expose the three tools of the paper-finding loop as a Model Context Protocol server. *(added 4 Dec 2026, issues 5 and 6)*
 - **FR34.** *(Open since 6 Dec 2026: the shape of the input is not decided, and the data does not depend on it. What stands is that the feed shows real proposals before the visitor acts.)* The system shall put one text box above the feed on the home page, and the box shall accept any words, for example "I like security but I hate maths". The words shall re-rank the feed. No list of problem domains shall stand between the visitor and the proposals. The two domains stay as tags on each card. *(added 5 Dec 2026)*
-- **FR35.** The system shall show the visitor one real sentence from a paper of the running run, and shall ask whether it states a gap a student could build on, with three answers: a real gap, too broad, not a gap. The system shall then show the model's verdict and the paper link. The system shall store every answer as a labeled sentence. No answer from a visitor shall publish or reject a proposal. *(added 5 Dec 2026)*
+- ~~**FR35.**~~ *(Removed 27 Dec 2026.)* Showing a visitor one sentence from the running run and asking whether it states a gap, then storing every answer as a labeled sentence. Nobody but the owner grades anything on this project, and no visitor was ever going to be asked. The one thing the labels uniquely bought was training data for FR26, the tuned gap model, and FR26 is already cut. Two of the six fault codes a reader can already tick on an idea page, "It does not match the paper" and "The quoted sentence looks wrong", carry what a reader can honestly tell us about a sentence.
 
 ### 5.5 Pipeline (behind the scenes)
 
@@ -323,7 +323,7 @@ proposal showed a hundred of them cost about £6.)*
 | Student-facing | One box over a feed (FR34); the two domain filters (FR4); proposal detail page (FR5); PDF export, one per proposal (FR8) |
 | Pipeline | Owner-triggered discovery run (script or admin button) to generate candidates; validation with hard checks and LLM judge (FR15 to FR20); cost logging (NFR19), with the £10 ceiling enforced by prepaid credit (NFR15) |
 | Operator | The grading screen: twenty proposals graded once, before launch (FR24) |
-| AI engineering | The search loop that rewrites its own query (FR31); ranking by meaning, measured as recall and nDCG against a graded set (FR32); the judge, measured as agreement with the owner on twenty graded proposals; the visitor labels of FR35; the cost per published proposal; the per step trace (NFR23) |
+| AI engineering | The search loop that rewrites its own query (FR31); ranking by meaning, measured as recall and nDCG against a graded set (FR32); the judge, measured as agreement with the owner on eighteen graded proposals; the cost per published proposal; the per step trace (NFR23) |
 
 ### Later
 

@@ -4,6 +4,31 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-27: Nobody but the owner grades anything, so the visitor labels go
+
+FR35 asked a visitor watching a run to judge one sentence out of a paper: a real gap, too broad,
+or not a gap. Every answer was to be stored in `sentence_labels` beside the model's own answer,
+with nothing about the person. It was never built, and it is now cut.
+
+Two reasons, and the first is simply true. Nobody but the owner grades anything on this project,
+and no visitor was ever going to be asked. The second is that the labels only uniquely bought one
+thing, which is training data for FR26, the tuned gap-finding model, and FR26 was cut on
+5 December for the same kind of reason.
+
+What survives covers the honest part. A reader on an idea page already answers whether the idea
+looks right, and two of the six faults they can tick are "It does not match the paper" and "The
+quoted sentence looks wrong". That is what a reader can truthfully say about a sentence without
+being handed the pipeline's own job.
+
+A second rule came out of the same conversation, and it is worth keeping. A grading widget on the
+public product reads as a team still checking its own work. The grading desk with a tick per part
+of an idea is a tool for the owner, and it stays off the site.
+
+Cost to change later: low, and lower than it was. Nothing was built, the table never existed, and
+`sentence_labels` leaves the data model drawing and the method document with it.
+
+---
+
 ## 2026-12-26: The field a paper is about is read off the paper, not off the run
 
 Fynd has two domains and they work in opposite directions, which nothing said out loud until the
