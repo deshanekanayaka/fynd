@@ -9,15 +9,12 @@
 
 <p align="center">
   <b><a href="https://fynd-sable.vercel.app">Open the catalog</a></b> &middot;
-  <a href="#how-it-works">How it works</a> &middot;
-  <a href="#questions">Questions</a> &middot;
+  <a href="#the-site">Screenshots</a> &middot;
+  <a href="#engineering">Engineering</a> &middot;
+  <a href="#faq">FAQ</a> &middot;
   <a href="#getting-started">Getting started</a> &middot;
   <a href="docs/PRD.md">Requirements</a> &middot;
   <a href="docs/system-design/decisions.md">Design decisions</a>
-</p>
-
-<p align="center">
-  <sub>Browse for free. The owner runs discovery and reviews proposals before publication.</sub>
 </p>
 
 <p align="center">
@@ -29,62 +26,43 @@
 
 ---
 
-## How it works
-
-The owner starts a discovery run for a field. Students browse an approved copy of the catalog
-even when discovery is offline. A verified quote establishes what the paper said. Checking
-whether newer work has addressed the limitation is still in development.
-
-```mermaid
-flowchart TD
-    subgraph discovery["Owner · Python discovery"]
-        A["Select a field and load saved phrases"] --> B["Search arXiv and check the year"]
-        B --> C["Read full text and extract candidate quotes"]
-        C --> D["Verify quote, title and link"]
-        D --> E["Draft the idea and explain the quote"]
-        E --> F["Score and queue for owner review"]
-    end
-    F --> G[("Neon Postgres · approved proposals")]
-    G --> H["Next.js static export on Vercel"]
-    subgraph student["Student · Free catalog"]
-        H --> I["Browse and filter ideas"]
-        I --> J["Read the proposal and check the source"]
-        J --> K["Save as PDF"]
-    end
-    B -.-> L["Proposed · screen field relevance"]
-    D -.-> M["Proposed · retrieve context and compare alternatives"]
-    E -.-> N["Trial · yes or no per requirement"]
-```
-
-### Find the next ticket
-
-Open [the ticket map](docs/diagrams/tickets.html) from a local checkout in your browser.
-Start with [#66](https://github.com/deshanekanayaka/fynd/issues/66) to investigate the four
-off-topic energy results. Select a ticket to see its affected steps, checks and related work.
-Filter by a frame such as **7 · Deployment** to see every mapped issue in that area.
-
-- [System design viewer](docs/diagrams/pipeline-review.html) covers the overview, database, screens and deployment. Frames 1a–1c and 5a–5c separate the current path, proposed work and errors.
-- [System board](system-design.excalidraw) and [ticket decisions](docs/system-design/tickets.excalidraw) are editable in Excalidraw.
-- [Design notes](docs/system-design/decisions.md) explain the alternatives and the binary judge trial.
-
-GitHub displays HTML as source. Keep the two HTML files together and open them locally.
-The map is a dated snapshot. Use [GitHub Issues](https://github.com/deshanekanayaka/fynd/issues)
-for current status.
-
-## The site
-
-The [catalog](https://fynd-sable.vercel.app) serves static files from Vercel.
-The screenshots below show the December 25 deployment.
+<h2 id="the-site">The site</h2>
 
 <p align="center">
-  <img src="docs/proof/public-home-page-25-dec.jpg" alt="The Fynd home page: the promise in large type, two buttons, and four real quoted sentences from papers in the corners, each with its paper and the word verified" width="49%">
-  <img src="docs/proof/public-idea-page-25-dec.jpg" alt="One idea page: the title, the problem in plain words, the quoted sentence from the paper with the gap highlighted, and a card holding the field, the research area, the paper year and two actions" width="49%">
+  <img src="docs/proof/home-page-27-dec.jpg" alt="The Fynd home page: the headline in large type, two buttons, and four real quoted sentences from papers in the corners, each with its paper and the word verified" width="92%">
 </p>
 
-On the left, the home page. On the right, one idea, with the sentence the idea came from and the
-part of it that states the gap picked out in yellow.
+<p align="center">
+  <img src="docs/proof/ideas-list-27-dec.jpg" alt="The list of ideas, with the two filters down the left and a problem domain, research domain and quote verified tag under each idea" width="49%">
+  <img src="docs/proof/idea-page-27-dec.jpg" alt="One idea page: the problem in plain words, the sentence from the paper with the limit marked in yellow, and a card with the field, the research area, the paper year and the two actions" width="49%">
+</p>
 
-## Questions
+The home page on top. The list of ideas and one idea underneath. The yellow marks the part of
+the sentence where the authors state the limit, and it fills in when you put the pointer on the
+quote.
+
+---
+
+<h2 id="engineering">The engineering behind it</h2>
+
+The same list the site carries, in the words the field uses. Green is running today. Amber is
+designed and not built.
+
+| | Practice | What it means here |
+| --- | --- | --- |
+| 🟢 | **Retrieval** | Open-access search, full text only, every answer cached on disk. |
+| 🟢 | **RAG** | The model may only copy sentences out of the paper that was retrieved. |
+| 🟢 | **Structured output** | A fixed answer shape per call, refused when the shape is wrong. |
+| 🟢 | **Deterministic guardrails** | Four checks in plain code, and each failure is stored with its reason. |
+| 🟢 | **Model routing** | A small model extracts, a strong model writes and grades. |
+| 🟢 | **Cost accounting** | Every call priced: $0.0766 per idea at December 2026 prices. |
+| 🟢 | **LLM as a judge** | Graded out of ten, and the score is the gate. |
+| 🟠 | **Offline evals** | Twenty ideas graded by hand, and the judge measured against them. |
+| 🟠 | **Semantic ranking** | Recall and nDCG measured against a graded set of papers. |
+| 🟠 | **Agentic query loop** | The search reads its own results and writes a better query. |
+| 🟠 | **Tracing and MCP** | Every step traced, and the three search tools served to other assistants. |
+
+<h2 id="faq">FAQ</h2>
 
 <details>
 <summary><b>How is this different from asking ChatGPT for a project idea?</b></summary>
@@ -152,100 +130,41 @@ Automatic publication is still disabled.
 
 ## Getting started
 
-You need Python 3.11 or newer and a Neon Postgres database.
-
-Install Fynd, its dependencies and its test tools. `uv sync` installs the development group, which
-`uv pip install` does not.
+Python 3.11 or newer and a Neon Postgres database. Install, then paste your connection string
+into `.env`.
 
 ```
 uv sync
-```
-
-Create your environment file, then paste your Neon connection string into it. No connection string
-and no key ever enters the repository.
-
-```
 cp .env.example .env
 ```
 
-Create the twelve tables. This command is safe to run twice.
+Create the tables and write the launch domains and their seed queries. Both are safe to run twice.
 
 ```
 fynd migrate
-```
-
-Write the three launch domains, their nine seed queries (a seed query is one line of search words
-for a domain) and the research domains. This command is safe to run twice, and it never switches a
-dead query back on.
-
-```
 fynd seed
 ```
 
-Show how many papers each full text route read, and how many no route could read.
-
-```
-fynd fetch-rate
-```
-
-Show what this month spent on paid calls, and what is left of the cap.
-
-```
-fynd spend
-```
-
-Run one real discovery for one problem domain, and keep what it finds. This is the only command
-that spends money. One proposal cost $0.0766 on 3 December 2026
-at that day's prices, and it stops on its own when the month reaches the cap. It needs ANTHROPIC_API_KEY in the same .env file.
+Run one discovery. This is the only command that spends money, and it needs `ANTHROPIC_API_KEY`
+in the same `.env`.
 
 ```
 fynd discover agriculture
 ```
 
-Print every queued idea as JSON, with its judge score, the judge's reason, and the quote and paper
-behind it. The review page reads this.
+Read the queue, the month's spend, and how many papers each full text route could read.
 
 ```
 fynd queue
+fynd spend
+fynd fetch-rate
 ```
 
-Check the promises the database keeps. The tests run against a database of their own, named by
-`TEST_DATABASE_URL`, and the suite stops before the first test without it. See
-[docs/how-to/run-the-tests.md](docs/how-to/run-the-tests.md) for the one command that makes that
-database.
+Run the tests. They need their own database, named by `TEST_DATABASE_URL`. See
+[docs/how-to/run-the-tests.md](docs/how-to/run-the-tests.md).
 
 ```
 pytest
-```
-
-## Project layout
-
-```
-src/fynd/cli.py                  the fynd command
-src/fynd/pipeline.py             one run, from the search to the written idea
-src/fynd/arxiv.py                the real paper search, which asks arXiv
-src/fynd/fulltext.py             the words of a paper, by one of four routes
-src/fynd/checks.py               the four free checks, cheapest first
-src/fynd/quotes.py               whether a quoted sentence is really in the paper
-src/fynd/domains.py              the research domain each arXiv category earns
-src/fynd/models.py               the paid calls, and what each one costs
-src/fynd/adapters.py             what Fynd asks of the six services it does not own
-src/fynd/stubs.py                fake versions of those six, so a test needs no network
-src/fynd/publish.py              putting one approved idea on the website
-src/fynd/cache.py                one answer kept on disk, with its rules
-src/fynd/web.py                  reading one address over HTTP
-src/fynd/seed.py                 the launch domains, their queries and the research domains
-src/fynd/migrations/             one SQL file per migration, twelve tables in all
-tests/                           the promises the code keeps
-docs/PRD.md                      the product requirements
-docs/CONTEXT.md                  the glossary of Fynd words
-docs/code-guide.md               the rules read out of the code, each with its file
-docs/system-design/decisions.md  every design decision and its cost to change
-docs/system-design/method.md     how the diagram gets drawn
-docs/bugs.md                     every bug that reached the code, and its lesson
-system-design.excalidraw         editable overview and component diagrams
-eval/golden/                     graded sets used as exams
-prototype/                       the five papers the first version was tried on
 ```
 
 ## More detail

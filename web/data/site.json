@@ -43,9 +43,54 @@
       "solutions": [],
       "arxiv_category": "cs.CL",
       "arxiv_category_name": "Computation and Language"
+    },
+    {
+      "id": "65c52041f87b46a09f151a10a64371e5",
+      "published_at": "2026-12-27T23:36:02.072723+00:00",
+      "title": "Cutting Response Time in a Farm Advice Chatbot",
+      "problem": "Farmers asking an AI assistant a question about their crops currently wait around 15 seconds for an answer, which is fine if they send the question and check back later, but far too slow to hold a normal back-and-forth conversation. This project tries to get that wait down to the couple of seconds people expect when talking to someone.",
+      "how_it_differs": "The paper measures its average end-to-end latency and states plainly that this speed is unsuitable for real-time conversational use, but stops there. This project treats that latency as the thing to fix rather than report: it breaks the total wait into its separate stages (speech or text handling, retrieval of reference material, model generation, and answer delivery), finds which stage eats the most time, and tests concrete speed-ups such as streaming partial answers to the user as they are produced, caching answers to repeated questions, shortening the retrieved context, and swapping in a smaller model for easy questions. It then reports both the new speed and whether answer quality survived the change, which a latency number alone cannot tell you.",
+      "getting_started": "Build a plain baseline first: a small question-answering assistant that takes a typed farming question, retrieves a few passages from a text collection you assemble yourself (for example, publicly published government or university agricultural extension leaflets saved as text files), and sends them with the question to a language model you can run or call. Wrap every stage in timing code so each request logs how many milliseconds retrieval, generation and delivery each took. Write about 50 realistic farmer questions as your test set, run them through, and produce a chart of where the seconds actually go. That chart is what every later optimisation gets measured against.",
+      "problem_domain": "agriculture",
+      "research_domain": "natural language processing",
+      "quotes": [
+        {
+          "sentence": "The average end-to-end latency of approximately 15.6 seconds is acceptable for asynchronous agricultural advisory but is unsuitable for real-time conversational interaction.",
+          "plain_summary": "A delay of about 15.6 seconds is okay for sending farm advice that doesn't need an immediate response, but it's too slow for talking back and forth in real time.",
+          "paper_title": "Cost-Efficient Cross-Lingual Retrieval-Augmented Generation for Low-Resource Languages: A Case Study in Bengali Agricultural Advisory",
+          "paper_url": "https://arxiv.org/abs/2601.02065",
+          "paper_year": 2026
+        }
+      ],
+      "solutions": [],
+      "arxiv_category": "cs.CL",
+      "arxiv_category_name": "Computation and Language"
+    },
+    {
+      "id": "dad8af01300049ea83d74b3e376d5e9e",
+      "published_at": "2026-12-27T23:36:05.984636+00:00",
+      "title": "Effort estimator for strategies teams cannot afford",
+      "problem": "Papers and guidelines often end by recommending good practices, but following them can eat up far more time, money and people than a small team has, so the advice gets ignored or only half-done. There is usually no way to find out in advance what a recommended strategy will actually cost you, or what a cheaper version of it would look like.",
+      "how_it_differs": "The paper lists strategies and then admits they demand many extra resources and effort, without saying how much or what to do when those resources are missing. This project turns that admission into something measurable: a small web tool in which each recommended strategy is broken into concrete steps, each step carries an effort estimate collected from real attempts (hours of work, people needed, equipment or spending required), and the tool shows a team which strategies fit their budget and which cheaper partial versions remain honest. It stops at measuring and planning; it makes no claim that the cheaper versions work as well, only that their cost and their omissions are stated openly.",
+      "getting_started": "Start with the paper itself as your data source. Read the sections before the conclusion and copy every recommended strategy, word for word, into a spreadsheet, one row per strategy. Split each one into the smallest steps a person would actually have to carry out, and add empty columns for hours, number of people, money and equipment. Then recruit four to six fellow students, ask each to attempt two or three steps on a small task of their own, and have them log their real time and resources in a simple shared form you build with any ordinary web form or spreadsheet tool. Those logs become the first version of your estimate database, which you then wrap in a small web app.",
+      "problem_domain": "healthcare",
+      "research_domain": "machine learning",
+      "quotes": [
+        {
+          "sentence": "However, we admit that these strategies do not provide all the adequate answers and might leave the reader unsatisfied or, worse still, beguiled, as the solutions require many additional resources and efforts.",
+          "plain_summary": "The authors admit that their proposed strategies don't fully solve the problem and might leave readers disappointed or misled, since putting these solutions into practice requires lots of extra time and money.",
+          "paper_title": "Changing Data Sources in the Age of Machine Learning for Official Statistics",
+          "paper_url": "https://arxiv.org/abs/2306.04338",
+          "paper_year": 2023
+        }
+      ],
+      "solutions": [],
+      "arxiv_category": "stat.ML",
+      "arxiv_category_name": "Machine Learning"
     }
   ],
   "domains": [
-    "agriculture"
+    "agriculture",
+    "healthcare"
   ]
 }

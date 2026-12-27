@@ -4,6 +4,44 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-27 — The field word is not a requirement, and the site says only what was checked
+
+Three things were settled in the review of the same day, after Codex and Claude read the running
+code side by side.
+
+**The field word stays out of the search.** Ticket 66 said to send `abs:energy AND ...` so arXiv
+had to match the field's own word. That is wrong, and the same ticket proved it: its screening
+prompt says a diabetes paper is healthcare whether or not it says the word, and a load
+forecasting paper often never writes the word energy. A required word would hide exactly the
+papers the screen exists to catch. The ticket now runs three query shapes, pools what they
+return, and counts two kinds of error: off-topic papers that passed, and labelled papers no
+query ever offered. A query cannot grade itself on the second one, which is why the pool is
+needed.
+
+**A relevance answer belongs to a paper, a field and a version of the field's sentence.** A paper
+that is not about energy may be about healthcare. Storing one flag on the paper row would throw
+that away, so the answer is stored with all three keys and reused only for an exact match.
+
+**The site says only what was checked.** `web/app/layer-stack.tsx` told a reader that a paper
+published in the last five years means the gap is still open, and the home page said Fynd finds
+a real, unsolved problem. `NoSolutionSearch` returns an empty list on every run, so nothing in
+the pipeline supports either sentence. Both were cut back to the three facts Fynd can prove: the
+paper is recent, the quote was matched in the paper word for word, and the link opens. Issue 10
+carries the note about when the site may say more.
+
+**What the judge numbers actually are.** Recounted from `eval/golden/judge-verdicts-2026-12-26.json`.
+The running prompt at a line of four agreed with the owner 8 times out of 18, and the shape of
+those errors matters: 10 wrong approvals and 0 wrong rejections, which means the gate approved
+every proposal it saw, including all ten the owner rejected. The experimental checklist at a
+line of six agreed 13 times, with 1 wrong approval and 4 wrong rejections. Tightening traded one
+error for the other, and it already loses half of the owner's keeps. That number is the risk in
+making every binary criterion mandatory, and it is measured rather than argued.
+
+Cost to change later is low for the site wording and moderate for the relevance table, which
+wants its three keys from the first migration rather than a column added to `papers` later.
+
+---
+
 ## 2026-12-27 — Two journeys and a trial of binary judgments
 
 [Browse the system design](../diagrams/pipeline-review.html) or edit the

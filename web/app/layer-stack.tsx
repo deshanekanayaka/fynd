@@ -62,7 +62,7 @@ const STEPS = [
 ];
 
 const CHECKS = [
-  ["The paper is recent.", "Published in the last five years, so the gap is still open."],
+  ["The paper is recent.", "Published in the last five years."],
   ["The sentence is real.", "Matched against the full text, word for word."],
   ["The link is the right one.", "It leads to that paper and not to another."],
   ["The paper is reachable.", "The link still opens today."],
