@@ -4,6 +4,106 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-27: Nobody but the owner grades anything, so the visitor labels go
+
+FR35 asked a visitor watching a run to judge one sentence out of a paper: a real gap, too broad,
+or not a gap. Every answer was to be stored in `sentence_labels` beside the model's own answer,
+with nothing about the person. It was never built, and it is now cut.
+
+Two reasons, and the first is simply true. Nobody but the owner grades anything on this project,
+and no visitor was ever going to be asked. The second is that the labels only uniquely bought one
+thing, which is training data for FR26, the tuned gap-finding model, and FR26 was cut on
+5 December for the same kind of reason.
+
+What survives covers the honest part. A reader on an idea page already answers whether the idea
+looks right, and two of the six faults they can tick are "It does not match the paper" and "The
+quoted sentence looks wrong". That is what a reader can truthfully say about a sentence without
+being handed the pipeline's own job.
+
+A second rule came out of the same conversation, and it is worth keeping. A grading widget on the
+public product reads as a team still checking its own work. The grading desk with a tick per part
+of an idea is a tool for the owner, and it stays off the site.
+
+Cost to change later: low, and lower than it was. Nothing was built, the table never existed, and
+`sentence_labels` leaves the data model drawing and the method document with it.
+
+---
+
+## 2026-12-26: The field a paper is about is read off the paper, not off the run
+
+Fynd has two domains and they work in opposite directions, which nothing said out loud until the
+eighteen ideas were graded. The problem domain is an input: you type `fynd discover energy`, the
+three seed phrases of that field go to arXiv, and every idea the run writes is stamped energy. The
+research domain is an output: arXiv gives every paper a code such as `cs.CL`, and `fynd.domains`
+turns that code into one of thirteen readable names. One label is typed and never checked. The
+other is derived and therefore checkable, which is why it is almost never wrong.
+
+Restricting the search to computer science categories was weighed and refused. It is the obvious
+move, because every reader of Fynd is a computer science student, and it is wrong: the owner's own
+final-year project came from papers about diabetes that said the older methods were limited, and
+on arXiv such a paper sits under `q-bio` or `stat`. A paper earns its place by stating a gap a
+student could close with software, not by the shelf it sits on. A farming paper saying no automated
+system exists is worth more here than a computer science paper saying it only tested fifteen nodes,
+and Fynd published three of the second kind.
+
+So the field check is about subject matter, and it runs before any money is spent. A list of words
+per field was weighed and refused too, for a reason the owner gave plainly: he can write the list
+for web development because he knows it, and he cannot write it for medicine or energy, so the
+lists would be thin exactly where they are needed. A model reads the title and the abstract and
+answers whether the paper is about the field. That is a paid call, but it sits before the two
+expensive ones, and today eight ideas in eighteen were written off papers that should never have
+been read.
+
+Cost to change later: medium. It adds a fifth check and one paid call per paper, and the search URL
+changes to make arXiv match the field word rather than rank on it. The ticket is issue 66.
+
+---
+
+## 2026-12-26: The judge is graded against eighteen hand-graded ideas, and the cut line moves to six
+
+Three runs on 26 December put eighteen ideas in the queue, and the owner graded every one of them
+by hand on a page built for it: keep or reject, a tick on each part of the idea that was read and
+approved, and a note saying what was wrong with the parts that were not ticked. Eight keep, ten
+reject. The set is `eval/golden/judge-verdicts-2026-12-26.json`, and it is the first real evidence
+the judge has ever been measured against.
+
+A middle verdict was weighed and refused. Four of the eight keeps carry a doubt in their note, for
+example "even though I selected it's worth a student reading, I don't think this would help most
+average students", so a three-way scale would fit the owner's thinking better. It stays two-way
+because the judge publishes or rejects and nothing in between, and an exam has to measure the
+decision the system actually makes. The doubt lives in the note.
+
+The rubric now asks six questions before it scores. The old prompt asked for a feeling out of ten
+against five goals, and a feeling kept a learning-curve survey, a graph-size study and a
+prompting-versus-fine-tuning comparison. The owner's ten rejects fall into a handful of reasons, so
+those reasons became yes-or-no questions: is the finished thing software somebody opens rather than
+a study, does the sentence name something unsolved, is it still a real problem now that an
+assistant with web search exists, could an ordinary student take it on without a second specialism,
+can the data be got without special permission, and is it tied to this paper rather than attachable
+to any paper at all. A no on the first, second, third or sixth caps the score at three. A no on the
+fourth or fifth caps it at five.
+
+The measurement, on the same eighteen ideas, for £0.467:
+
+    the old prompt, line at 4      agreed with the owner on  8 of 18
+    the checklist, line at 4       agreed on                10 of 18
+    the checklist, line at 6       agreed on                13 of 18
+
+The cut line moves from four to six, and that is three of the five points. The caps put a condemned
+proposal at four or five, and the line sat at four, so everything the checklist quietly failed was
+published anyway. A cap is worth nothing when the line is inside the capped band.
+
+Five disagreements stand. One is a real one: a generic permission layer the checklist scored eight
+and the owner called too general. On the other four the owner kept an idea his own note argues
+against, and they were left exactly as graded, because an exam that is edited to agree with the
+model measures nothing.
+
+Cost to change later: low. The prompt is one constant in `src/fynd/models.py`, the line is another,
+and the graded set is a file. What would be expensive is re-grading, so the eighteen verdicts are
+stored with their notes rather than only their scores.
+
+---
+
 ## 2026-12-26: No kept list, and the PDF is the browser's own print dialog
 
 A keep button was built and then taken out on the same day. It held the ideas a reader liked under

@@ -131,10 +131,10 @@ the dashed border means a box is planned and not built.
 **2. The four checks, in order.** The date, the quote, the title and the link. Nothing paid runs
 until a quote passes all four. A failed check says whether it drops one quote or the whole paper.
 
-**3. Data model.** Every table and every column, with the keys marked. The newest three are
-`chunks`, which holds a piece of a paper and its embedding, `sentence_labels`, which holds what a
-visitor answered when the run asked them to judge a sentence, and `run_steps`, which is the row per
-step that the replay reads.
+**3. Data model.** Every table and every column, with the keys marked. The newest two are
+`chunks`, which holds a piece of a paper and its embedding, and `run_steps`, which is the row per
+step that the replay reads. `sentence_labels` was drawn here until 27 December, for answers a
+visitor never gave.
 
 **4. The publish path.** Six steps from the judge score to the student seeing the page. The
 database is written before the files are pushed, so a failed push loses nothing.
