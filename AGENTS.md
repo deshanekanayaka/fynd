@@ -6,7 +6,7 @@ Before you design a ticket, read [docs/system-design/how-to-design-a-ticket.md](
 
 Before you write code, read [docs/code-guide.md](docs/code-guide.md). It holds how this codebase names things, comments, handles a failure and tests, with the file that proves each rule.
 
-The system design work is in progress. [docs/system-design/](docs/system-design/) holds the method, the journey walks, and the decisions. [system-design.excalidraw](system-design.excalidraw) in the repository root holds the system diagrams, in ten numbered sections. [docs/system-design/tickets.excalidraw](docs/system-design/tickets.excalidraw) holds one section per ticket. Each ticket section shows the options that were weighed and the one that was chosen. This project does not yet have a ROADMAP.md or decision records (ADRs, architecture decision records, one file per design decision).
+The system design work is in progress. [docs/system-design/](docs/system-design/) holds the method, the journey walks, and the decisions. [system-design.excalidraw](system-design.excalidraw) in the repository root holds the system diagrams, in twelve numbered Excalidraw frames. Open the frame list to jump between them. [docs/system-design/tickets.excalidraw](docs/system-design/tickets.excalidraw) holds one section per ticket. Each ticket section shows the options that were weighed and the one that was chosen. This project does not yet have a ROADMAP.md or decision records (ADRs, architecture decision records, one file per design decision).
 
 Do not build a feature marked as a non-goal in docs/PRD.md without asking first.
 
