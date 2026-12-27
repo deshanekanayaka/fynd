@@ -5,27 +5,44 @@ import LayerStack from "@/app/layer-stack";
 import Practices from "@/app/practices";
 import { allIdeas } from "@/lib/site";
 
-// The four quoted sentences that sit in the corners of the hero.
+// The most quoted sentences the hero will hold, one in each corner.
 const SLIPS_SHOWN = 4;
+
+/**
+ * The quoted sentences that float beside the headline.
+ *
+ * A different paper per slip reads as four papers rather than one, so the
+ * first pass takes the opening quote of each idea. Only when that runs out
+ * of ideas does a second pass take the later quotes, which is what happens
+ * while the catalog is small. With two published ideas the hero shows two
+ * slips, and the layout places whatever number it is given.
+ */
+function heroSlips(ideas: ReturnType<typeof allIdeas>) {
+  const slips = [];
+  for (let depth = 0; depth < SLIPS_SHOWN; depth++) {
+    for (const idea of ideas) {
+      if (slips.length === SLIPS_SHOWN) {
+        return slips;
+      }
+      const quote = idea.quotes[depth];
+      if (quote !== undefined) {
+        slips.push({ id: `${idea.id}-${depth}`, quote });
+      }
+    }
+  }
+  return slips;
+}
 
 export default function Homepage() {
   const ideas = allIdeas();
-  const slips = [];
-  for (const idea of ideas) {
-    if (slips.length === SLIPS_SHOWN) {
-      break;
-    }
-    // One slip per idea rather than per quote, so four slips mean four
-    // different papers instead of four sentences from the same one.
-    const quote = idea.quotes[0];
-    if (quote !== undefined) {
-      slips.push({ id: idea.id, quote });
-    }
-  }
+  const slips = heroSlips(ideas);
 
   return (
     <>
-      <section className="hero">
+      {/* The count drives where the slips sit. Two of them take opposite
+          corners, and four take all four, so the band never looks like it
+          is missing a card. */}
+      <section className="hero" data-slips={slips.length}>
           {/* The sentences a researcher published, which is the thing the
               whole product rests on. They float beside the headline on a
               wide screen and stack under the buttons on a phone. */}
@@ -44,8 +61,8 @@ export default function Homepage() {
           </div>
           <h1>Find a project idea from a research paper.</h1>
           <p className="promise">
-            We find a real, unsolved problem inside a research paper, and hand you the
-            blueprint to build the solution.
+            We find a limitation the authors state in their own words, show you the
+            quote, and hand you the blueprint to build something about it.
           </p>
           <div className="buttons">
             <a className="first" href="#ideas">

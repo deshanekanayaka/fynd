@@ -177,7 +177,7 @@ export default function IdeasFeed({ ideas }: { ideas: Proposal[] }) {
               <button
                 type="button"
                 key={number}
-                className={`page${number === onPage ? " on" : ""}`}
+                className={`pagebtn${number === onPage ? " on" : ""}`}
                 aria-current={number === onPage ? "page" : undefined}
                 onClick={() => setPage(number)}
               >

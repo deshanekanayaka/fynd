@@ -124,6 +124,65 @@ function list(holder: Record<string, unknown>, field: string, where: string): un
   return value;
 }
 
+// The words that nearly always open the part of a sentence where an author
+// admits a limit. Ordered longest first, so "have not been" wins over "not".
+const LIMIT_WORDS = [
+  "have not been",
+  "has not been",
+  "remains unclear",
+  "is restricted to",
+  "are restricted to",
+  "is limited to",
+  "are limited to",
+  "was limited to",
+  "were limited to",
+  "do not",
+  "does not",
+  "did not",
+  "cannot",
+  "can not",
+  "unable to",
+  "fails to",
+  "fail to",
+  "no public",
+  "only",
+];
+
+// How much of a sentence the highlight may cover before it stops being a
+// highlight. Past this, the phrase is cut at its first comma.
+const LONGEST_MARK = 60;
+
+/**
+ * Work out which part of a sentence names the limit, when nothing stored says.
+ *
+ * The answer is always a slice of the sentence the authors wrote, never new
+ * words, so the worst this can do is emphasise the wrong half. A sentence
+ * with no limit word in it is left plain rather than guessed at.
+ */
+function limitPhrase(sentence: string): string | undefined {
+  const lower = sentence.toLowerCase();
+  let at = -1;
+  for (const word of LIMIT_WORDS) {
+    const found = lower.indexOf(word);
+    if (found !== -1 && (at === -1 || found < at)) {
+      at = found;
+    }
+  }
+  if (at === -1) {
+    return undefined;
+  }
+  // The end of the sentence, without the full stop, because a highlighted
+  // full stop reads as a mistake.
+  let phrase = sentence.slice(at).replace(/[.\s]+$/, "");
+  if (phrase.length > LONGEST_MARK) {
+    const comma = phrase.indexOf(",");
+    if (comma > 0) {
+      phrase = phrase.slice(0, comma);
+    }
+  }
+  return phrase.length > 0 ? phrase : undefined;
+}
+
 function readQuote(value: unknown, where: string): Quote {
   const holder = holderAt(value, where);
   // An unexplained quote is the one thing the pages must never show, so this
@@ -140,11 +199,15 @@ function readQuote(value: unknown, where: string): Quote {
   const sentence = text(holder, "sentence", where);
   // A phrase that is not inside the sentence would highlight words nobody
   // published, so it is dropped rather than shown.
+  // No run has ever written this field: the pipeline does not pick a phrase
+  // yet, so every quote in the real export arrives without one. Until it
+  // does, the limit word in the sentence decides, which keeps the highlight
+  // a slice of what the authors wrote either way.
   const phrase = holder["gap_phrase"];
   const gap =
     typeof phrase === "string" && phrase.trim() !== "" && sentence.includes(phrase)
       ? phrase
-      : undefined;
+      : limitPhrase(sentence);
   return {
     sentence,
     gap_phrase: gap,
