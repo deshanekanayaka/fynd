@@ -1,0 +1,197 @@
+{
+  "graded_on": "2026-12-26",
+  "graded_by": "the owner, by hand, on the grading page",
+  "proposals": 18,
+  "keep": 8,
+  "reject": 10,
+  "how_it_was_graded": "One verdict per proposal, keep or reject, where keep means the idea is worth a final-year student reading. Each part of the idea also carried a tick for read and approved, and the note says what was wrong with the parts that were not ticked. A middle verdict was weighed and refused on 26 December: two answers keep the exam simple, and the note carries the doubt.",
+  "measured": {
+    "old_prompt_agreed": 8,
+    "checklist_agreed_at_a_line_of_4": 10,
+    "checklist_agreed_at_a_line_of_6": 13,
+    "what_the_exam_cost_gbp": 0.467,
+    "note": "The owner's verdicts stand as given. On four of the five the checklist still gets wrong, the owner's own note argues the other way, and that was left alone on purpose."
+  },
+  "verdicts": [
+    {
+      "proposal_id": "2d6168680ce444769bdd4603436c4332",
+      "title": "Grounded Plain Language Advisory Assistant for Smallholder Farmers",
+      "problem_domain": "agriculture",
+      "research_domain": "natural language processing",
+      "judge_score_at_the_time": 9.0,
+      "checklist_score_26_dec": 9.0,
+      "owner_verdict": "keep",
+      "owner_note": "Grounded plain language does not really make sense in the title. However, if a student makes a thesis about this, this would be like a good title, but for someone who's trying to find project ideas, the title is not very clear, and also the extracted sentence from the paper is from the abstract. Now I'm not really sure when we are getting quotations for a final year project extracting and showing a sentence from the abstract section is even allowed."
+    },
+    {
+      "proposal_id": "4260a9d568a1494fa394933568022edd",
+      "title": "Catching Bad Bengali Translations Before They Break Answers",
+      "problem_domain": "agriculture",
+      "research_domain": "natural language processing",
+      "judge_score_at_the_time": 9.0,
+      "checklist_score_26_dec": 5.0,
+      "owner_verdict": "reject",
+      "owner_note": "The title doesn't really make sense. What do you mean by they in the title, and catching bad Bengali translations of what, maybe you know users get that kind of questions."
+    },
+    {
+      "proposal_id": "4ba33d2c40124935884d798873faa143",
+      "title": "Telling real knowledge from memorised text in language models",
+      "problem_domain": "agriculture",
+      "research_domain": "natural language processing",
+      "judge_score_at_the_time": 9.0,
+      "checklist_score_26_dec": 3.0,
+      "owner_verdict": "reject",
+      "owner_note": "So this project might be good when LLMs became popular among the general public, so like two years ago, but nowadays when you ask like a factual question, I believe most of the time it searches the web and gives you the answer instead of relying on its training set."
+    },
+    {
+      "proposal_id": "622e1306600e4accb84cfc86d6bc08d3",
+      "title": "Testing whether small-graph findings hold on larger graphs",
+      "problem_domain": "agriculture",
+      "research_domain": "natural language processing",
+      "judge_score_at_the_time": 7.0,
+      "checklist_score_26_dec": 2.0,
+      "owner_verdict": "reject",
+      "owner_note": "So I read up to only the problem section but even though it says that researchers test methods on like a smaller scale with small networks but no one knows what happens when that sample size or like the test made-up network gets bigger, I'm not sure how a student can get a benefit from this particular thing."
+    },
+    {
+      "proposal_id": "64088971447b4e38ad79724b0b391ee7",
+      "title": "Testing Which Learning Curve Formulas Actually Hold Up",
+      "problem_domain": "healthcare",
+      "research_domain": "machine learning",
+      "judge_score_at_the_time": 8.0,
+      "checklist_score_26_dec": 3.0,
+      "owner_verdict": "reject",
+      "owner_note": "Even though most of the points talked about here make sense, I don't think this should go as a final year project idea because this seems kind of like a niche research application type of problem, and for the general average student this is not gonna help them to build like a CRUD application."
+    },
+    {
+      "proposal_id": "65c52041f87b46a09f151a10a64371e5",
+      "title": "Cutting Response Time in a Farm Advice Chatbot",
+      "problem_domain": "agriculture",
+      "research_domain": "natural language processing",
+      "judge_score_at_the_time": 9.0,
+      "checklist_score_26_dec": 7.0,
+      "owner_verdict": "keep",
+      "owner_note": "The project idea is okay, it's about making the chat messages faster than sending and receiving back and forth."
+    },
+    {
+      "proposal_id": "83afa20867f4408f9e2a4eab8bed876a",
+      "title": "Per-Field In-Season Weather Advisories Without Expert Input",
+      "problem_domain": "agriculture",
+      "research_domain": "artificial intelligence",
+      "judge_score_at_the_time": 9.0,
+      "checklist_score_26_dec": 9.0,
+      "owner_verdict": "keep",
+      "owner_note": "When I read the where to start section, I didn't fully understand it from the first read, but that doesn't really mean it's like a bad proposal because someone with interest in this kind of domain area, they might already know or may be familiar with the terms."
+    },
+    {
+      "proposal_id": "8404ae76676f4565957b1e6d20373847",
+      "title": "Normalising Bengali Dialect Writing Before Standard Bengali Systems",
+      "problem_domain": "agriculture",
+      "research_domain": "natural language processing",
+      "judge_score_at_the_time": 8.0,
+      "checklist_score_26_dec": 4.0,
+      "owner_verdict": "reject",
+      "owner_note": "So first of all, the whole proposal talks about Bengali language, but the problem domain label is agriculture, that doesn't really match, and this doesn't even talk about like the specific vocabulary used in agriculture, and also this particular proposal is too niche and the target audience I had in mind was UK university students so this particular project idea won't really help in that case."
+    },
+    {
+      "proposal_id": "9b86a48b2b514f318ebb569542b55b69",
+      "title": "A Permission Layer Governing When Recommenders May Recommend",
+      "problem_domain": "healthcare",
+      "research_domain": "other",
+      "judge_score_at_the_time": 7.0,
+      "checklist_score_26_dec": 8.0,
+      "owner_verdict": "reject",
+      "owner_note": "So this proposal feels like it's too generalized and also even the solution we proposed, MovieLens, which I googled and it seems like a system that recommends movies, and labels we have for this proposal are healthcare and other, so clearly a mismatch."
+    },
+    {
+      "proposal_id": "9f4a76236dca403b9ec01a2b7f818e78",
+      "title": "Does Fine-Tuning Beat Prompting on One Year of Data",
+      "problem_domain": "energy",
+      "research_domain": "information retrieval",
+      "judge_score_at_the_time": 6.0,
+      "checklist_score_26_dec": 2.0,
+      "owner_verdict": "reject",
+      "owner_note": "The title doesn't make sense at a first glance and also I don't really know if this project or if this idea will help a student to turn that idea into a software-based project. This might be good for like a PhD student or like a master's student for a theoretical or like a research-based application, but for a computer science or a software engineering student I don't think so."
+    },
+    {
+      "proposal_id": "a0085c53abad4bec84370c66b2f292cd",
+      "title": "Better answer extraction for grading language model outputs",
+      "problem_domain": "agriculture",
+      "research_domain": "natural language processing",
+      "judge_score_at_the_time": 6.0,
+      "checklist_score_26_dec": 2.0,
+      "owner_verdict": "reject",
+      "owner_note": "The gap sentence is very brave and it doesn't really showcase like a problem or gap. It just tells the user what someone did and that doesn't even give any more information. The Where to Start section is clear, but the solution seems very general and I don't think that reaches the complexity or even I don't think it would be very helpful for a final year student, and also the title doesn't make sense."
+    },
+    {
+      "proposal_id": "a373b63d80c745f0b11a6ef9489a37ac",
+      "title": "Dependency Parsing to Improve Biomedical Question Answering",
+      "problem_domain": "energy",
+      "research_domain": "natural language processing",
+      "judge_score_at_the_time": 4.0,
+      "checklist_score_26_dec": 3.0,
+      "owner_verdict": "keep",
+      "owner_note": "Even though I selected it's worth a student reading, I don't think this particular proposal would help most of the average students. When I say average, I mean like day-to-day, you know, regular students, because unless someone is doing like a dual degree like medicine and computer science, this particular thing won't be that much of interest."
+    },
+    {
+      "proposal_id": "a889dfdcb8cd48ce93e4c61d3cd2934e",
+      "title": "Generating Many Different Question Answer Pairs Per Passage",
+      "problem_domain": "energy",
+      "research_domain": "natural language processing",
+      "judge_score_at_the_time": 6.0,
+      "checklist_score_26_dec": 3.0,
+      "owner_verdict": "keep",
+      "owner_note": "All good, but this is not related to energy. This mostly relates with education, I believe."
+    },
+    {
+      "proposal_id": "d63ae4a87fca45509d879fc59050b807",
+      "title": "Turning Diagnostic Findings Into Measurable Fixes",
+      "problem_domain": "agriculture",
+      "research_domain": "natural language processing",
+      "judge_score_at_the_time": 4.0,
+      "checklist_score_26_dec": 2.0,
+      "owner_verdict": "reject",
+      "owner_note": "Again, too generalized, and it doesn't really help a student because they have to think about a field or how can they use the fact that research normally tells what's wrong with a system and just stops there."
+    },
+    {
+      "proposal_id": "d73619d3e4a34584b938a1bb3262cc87",
+      "title": "Farm Advice Chatbot That Flags And Fills Knowledge Gaps",
+      "problem_domain": "agriculture",
+      "research_domain": "artificial intelligence",
+      "judge_score_at_the_time": 7.0,
+      "checklist_score_26_dec": 5.0,
+      "owner_verdict": "reject",
+      "owner_note": "I believe there is a very similar proposal I graded earlier, and also the same thing, if a farmer asks like a local pest outbreak or a new seed variety, I'm pretty sure models can answer by doing a web search instead of relying on its training data, and even if it relies on training data it explicitly says so."
+    },
+    {
+      "proposal_id": "dad8af01300049ea83d74b3e376d5e9e",
+      "title": "Effort estimator for strategies teams cannot afford",
+      "problem_domain": "healthcare",
+      "research_domain": "machine learning",
+      "judge_score_at_the_time": 8.0,
+      "checklist_score_26_dec": 3.0,
+      "owner_verdict": "keep",
+      "owner_note": ""
+    },
+    {
+      "proposal_id": "dc2aa79dab434206a069d1e2e7c29ac4",
+      "title": "Digitising Unani Clinic Records into a Searchable Structured Database",
+      "problem_domain": "healthcare",
+      "research_domain": "artificial intelligence",
+      "judge_score_at_the_time": 9.0,
+      "checklist_score_26_dec": 3.0,
+      "owner_verdict": "keep",
+      "owner_note": "So for an undergraduate project, I think it's best not to create a data set by the student themselves because it takes additional paperwork to get approval from the university and also from the source where you are going to collect the data, and because of the time frame, even university lecturers advise you to use a publicly available data set. However, this doesn't mean you have to rely on public ready-made datasets all the time. I've heard of some handful of students who got approval from the university and also approvals made by their supervisors for them to either access some data sets that require some sort of authentication or even to collect the data sets by themselves."
+    },
+    {
+      "proposal_id": "e03e054db50941488633d18cba26788a",
+      "title": "Stretching scarce expert annotations for clinical benchmark building",
+      "problem_domain": "energy",
+      "research_domain": "natural language processing",
+      "judge_score_at_the_time": 9.0,
+      "checklist_score_26_dec": 7.0,
+      "owner_verdict": "keep",
+      "owner_note": "The title doesn't make sense."
+    }
+  ]
+}
