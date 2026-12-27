@@ -1,13 +1,10 @@
 <h1 align="center">Fynd</h1>
 
-<h3 align="center">We find a real, unsolved problem inside a research paper,<br>
-and hand you the blueprint to build the solution.</h3>
+<h3 align="center">Find a final-year software project you can explain to your supervisor.</h3>
 
 <p align="center">
-  A computer science student has about three weeks to get a final-year project approved.<br>
-  The hard part is not the code. The hard part is finding a problem that is real, still open,<br>
-  and small enough for one person to solve in six months. Researchers already wrote those<br>
-  problems down, in their own papers. Fynd goes and gets them.
+  Browse project ideas with the exact passage from a research paper, a plain-English
+  explanation and a starting point for your build. Take the proposal away as a PDF.
 </p>
 
 <p align="center">
@@ -20,7 +17,7 @@ and hand you the blueprint to build the solution.</h3>
 </p>
 
 <p align="center">
-  <sub>The public catalog shows four example ideas until the first real run. Every one of them says so on the page.</sub>
+  <sub>Browse for free. The owner runs discovery and reviews proposals before publication.</sub>
 </p>
 
 <p align="center">
@@ -34,28 +31,50 @@ and hand you the blueprint to build the solution.</h3>
 
 ## How it works
 
-You give Fynd a field. It comes back with project blueprints, and with a written reason for
-everything it threw away on the path. Each arrow below carries what the step hands to the next one.
+The owner starts a discovery run for a field. Students browse an approved copy of the catalog
+even when discovery is offline. A verified quote establishes what the paper said. Checking
+whether newer work has addressed the limitation is still in development.
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/how-fynd-works-dark.png">
-    <img src="docs/diagrams/how-fynd-works.png" alt="One Fynd run: you pick a field, Fynd searches papers, reads the full text, finds the unsolved-problem sentences, proves each one, compares it against what exists, writes the blueprint, scores it, and publishes it" width="100%">
-  </picture>
-</p>
+```mermaid
+flowchart TD
+    subgraph discovery["Owner · Python discovery"]
+        A["Select a field and load saved phrases"] --> B["Search arXiv and check the year"]
+        B --> C["Read full text and extract candidate quotes"]
+        C --> D["Verify quote, title and link"]
+        D --> E["Draft the idea and explain the quote"]
+        E --> F["Score and queue for owner review"]
+    end
+    F --> G[("Neon Postgres · approved proposals")]
+    G --> H["Next.js static export on Vercel"]
+    subgraph student["Student · Free catalog"]
+        H --> I["Browse and filter ideas"]
+        I --> J["Read the proposal and check the source"]
+        J --> K["Save as PDF"]
+    end
+    B -.-> L["Proposed · screen field relevance"]
+    D -.-> M["Proposed · retrieve context and compare alternatives"]
+    E -.-> N["Trial · yes or no per requirement"]
+```
 
-The orange steps cost money, and each one names the model that does the work. Everything else is
-free, including step 4, which is why it sits before the writing step rather than after it. Fynd
-never pays to write up a paper it was going to throw away.
+### Find the next ticket
 
-Step 4 is the one that separates Fynd from asking a chatbot. A quoted sentence has to appear in
-the paper, character for character, or the quote goes in the bin with a reason next to it.
+Open [the ticket map](docs/diagrams/tickets.html) from a local checkout in your browser.
+Start with [#66](https://github.com/deshanekanayaka/fynd/issues/66) to investigate the four
+off-topic energy results. Select a ticket to see its affected steps, checks and related work.
+Filter by a frame such as **7 · Deployment** to see every mapped issue in that area.
+
+- [System design viewer](docs/diagrams/pipeline-review.html) covers the overview, database, screens and deployment. Frames 1a–1c and 5a–5c separate the current path, proposed work and errors.
+- [System board](system-design.excalidraw) and [ticket decisions](docs/system-design/tickets.excalidraw) are editable in Excalidraw.
+- [Design notes](docs/system-design/decisions.md) explain the alternatives and the binary judge trial.
+
+GitHub displays HTML as source. Keep the two HTML files together and open them locally.
+The map is a dated snapshot. Use [GitHub Issues](https://github.com/deshanekanayaka/fynd/issues)
+for current status.
 
 ## The site
 
-The catalog is live at **[fynd-vert.vercel.app](https://fynd-vert.vercel.app)**. It is a folder of
-files on Vercel, so it keeps serving while the database sleeps. The ideas on it today are examples,
-each one labelled as an example on the page, until the first real run is published.
+The [catalog](https://fynd-sable.vercel.app) serves static files from Vercel.
+The screenshots below show the December 25 deployment.
 
 <p align="center">
   <img src="docs/proof/public-home-page-25-dec.jpg" alt="The Fynd home page: the promise in large type, two buttons, and four real quoted sentences from papers in the corners, each with its paper and the word verified" width="49%">
@@ -70,10 +89,9 @@ part of it that states the gap picked out in yellow.
 <details>
 <summary><b>How is this different from asking ChatGPT for a project idea?</b></summary>
 
-A chatbot writes an idea that sounds right. Fynd starts from a sentence a researcher published and
-keeps the sentence attached to the idea. The quote has to appear in the paper, character for
-character, and the link has to open, or the proposal is dropped before anyone sees it. You can
-check every claim yourself in about a minute.
+Fynd keeps the source passage attached to the idea. Open the paper from the proposal
+and compare the quote with its explanation. The software idea is a suggested response
+to the limitation, and its value still needs investigation.
 </details>
 
 <details>
@@ -81,7 +99,7 @@ check every claim yourself in about a minute.
 
 From the papers themselves. Researchers write down what they could not solve, usually in the
 introduction or the conclusion. Fynd searches open-access papers from the last five years, reads
-the full text, and pulls out those sentences. It never writes the problem itself.
+the full text, and pulls out those sentences. The writer then describes the problem in plain English.
 </details>
 
 <details>
@@ -99,8 +117,7 @@ Browsing the catalog is free and always will be. One proposal cost $0.0766 in mo
 3 December 2026, measured and not estimated, on Claude Haiku 4.5 and Claude Opus 5. Model prices
 move and the models themselves get replaced, so read that figure as what it cost on that day, not
 as a price list. The arithmetic is in `docs/system-design/decisions.md`, so you can redo it against
-today's prices. A student who wants a run on their own topic brings their own model key and pays
-their provider directly. No money reaches the project.
+today's prices. Visitor-funded discovery with a personal model key is planned.
 </details>
 
 <details>
@@ -114,9 +131,9 @@ check throws the paper or the quote away and stores the reason, so a run can be 
 <details>
 <summary><b>Does a person review the proposals?</b></summary>
 
-Not after launch. A model scores each proposal out of ten and that score is the gate. The owner
-grades twenty proposals by hand once, before launch, to measure how well the score agrees with a
-person. Every rejection keeps its reason.
+Yes. A model scores drafts and the owner reviews queued ideas. The current threshold is
+four out of ten. A trial will compare that approach with separate yes or no checks.
+Automatic publication is still disabled.
 </details>
 
 ## Tech stack
@@ -131,7 +148,7 @@ person. Every rejection keeps its reason.
 | Error reports | Sentry, in the browser only, with no session recording and no visitor address |
 | Tests and tooling | pytest, uv |
 | Documentation | Markdown in `docs/` |
-| Run screen | Part of the Next.js front end, reading Neon live |
+| Run screen | Planned live progress and recorded replay |
 
 ## Getting started
 
@@ -178,7 +195,7 @@ fynd spend
 ```
 
 Run one real discovery for one problem domain, and keep what it finds. This is the only command
-that spends money. It makes four paid calls per idea, which measured $0.0766 on 3 December 2026
+that spends money. One proposal cost $0.0766 on 3 December 2026
 at that day's prices, and it stops on its own when the month reaches the cap. It needs ANTHROPIC_API_KEY in the same .env file.
 
 ```
@@ -226,7 +243,7 @@ docs/code-guide.md               the rules read out of the code, each with its f
 docs/system-design/decisions.md  every design decision and its cost to change
 docs/system-design/method.md     how the diagram gets drawn
 docs/bugs.md                     every bug that reached the code, and its lesson
-system-design.excalidraw         ten numbered diagram sections
+system-design.excalidraw         editable overview and component diagrams
 eval/golden/                     graded sets used as exams
 prototype/                       the five papers the first version was tried on
 ```
