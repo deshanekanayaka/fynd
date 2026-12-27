@@ -1,0 +1,966 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fynd · Ticket map</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#1e1e2e;color:#f2f4fa;font:15px/1.5 system-ui,sans-serif;display:grid;grid-template-columns:320px minmax(0,1fr)}
+aside{padding:22px 14px;background:#151522;height:100vh;position:sticky;top:0;display:flex;flex-direction:column}
+a{color:#98ceff;text-decoration:none}a:hover{text-decoration:underline}a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ffd282}
+header,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+header{margin:0 5px 18px}header b{font-size:22px;letter-spacing:-.8px}small,.label{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#87e2bd;font-weight:650}
+input,select,button,.link{font:inherit;background:#272a40;border:1px solid #484e68;border-radius:7px;padding:9px 12px;color:#eef2ff;min-width:0}
+button,select{cursor:pointer}input,select{margin-bottom:8px;width:100%}#list{overflow:auto;padding:2px 5px;scrollbar-color:#494e6b transparent}
+#list a{display:block;padding:11px 10px;font-size:14px;border-radius:7px;color:#e1e4ef;margin:3px 0}
+#list b{color:#9bc7fa;margin-right:6px}#list a[aria-current],button.active{background:#284b50;color:#fff;border-color:#69cfb0}
+#list a:hover,button:hover,.link:hover{background:#353955;text-decoration:none}#list small{display:block;margin:20px 0 6px}
+main{padding:30px clamp(20px,3vw,54px) 65px;max-width:1420px;width:100%;margin:0 auto;align-self:start}
+h1{font-size:clamp(25px,2.4vw,38px);line-height:1.18;letter-spacing:-.035em;margin:20px 0 12px;max-width:38ch}
+h2{font-size:18px;margin:24px 0 10px}p{color:#c7cce0;max-width:85ch;margin:8px 0}
+#path,#frames,#related{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#path span{padding:11px 13px;background:#183c39;border:1px solid #508f80;color:#b2f5de;border-radius:7px;font-weight:600}
+#path i{font-style:normal;color:#8bbbab;font-size:21px}
+#check{border-left:3px solid #ffd282;padding:5px 16px;margin-top:18px;max-width:89ch}
+#frames button,.link{font-size:13px}iframe{display:block;width:100%;height:74vh;border:1px solid #444862;border-radius:10px;background:#191a2a;margin-top:12px}
+#caption{margin-top:16px}#related a{padding:8px;background:#272a40;border-radius:6px;font-size:14px}
+footer{margin-top:26px;color:#b5bcd1;font-size:13px}#count{font-size:13px;padding:4px 6px;color:#a8b2cd}
+@media(max-width:800px){body{display:block}aside{position:static;height:330px;padding:12px}header{margin-bottom:8px}#list{min-height:105px}main{padding:20px}iframe{height:55vh}#path i{font-size:14px}}
+</style></head>
+<body>
+<aside><header><b>Fynd / Tickets</b><a href="pipeline-review.html">System design ↗</a></header>
+<input type="search" id="search" aria-label="Search tickets" placeholder="Search number, step or keyword">
+<select id="status" aria-label="Ticket state"><option value="open">Open tickets</option><option value="all">All tickets</option><option value="done">Closed tickets</option></select>
+<select id="frame" aria-label="Filter by design frame"><option value="">All design frames</option></select>
+<div id="count" aria-live="polite"></div><nav id="list" aria-label="Matching tickets"></nav></aside>
+<main id="detail">
+<div class="row"><small id="tag"></small><a class="link" id="github" target="_blank" rel="noopener">Open on GitHub ↗</a></div>
+<h1 id="title"></h1><p id="why"></p>
+<h2>Where this ticket fits</h2><div id="path"></div>
+<p id="check"></p>
+<h2>System design frames</h2>
+<div id="frames"></div>
+<div id="caption" class="row"><span class="label" id="label"></span><a id="full" target="_blank" rel="noopener">Open full diagram ↗</a></div>
+<iframe id="preview" title="Selected system design frame"></iframe>
+<h2>Related tickets</h2><div id="related"></div>
+<footer>Issue snapshot · 27 December 2026. The suggested sequence reflects the design review. GitHub holds the live status. The diagrams show the full frame for context.</footer>
+</main>
+<script id="snapshot" type="application/json">
+{
+  "frames": {
+    "1": "Overview",
+    "1a": "Internal · today",
+    "1b": "Internal · proposed",
+    "1c": "Internal · exceptions",
+    "2": "Paper checks",
+    "3": "Database",
+    "3a": "Proposed data",
+    "4": "Proposal record",
+    "4a": "Binary checks",
+    "5": "Screens",
+    "5a": "Student · today",
+    "5b": "Student · proposed",
+    "5c": "Student · exceptions",
+    "6": "Search loop",
+    "7": "Deployment",
+    "8": "Integrations",
+    "9": "Original MVP",
+    "10": "Domains",
+    "11": "Energy run",
+    "12": "Evaluation sets"
+  },
+  "issues": [
+    {
+      "id": 66,
+      "title": "A paper is checked against the field before Fynd pays to read it",
+      "status": "Next",
+      "frames": [
+        "1b",
+        "1a",
+        "1c",
+        "3a",
+        "6",
+        "10",
+        "11",
+        "12"
+      ],
+      "steps": [
+        "Search phrases",
+        "Title and abstract",
+        "Field decision",
+        "Full text"
+      ],
+      "why": "Start with the four off-topic energy results. Check whether each candidate belongs to the requested field before paying for extraction.",
+      "check": "Compare a required field word with concept queries on a pooled set of 30 labelled candidates. Include relevant papers missing the literal word. Save the field meaning and version, permitted abstract and decision per paper and field. Recover missing context or defer. A timeout never means NO. Report both missed matches and off-topic passes.",
+      "related": [
+        32,
+        33,
+        31
+      ]
+    },
+    {
+      "id": 64,
+      "title": "Two runs can pass the ten pound cap on the same total",
+      "status": "Now",
+      "frames": [
+        "1c",
+        "3",
+        "7",
+        "5b"
+      ],
+      "steps": [
+        "Run admission",
+        "Budget reservation",
+        "Paid call",
+        "Spend record"
+      ],
+      "why": "Protect the monthly cap before two runs can spend against the same balance.",
+      "check": "Run two workers near the limit. Their combined reservations and settled spend must stay within the cap. Account for failed paid calls and release unused reservations safely.",
+      "related": [
+        4,
+        26
+      ]
+    },
+    {
+      "id": 32,
+      "title": "Score the paper search against the graded set",
+      "status": "Now",
+      "frames": [
+        "6",
+        "12",
+        "1b",
+        "11"
+      ],
+      "steps": [
+        "Graded pool",
+        "Search results",
+        "Recall and ranking quality"
+      ],
+      "why": "Establish the search baseline before changing ranking in #33.",
+      "check": "Use the frozen 60-paper household energy set for ranking. Report recall and nDCG at a stated cutoff. Keep the separate field screening pilot in #66 distinct. Save the query, result order and version for comparison.",
+      "related": [
+        33,
+        66,
+        44
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Existing solutions search",
+      "status": "Now",
+      "frames": [
+        "1b",
+        "1c",
+        "3a",
+        "4",
+        "4a",
+        "5a"
+      ],
+      "steps": [
+        "Verified gap",
+        "External search",
+        "Feature evidence",
+        "Writer and judge"
+      ],
+      "why": "Replace the empty comparison adapter. Test whether farm tools already handle live weather alongside manuals.",
+      "check": "Search newer papers, apps and repositories. Keep dated evidence for each claimed capability, checked links and coverage by source. Separate unsearched, failed, empty and matched responses. Refresh stale results. Never infer novelty from zero hits. Hold unsupported comparisons out of publication.",
+      "related": [
+        46,
+        29,
+        9
+      ]
+    },
+    {
+      "id": 29,
+      "title": "The retrieval chain: chunks, embeddings, and what the writer reads",
+      "status": "Now",
+      "frames": [
+        "1b",
+        "3a",
+        "4",
+        "4a"
+      ],
+      "steps": [
+        "Quote position",
+        "Nearby passages",
+        "Method and results",
+        "Writer"
+      ],
+      "why": "Give the writer enough evidence to explain what the authors actually tried.",
+      "check": "Start with neighbouring paragraphs, title and abstract. On the same 20 gaps compare sentence alone, nearby context, full paper and combined keyword and semantic retrieval. Keep retrieval within the cited paper, respect storage licences and measure unsupported claims, time and cost before adopting embeddings.",
+      "related": [
+        10,
+        16
+      ]
+    },
+    {
+      "id": 16,
+      "title": "The judge exam and the switch rule",
+      "status": "Now",
+      "frames": [
+        "4a",
+        "12",
+        "1a",
+        "1b",
+        "1c",
+        "3a",
+        "4"
+      ],
+      "steps": [
+        "Draft and sources",
+        "Binary checks",
+        "Owner comparison",
+        "Release decision"
+      ],
+      "why": "Test whether independent yes or no answers expose failures better than a single score.",
+      "check": "Keep the 18 existing labels for development. Test on 20 fresh frozen owner decisions. Give the judge the summary, exact quote, draft, context and comparisons. Record one boolean per criterion with evidence and a reason. A NO blocks that version. Missing answers stay pending. Compare with the score baseline and require at least 17 agreements and zero false approvals before considering #22.",
+      "related": [
+        22,
+        12,
+        29
+      ]
+    },
+    {
+      "id": 46,
+      "title": "Check every link an idea shows, not only the paper link",
+      "status": "Now",
+      "frames": [
+        "1b",
+        "1c",
+        "4",
+        "5a",
+        "5c"
+      ],
+      "steps": [
+        "Comparison sources",
+        "Link verification",
+        "Proposal and PDF"
+      ],
+      "why": "Check all addresses students can follow, including comparison links.",
+      "check": "Check the destination as well as reachability. Distinguish a temporary outage from a dead address. If removing a source leaves a claim unsupported, hold that claim and recheck the proposal before release.",
+      "related": [
+        10,
+        8
+      ]
+    },
+    {
+      "id": 44,
+      "title": "Name the numbers a run already holds, in the words an interviewer uses",
+      "status": "Now",
+      "frames": [
+        "3",
+        "6",
+        "12",
+        "7"
+      ],
+      "steps": [
+        "Run steps",
+        "Call costs",
+        "Run metrics"
+      ],
+      "why": "Expose latency, spending and useful yield from recorded runs.",
+      "check": "Report the cost per approved idea, including wasted calls. For zero approvals report the spend and no ratio. Separate retrieval quality from judge agreement.",
+      "related": [
+        4,
+        32,
+        16
+      ]
+    },
+    {
+      "id": 33,
+      "title": "Rank the papers a search returns by meaning",
+      "status": "Depends",
+      "frames": [
+        "1b",
+        "6",
+        "12",
+        "3a"
+      ],
+      "steps": [
+        "Title and abstract",
+        "Ranking",
+        "Screening order"
+      ],
+      "why": "Measure ranking against the baseline from #32 first.",
+      "check": "Compare keyword, semantic and combined ordering on the same pool with the same cutoff. Save the embedding model version and cost. Check that relevant papers reach the screening budget earlier.",
+      "related": [
+        32,
+        66,
+        9
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Merge gaps that repeat",
+      "status": "Depends",
+      "frames": [
+        "1b",
+        "3",
+        "3a",
+        "4"
+      ],
+      "steps": [
+        "Verified quotes",
+        "Equivalent gaps",
+        "Proposal citations"
+      ],
+      "why": "Group equivalent opportunities across runs. The planned vector approach follows #33.",
+      "check": "Compare the actual missing capability and affected user, beyond similarity of paper topics. Preserve every verified citation, keep distinct gaps separate and recheck additions to published proposals. Test a repeated gap across two runs.",
+      "related": [
+        33,
+        54,
+        10
+      ]
+    },
+    {
+      "id": 31,
+      "title": "The phrase lifecycle: counters, the off switch, and the replacement",
+      "status": "Depends",
+      "frames": [
+        "6",
+        "1b",
+        "1c",
+        "3",
+        "3a"
+      ],
+      "steps": [
+        "Phrase history",
+        "Yield counters",
+        "Replacement",
+        "Search"
+      ],
+      "why": "Use the field decisions from #66 to explain why a query stopped producing useful results.",
+      "check": "Track unique papers, off-topic decisions, verified quotes, approved yield and spend. Distinguish outages and unexamined candidates from poor relevance. Give replacements their own search window and parent reference. Bound retries and record the stop reason.",
+      "related": [
+        66,
+        32
+      ]
+    },
+    {
+      "id": 22,
+      "title": "Publish without the review queue, once the judge is trusted",
+      "status": "Depends",
+      "frames": [
+        "4a",
+        "1c",
+        "3a",
+        "5b",
+        "7",
+        "8"
+      ],
+      "steps": [
+        "Exam result",
+        "Release switch",
+        "Publication",
+        "Export"
+      ],
+      "why": "Keep automatic publication disabled during the binary trial. This depends on #16.",
+      "check": "For the binary trial, replace score bands with all mandatory answers YES, a passing exam for this provider and version, and an explicit switch. Missing evidence or a failed exam prevents automatic release. Preserve owner review and audit records. Test that switching off restores manual routing.",
+      "related": [
+        16,
+        26
+      ]
+    },
+    {
+      "id": 26,
+      "title": "One transaction per proposal, so a watched run keeps what it finished",
+      "status": "Now",
+      "frames": [
+        "1a",
+        "1c",
+        "3",
+        "5b",
+        "7"
+      ],
+      "steps": [
+        "Write draft",
+        "Commit complete proposal",
+        "Progress event"
+      ],
+      "why": "Keep finished proposals when a later candidate fails.",
+      "check": "Force failure on the second idea. The first persists exactly once. A committed draft still needs publication approval.",
+      "related": [
+        22,
+        27,
+        64
+      ]
+    },
+    {
+      "id": 27,
+      "title": "The replay of a recorded run",
+      "status": "Later",
+      "frames": [
+        "5b",
+        "5c",
+        "8",
+        "3",
+        "7"
+      ],
+      "steps": [
+        "Run steps",
+        "Sanitised recording",
+        "Replay screen"
+      ],
+      "why": "Show a real recorded run to visitors without requiring a key.",
+      "check": "Replay steps and failures in recorded order with no model calls, private keys or visitor grading. Identify the recording as a replay.",
+      "related": [
+        26,
+        44
+      ]
+    },
+    {
+      "id": 30,
+      "title": "The catalog as a read-only MCP server",
+      "status": "Later",
+      "frames": [
+        "8",
+        "7",
+        "4",
+        "3"
+      ],
+      "steps": [
+        "Assistant",
+        "Read-only tools",
+        "Published catalog"
+      ],
+      "why": "Expose approved ideas to an external assistant.",
+      "check": "A query returns published records and their quotes only. No write or paid discovery tool is exposed.",
+      "related": [
+        19,
+        14
+      ]
+    },
+    {
+      "id": 20,
+      "title": "Runbooks for the procedures you run by hand",
+      "status": "Now",
+      "frames": [
+        "7",
+        "1a",
+        "1c",
+        "5a"
+      ],
+      "steps": [
+        "Local commands",
+        "Deployment",
+        "Recovery"
+      ],
+      "why": "Document routine operations where a future maintainer can find them.",
+      "check": "Walk through setup, approval, export, deploy and recovery from a failed build using the instructions.",
+      "related": [
+        14,
+        56
+      ]
+    },
+    {
+      "id": 41,
+      "title": "The exam: score a model's research domain against arXiv's own label",
+      "status": "Later",
+      "frames": [
+        "10",
+        "12",
+        "3"
+      ],
+      "steps": [
+        "Author category",
+        "Model prediction",
+        "Agreement"
+      ],
+      "why": "Measure research category predictions separately from the field screen.",
+      "check": "Preserve the author-derived label in production. Report mismatches without treating this as the energy relevance test.",
+      "related": [
+        50,
+        66
+      ]
+    },
+    {
+      "id": 18,
+      "title": "Clustering and the emerging label",
+      "status": "Parked",
+      "frames": [
+        "6",
+        "12"
+      ],
+      "steps": [
+        "Topic groups",
+        "Trend estimate"
+      ],
+      "why": "Outside the current scope. A publication count cannot establish an open gap.",
+      "check": "Revisit only after a product decision and a credible evaluation method for the label.",
+      "related": [
+        32
+      ]
+    },
+    {
+      "id": 61,
+      "title": "The saved list, once Fynd has accounts",
+      "status": "Parked",
+      "frames": [
+        "5",
+        "5a"
+      ],
+      "steps": [
+        "Account",
+        "Saved ideas",
+        "Cross-device access"
+      ],
+      "why": "Wait for accounts. The existing PDF export remains the way to keep an idea.",
+      "check": "Reconsider only when users can recover their saved list across devices.",
+      "related": [
+        17
+      ]
+    },
+    {
+      "id": 58,
+      "title": "A reader reports a bad idea in two clicks",
+      "status": "Done",
+      "frames": [
+        "5a",
+        "5c",
+        "4"
+      ],
+      "steps": [
+        "Proposal",
+        "Reader feedback"
+      ],
+      "why": "Readers can report a bad idea.",
+      "check": "Check the two-click fault list.",
+      "related": [
+        17
+      ]
+    },
+    {
+      "id": 56,
+      "title": "Give the tests a database of their own",
+      "status": "Done",
+      "frames": [
+        "3",
+        "7"
+      ],
+      "steps": [
+        "Test setup",
+        "Isolated database"
+      ],
+      "why": "Keep tests separate from production data.",
+      "check": "Check TEST_DATABASE_URL before tests.",
+      "related": [
+        2
+      ]
+    },
+    {
+      "id": 54,
+      "title": "One paper gives one idea per run, and keeps the rest for later",
+      "status": "Done",
+      "frames": [
+        "1a",
+        "3",
+        "1b"
+      ],
+      "steps": [
+        "Paper",
+        "Saved quotes",
+        "One kept idea"
+      ],
+      "why": "Preserve unused quotes for later runs.",
+      "check": "Verify one kept idea per paper per run.",
+      "related": [
+        9
+      ]
+    },
+    {
+      "id": 50,
+      "title": "Keep arXiv's own name on a paper, and browse by a shelf",
+      "status": "Done",
+      "frames": [
+        "10",
+        "3",
+        "5a"
+      ],
+      "steps": [
+        "arXiv category",
+        "Research area",
+        "Filter"
+      ],
+      "why": "Map author categories to readable research areas.",
+      "check": "Check the fallback for unmapped categories.",
+      "related": [
+        41
+      ]
+    },
+    {
+      "id": 23,
+      "title": "A failed discovery run leaves no record of itself",
+      "status": "Done",
+      "frames": [
+        "1c",
+        "3"
+      ],
+      "steps": [
+        "Failed run",
+        "Failure record"
+      ],
+      "why": "Record failed discovery attempts.",
+      "check": "Inspect the stored reason.",
+      "related": [
+        44
+      ]
+    },
+    {
+      "id": 19,
+      "title": "The Next.js front end and the JSON export",
+      "status": "Done",
+      "frames": [
+        "5",
+        "5a",
+        "7",
+        "8"
+      ],
+      "steps": [
+        "Published rows",
+        "JSON",
+        "Next.js"
+      ],
+      "why": "Serve the static catalog.",
+      "check": "Check exported data against approved records.",
+      "related": [
+        14
+      ]
+    },
+    {
+      "id": 17,
+      "title": "Take an idea away as a PDF",
+      "status": "Done",
+      "frames": [
+        "5a",
+        "4"
+      ],
+      "steps": [
+        "Proposal",
+        "Print view",
+        "PDF"
+      ],
+      "why": "Take one proposal to a supervisor.",
+      "check": "Check that sources survive printing.",
+      "related": [
+        61
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Admin review screen",
+      "status": "Done",
+      "frames": [
+        "1a",
+        "5",
+        "4"
+      ],
+      "steps": [
+        "Queue",
+        "Owner review",
+        "Decision"
+      ],
+      "why": "Review drafts before release.",
+      "check": "Verify an approval and a rejection.",
+      "related": [
+        16
+      ]
+    },
+    {
+      "id": 14,
+      "title": "Push to the host, and the first public deploy",
+      "status": "Done",
+      "frames": [
+        "7",
+        "8",
+        "1"
+      ],
+      "steps": [
+        "Static build",
+        "Vercel"
+      ],
+      "why": "Deploy the public catalog.",
+      "check": "Check the public home and detail pages.",
+      "related": [
+        19
+      ]
+    },
+    {
+      "id": 13,
+      "title": "The catalog pages",
+      "status": "Done",
+      "frames": [
+        "5",
+        "5a",
+        "4"
+      ],
+      "steps": [
+        "Feed",
+        "Field page",
+        "Detail"
+      ],
+      "why": "Browse published proposals.",
+      "check": "Check the two filters.",
+      "related": [
+        19
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Judge scoring and routing",
+      "status": "Done",
+      "frames": [
+        "1a",
+        "4",
+        "12"
+      ],
+      "steps": [
+        "Proposal",
+        "Score",
+        "Queue"
+      ],
+      "why": "Historical implementation of numeric scoring.",
+      "check": "Keep as the baseline for #16.",
+      "related": [
+        16
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Write the proposal, and the domains table",
+      "status": "Done",
+      "frames": [
+        "1a",
+        "4",
+        "3"
+      ],
+      "steps": [
+        "Verified quote",
+        "Writer",
+        "Proposal"
+      ],
+      "why": "Generate the proposal fields.",
+      "check": "Check the writer inputs before extending context.",
+      "related": [
+        29
+      ]
+    },
+    {
+      "id": 8,
+      "title": "The four free checks, in order",
+      "status": "Done",
+      "frames": [
+        "2",
+        "1a",
+        "1c"
+      ],
+      "steps": [
+        "Date",
+        "Quote",
+        "Title",
+        "Link"
+      ],
+      "why": "Verify the source in code.",
+      "check": "Check which failure drops a quote or a paper.",
+      "related": [
+        46
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Gap sentences into quotes",
+      "status": "Done",
+      "frames": [
+        "1a",
+        "2",
+        "3"
+      ],
+      "steps": [
+        "Paper text",
+        "Exact sentence",
+        "Quote"
+      ],
+      "why": "Extract and locate the authors’ words.",
+      "check": "Reject invented sentences.",
+      "related": [
+        29
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Full text fetch",
+      "status": "Done",
+      "frames": [
+        "1a",
+        "1c",
+        "7"
+      ],
+      "steps": [
+        "Paper",
+        "Open copy",
+        "Parsed text"
+      ],
+      "why": "Read an open full-text copy.",
+      "check": "Distinguish unreadable and unreachable papers.",
+      "related": [
+        7
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Paper search adapter",
+      "status": "Done",
+      "frames": [
+        "1a",
+        "6",
+        "10"
+      ],
+      "steps": [
+        "Saved query",
+        "arXiv",
+        "Metadata"
+      ],
+      "why": "Find papers through the search adapter.",
+      "check": "Verify metadata parsing.",
+      "related": [
+        66
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Cost logging and the hard ten pound cap",
+      "status": "Done",
+      "frames": [
+        "3",
+        "1c",
+        "7"
+      ],
+      "steps": [
+        "Paid calls",
+        "Monthly spend"
+      ],
+      "why": "Record model costs and cap spending.",
+      "check": "Concurrent spending remains open in #64.",
+      "related": [
+        64
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Walking skeleton through both seams",
+      "status": "Done",
+      "frames": [
+        "1",
+        "9"
+      ],
+      "steps": [
+        "Discovery",
+        "Publication"
+      ],
+      "why": "Connect the first end-to-end run.",
+      "check": "See the historical MVP.",
+      "related": [
+        2
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Project skeleton and the database schema",
+      "status": "Done",
+      "frames": [
+        "3",
+        "7"
+      ],
+      "steps": [
+        "Project setup",
+        "Migrations"
+      ],
+      "why": "Create the initial database schema.",
+      "check": "Verify repeatable migrations.",
+      "related": [
+        56
+      ]
+    },
+    {
+      "id": 1,
+      "title": "Spec: Fynd v1, the catalog and the discovery pipeline",
+      "status": "Done",
+      "frames": [
+        "1",
+        "3",
+        "5",
+        "7"
+      ],
+      "steps": [
+        "Product goals",
+        "Discovery",
+        "Catalog"
+      ],
+      "why": "Original product specification.",
+      "check": "Use the dated decisions for subsequent changes.",
+      "related": [
+        3
+      ]
+    }
+  ]
+}
+</script>
+<script>
+const get=id=>document.getElementById(id);
+const {frames,issues}=JSON.parse(get('snapshot').textContent);
+const groups={Next:'Suggested next',Now:'Open work',Depends:'Dependencies to check',Later:'Later work',Parked:'Parked',Done:'Closed'};
+const byId=new Map(issues.map(issue=>[issue.id,issue]));
+const make=(type,text)=>{const node=document.createElement(type);node.textContent=text;return node};
+for(const [key,name] of Object.entries(frames).sort(([a],[b])=>a.localeCompare(b,'en',{numeric:true}))) get('frame').add(new Option(key+' · '+name,key));
+function ticketLink(issue){
+ const link=make('a',issue.title);link.prepend(make('b','#'+issue.id+' '));link.href='#'+issue.id;
+ link.onclick=event=>{if(!event.ctrlKey&&!event.metaKey){event.preventDefault();openTicket(issue.id)}};
+ return link;
+}
+function showFrame(issue,key){
+ const url='pipeline-review.html#f'+key;
+ get('preview').src='pipeline-review.html?embed=1#f'+key;
+ get('full').href=url;get('label').textContent=key+' / '+frames[key];
+ for(const button of get('frames').children){
+  const active=button.dataset.key===key;button.classList.toggle('active',active);button.setAttribute('aria-pressed',active);
+ }
+}
+function showIssue(issue){
+ get('tag').textContent='#'+issue.id+'   /   '+groups[issue.status];
+ get('title').textContent=issue.title;get('why').textContent=issue.why;
+ get('github').href='https://github.com/deshanekanayaka/fynd/issues/'+issue.id;
+ get('check').replaceChildren(make('strong','What to verify  '),issue.check);
+ get('path').replaceChildren();
+ issue.steps.forEach((step,n)=>{if(n)get('path').append(make('i','→'));get('path').append(make('span',step))});
+ get('frames').replaceChildren();
+ for(const key of issue.frames){
+  const button=make('button',key+' · '+frames[key]);button.dataset.key=key;
+  button.onclick=()=>showFrame(issue,key);get('frames').append(button);
+ }
+ showFrame(issue,get('frame').value||issue.frames[0]);
+ get('related').replaceChildren(...issue.related.map(n=>ticketLink(byId.get(n))));
+}
+function render(preferred){
+ const term=get('search').value.trim().toLowerCase().replace(/^#/,'');
+ const status=get('status').value, key=get('frame').value;
+ const matches=issues.filter(i=>(status==='all'||(status==='done')===(i.status==='Done'))&&(!key||i.frames.includes(key))&&
+ (term.match(/^\d+$/)?String(i.id)===term:[i.title,i.why,i.check,...i.steps,...i.frames.map(f=>frames[f])].join(' ').toLowerCase().includes(term)));
+ const active=matches.find(i=>i.id===preferred)||matches[0];
+ get('count').textContent=matches.length?matches.length+' matching · 27 Dec 2026':'No matches. Change the filters.';
+ get('list').replaceChildren();get('detail').hidden=!active;
+ for(const [status,label] of Object.entries(groups)){
+  const rows=matches.filter(i=>i.status===status);if(!rows.length)continue;
+  get('list').append(make('small',label));
+  for(const issue of rows){const link=ticketLink(issue);if(issue===active)link.setAttribute('aria-current','page');get('list').append(link)}
+ }
+ if(active)showIssue(active);
+ return active;
+}
+function openTicket(id){
+ const issue=byId.get(id)||issues[0];
+ if(!get('list').querySelector('a[href="#'+issue.id+'"]')){
+  get('search').value='';get('frame').value='';get('status').value=issue.status==='Done'?'done':'open';
+ }
+ render(issue.id);if(location.hash!=='#'+issue.id)history.pushState(null,'','#'+issue.id);
+ get('list').querySelector('[aria-current]').scrollIntoView({block:'nearest'});window.scrollTo(0,0);
+}
+for(const id of ['search','status','frame'])get(id).oninput=()=>{const active=render();if(active)history.replaceState(null,'','#'+active.id);get('list').scrollTop=0};
+onpopstate=()=>openTicket(Number(location.hash.slice(1)));onpopstate();
+</script></body></html>

@@ -4,6 +4,56 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-27 — Two journeys and a trial of binary judgments
+
+[Browse the system design](../diagrams/pipeline-review.html) or edit the
+[Excalidraw board](../../system-design.excalidraw). Frame 1 is the overview. Read 1a–1c
+for internal discovery and 5a–5c for the student journey. Each set separates today's
+successful path, the proposed path and recovery. Frame 3 shows the database, 3a the
+proposed additions and 4a the binary checks. The [ticket board](tickets.excalidraw)
+compares options in R1–R4. The browser copy is a static snapshot.
+
+Browsing reads an approved export. A field click costs nothing. Discovery is a separate owner
+action today. A later visitor request needs an explicit start after the estimate. The same
+checks apply to both. Store reusable field meanings with their versions and permitted abstracts
+with the papers so pending work can resume. Neither belongs on the public page by default.
+
+**What changes when we implement the open tickets**
+
+- [66](https://github.com/deshanekanayaka/fynd/issues/66), 32, 33 and 31 — test a mandatory
+  field word against concept queries on pooled results. Record a decision per paper, field and
+  definition version. Recover missing context before asking. Track unexamined candidates
+  separately. Give replacement phrases a fresh search window. Measure missed papers as well
+  as wasted reads. The existing household energy ranking set answers a narrower question.
+- [29](https://github.com/deshanekanayaka/fynd/issues/29) and 9 — start with neighbouring
+  paragraphs, compare the other three inputs in R2, and keep context tied to the paper.
+  Merge equivalent opportunities before drafting. Retain each source and recheck any new
+  claim before adding it to a published idea.
+- [10](https://github.com/deshanekanayaka/fynd/issues/10) and 46 — distinguish unsearched,
+  failed, empty and matched results for each source. Save dated evidence for individual
+  features. A link alone cannot establish a shortcoming. A draft can compare itself with
+  the original paper while external evidence is missing. Hold it out of publication until
+  the required comparison is supported.
+- [16](https://github.com/deshanekanayaka/fynd/issues/16) and 22 — trial one yes/no answer
+  for each independent criterion in 4a. Split compound questions into individual checks.
+  Pass the judge the draft, exact quote, summary, context and dated comparisons. Code verifies
+  dates, identities, links and quote positions. For each model judgment save the criterion,
+  boolean, reason, evidence references and model and prompt versions. Code requires every
+  mandatory check to pass. A missing result leaves the draft pending. A NO blocks that
+  version. Recheck affected claims after a revision. Keep owner review during the trial.
+
+The hypothesis is that binary answers make failures easier to explain. More mandatory checks
+could also reject more good ideas. Compare both kinds of error on fresh owner labels. Keep
+the 18 examples graded on 26 December as development data. The running prompt and threshold of four,
+and the experimental checklist at six, are historical baselines for this trial. Neither score
+is a binary result. The old score band in issue 22 has no role in the proposed routing.
+
+Cost to change later is moderate. Preserve historic scores and add versioned verdicts before
+changing the queue, publication checks, evaluation command or dashboards. No runtime change
+is part of this design entry.
+
+---
+
 ## 2026-12-27: Nobody but the owner grades anything, so the visitor labels go
 
 FR35 asked a visitor watching a run to judge one sentence out of a paper: a real gap, too broad,
