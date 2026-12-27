@@ -274,9 +274,16 @@ def discover_run(problem_domain: str) -> int:
         if count:
             print(f"  {name}: {count}")
     kept = summary.step_counts["proposals"] - summary.step_counts["rejected"]
+    papers = summary.step_counts["papers_with_ideas"]
     print(
         f"{kept} ideas are queued and {summary.step_counts['rejected']} were "
         "rejected. Read the queued ones with `fynd queue`."
+    )
+    # How many papers those ideas came from, because on 25 December four of
+    # them came from one paper and the summary said nothing about it.
+    print(
+        f"The {kept} queued {'idea' if kept == 1 else 'ideas'} came from "
+        f"{papers} {'paper' if papers == 1 else 'papers'}."
     )
     print(f"{summary.spent_this_month_gbp:.4f} pounds spent this month so far.")
     return 0

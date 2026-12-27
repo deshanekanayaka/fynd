@@ -13,7 +13,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from fynd import checks, quotes
-from fynd.adapters import Adapters, Gap, ModelCost
+from fynd.adapters import Adapters, Gap, ModelCost, Paper
 from fynd.domains import OTHER, RESEARCH_DOMAINS, research_domain_for
 from fynd.models import EmptyAnswer, PaidCallFailed
 
@@ -227,34 +227,103 @@ def search_since(
 
 
 def stored_gaps(
-    connection: psycopg.Connection, paper_id: str
+    connection: psycopg.Connection, paper_id: str, problem_domain: str
 ) -> list[tuple[str, Gap]]:
-    """Read the quotes a paper already carries and no proposal has used.
+    """Read the quotes a paper carries, in this field, that no proposal used.
 
     A run that stopped at one of its two stops left papers with quotes and no
     proposal. Reading them back saves a full text fetch and a paid call, and
     it is the reason the quotes were stored at all.
 
+    The field comes from the run that made the quote, because a paper carries
+    no field of its own and one paper can be found by two fields. An idea
+    takes the field of the run that writes it, so a sentence quoted while
+    searching agriculture must not become a finance idea.
+
     Args:
         connection: The connection the work rides on.
         paper_id: The paper to read quotes for.
+        problem_domain: The field this run is searching in.
 
     Returns:
-        One pair of quote id and gap for each unused quote, oldest first.
+        One pair of quote id and gap for each unused quote, oldest first. The
+        order is the run that made the quote, because a quote id is random.
     """
     rows = connection.execute(
         """
         SELECT quotes.id, quotes.sentence, quotes.paper_section
         FROM quotes
+        JOIN discovery_runs ON discovery_runs.id = quotes.discovery_run_id
         LEFT JOIN proposal_quotes ON proposal_quotes.quote_id = quotes.id
-        WHERE quotes.paper_id = %s AND proposal_quotes.quote_id IS NULL
-        ORDER BY quotes.id
+        WHERE quotes.paper_id = %s
+          AND discovery_runs.problem_domain = %s
+          AND proposal_quotes.quote_id IS NULL
+        ORDER BY discovery_runs.started_at, quotes.id
         """,
-        (paper_id,),
+        (paper_id, problem_domain),
     ).fetchall()
     return [
         (quote_id, Gap(sentence=sentence, paper_section=paper_section))
         for quote_id, sentence, paper_section in rows
+    ]
+
+
+def papers_with_stored_gaps(
+    connection: psycopg.Connection, problem_domain: str
+) -> list[tuple[str, Paper]]:
+    """Papers this field has quoted and not finished, oldest quote first.
+
+    One paper gives one idea per run, so a paper whose limitations section
+    listed five of them leaves four sentences behind. Those sentences cost a
+    paid call and are stored, so the next run writes them before it pays to
+    read anything new.
+
+    The field is read off the run that made the quote, because a paper
+    carries no field of its own and an idea takes the field of the run that
+    wrote it. Without that join, a sentence quoted in agriculture would
+    become an idea in finance.
+
+    Args:
+        connection: The connection the work rides on.
+        problem_domain: The field this run is searching in.
+
+    Returns:
+        One pair of paper id and paper for each paper with an unused quote,
+        the paper whose first quote is oldest first.
+    """
+    rows = connection.execute(
+        """
+        SELECT papers.id, papers.source_id, papers.title, papers.authors,
+               papers.year, papers.url, papers.category
+        FROM quotes
+        JOIN discovery_runs ON discovery_runs.id = quotes.discovery_run_id
+        JOIN papers ON papers.id = quotes.paper_id
+        LEFT JOIN proposal_quotes ON proposal_quotes.quote_id = quotes.id
+        WHERE discovery_runs.problem_domain = %s
+          AND proposal_quotes.quote_id IS NULL
+          AND NOT (papers.outcome = ANY(%s))
+          -- A paper nobody could read, or whose link was dead, waits the
+          -- RETRY_AFTER_DAYS the fresh path gives it. Without this line the
+          -- stored quotes would walk it straight past its own retry date.
+          AND (papers.retry_after IS NULL OR papers.retry_after <= now())
+        GROUP BY papers.id
+        ORDER BY min(discovery_runs.started_at)
+        """,
+        (problem_domain, list(SETTLED_OUTCOMES)),
+    ).fetchall()
+    return [
+        (
+            paper_id,
+            Paper(
+                source_id=source_id,
+                title=title,
+                authors=tuple(authors),
+                year=year,
+                url=url,
+                category=category,
+            ),
+        )
+        for paper_id, source_id, title, authors, year, url, category in rows
     ]
 
 
@@ -473,6 +542,11 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
         # written is ever lost. The two counters below say how that total
         # splits.
         "proposals": 0,
+        # How many papers gave this run an idea it kept. One paper gives one
+        # idea per run, so on a healthy run this equals the ideas. It is in
+        # the summary because the run of 25 December wrote four ideas off one
+        # paper and nothing in the record said so. (issue 54)
+        "papers_with_ideas": 0,
         # Proposals the judge scored below LOWEST_SCORE_KEPT, each one stored
         # with the judge's words as its reject reason.
         "rejected": 0,
@@ -609,13 +683,26 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
         step_counts["papers"] = len(fresh_papers)
         step_counts["skipped"] = skipped
 
+        # Papers an earlier run in this field quoted and did not finish.
+        # Their sentences are paid for and stored, so this run writes them
+        # before it pays to read anything new. Read after the search and not
+        # before it, because the search fills in a category the paper's row
+        # was missing, and the loop below reads the category off this copy.
+        # A paper the search just found is already in the list above.
+        # (issue 54)
+        waiting = [
+            (paper_id, paper)
+            for paper_id, paper in papers_with_stored_gaps(connection, problem_domain)
+            if paper_id not in seen
+        ]
+
         # Steps 2 to 9 run one paper at a time, and not one step at a time.
         # The goal stop can only fire first if a proposal is finished before
         # the next paper is read, and a visitor watching the run sees the
         # first proposal while the rest are still being read.
         readable = 0
         attempted = 0
-        for paper_id, paper in fresh_papers:
+        for paper_id, paper in [*waiting, *fresh_papers]:
             if kept_proposals >= PROPOSAL_LIMIT:
                 # The goal stop. The run has what it came for.
                 step_counts["capped"] = 1
@@ -637,7 +724,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
             # Quotes this paper already carries, from an earlier run that
             # stopped before it used them. Reusing them skips a fetch and a
             # paid call, which is the whole point of storing them.
-            gaps = stored_gaps(connection, paper_id)
+            gaps = stored_gaps(connection, paper_id, problem_domain)
 
             # Check 1 of the four, which sits here and not with the other
             # three below because it is the only one that needs no words. The
@@ -655,6 +742,11 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
             end("passed", {"year": paper.year})
 
             if gaps:
+                # Counted like a paper the run read, because the safety net
+                # asks how many papers this run worked on and the steps below
+                # cost the same whether the sentences were read today or
+                # stored by an earlier run.
+                readable += 1
                 begin("find_gap_sentences", paper_id=paper_id)
                 end("reused", {"quotes": len(gaps)})
             else:
@@ -866,11 +958,22 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 step_counts["capped_by_money"] = 1
                 break
 
+            # Ideas this paper has given the run. One is the limit: a paper
+            # whose limitations section lists five of them would otherwise
+            # fill the run on its own, which is what arXiv 2601.02065 did on
+            # 25 December. Its other sentences stay stored, and a later run
+            # writes them without paying to read the paper again. A rejected
+            # proposal is not an idea, so the paper's next sentence still
+            # gets its turn. (issue 54)
+            ideas_from_this_paper = 0
+
             # Steps 6 to 9 run once per gap, because one gap becomes one
             # proposal.
             for quote_id, gap in gaps:
                 if kept_proposals >= PROPOSAL_LIMIT:
                     step_counts["capped"] = 1
+                    break
+                if ideas_from_this_paper:
                     break
 
                 # 6. Find what already exists. This runs before the proposal
@@ -1014,11 +1117,15 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                                 solution.kind,
                             ),
                         )
-                    # The paper paid off, so a later run leaves it alone.
-                    connection.execute(
-                        "UPDATE papers SET outcome = 'used' WHERE id = %s",
-                        (paper_id,),
-                    )
+                    # The paper is settled only once every sentence it gave
+                    # has a proposal. 'used' is a settled outcome, so writing
+                    # it here with sentences still unread would shut the
+                    # paper for good and throw away work already paid for.
+                    if not stored_gaps(connection, paper_id, problem_domain):
+                        connection.execute(
+                            "UPDATE papers SET outcome = 'used' WHERE id = %s",
+                            (paper_id,),
+                        )
                 end(
                     "rejected" if rejected else "queued",
                     {
@@ -1033,6 +1140,13 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                     step_counts["rejected"] += 1
                 else:
                     kept_proposals += 1
+                    # Counted before the paper's own count goes up, so the
+                    # number stays a count of papers. Incrementing it per
+                    # kept idea would make it equal the ideas, and on the run
+                    # of 25 December it would have said four papers.
+                    if ideas_from_this_paper == 0:
+                        step_counts["papers_with_ideas"] += 1
+                    ideas_from_this_paper += 1
                 # Counted after the savepoint, for the reason the search step
                 # gives above: a count of rows the transaction threw away is
                 # worse than no count.
