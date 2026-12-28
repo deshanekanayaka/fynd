@@ -1,10 +1,12 @@
 <h1 align="center">Fynd</h1>
 
-<h3 align="center">Find a final-year software project you can explain to your supervisor.</h3>
+<h3 align="center">We find a real, unsolved problem inside a research paper,<br>and hand you the blueprint to build the solution.</h3>
 
 <p align="center">
-  Browse project ideas with the exact passage from a research paper, a plain-English
-  explanation and a starting point for your build. Take the proposal away as a PDF.
+  A computer science student has about three weeks to get a final-year project approved.
+  The hard part is not the code. The hard part is finding a problem that is real, still open,
+  and small enough for one person to solve in six months. Researchers already wrote those
+  problems down, in their own papers. Fynd goes and gets them.
 </p>
 
 <p align="center">
