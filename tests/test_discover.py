@@ -500,6 +500,43 @@ def test_a_run_stops_when_the_month_has_already_spent_the_cap(
     assert round(summary.spent_this_month_gbp - before, 2) == decimal.Decimal("1.00")
 
 
+def test_a_spent_month_buys_no_field_screen_either(
+    seeded, bookkeeping, tmp_path, monkeypatch
+):
+    # The field screen of issue 66 is now the first paid call of the loop, and
+    # it sits in front of the money stop the gap step carries. Without its own
+    # stop a run that starts with the cap already spent would pay to screen
+    # every paper the search offered.
+    monkeypatch.setenv("FYND_MONTHLY_CAP_GBP", "0.50")
+    earlier_run = start_run(bookkeeping, "test-domain")
+    record_cost(
+        bookkeeping,
+        earlier_run,
+        "find_gap_sentences",
+        ModelCost(
+            model="claude-haiku-4-5",
+            tokens_in=11000,
+            tokens_out=600,
+            cost_gbp=decimal.Decimal("1.00"),
+            duration_ms=900,
+        ),
+    )
+
+    summary = discover("test-domain", stubs.adapters(seeded, bookkeeping, tmp_path))
+
+    assert summary.step_counts["capped_by_money"] == 1
+    # No paper was answered about, in either direction, so no screen was paid
+    # for and no relevance row was written.
+    assert summary.step_counts["off_topic"] == 0
+    assert summary.step_counts["unscreened"] == 0
+    screened = bookkeeping.execute(
+        "SELECT count(*) FROM model_calls "
+        "WHERE discovery_run_id = %s AND step = 'check_field'",
+        (summary.run_id,),
+    ).fetchone()
+    assert screened == (0,)
+
+
 def test_a_run_reports_what_the_month_has_spent(seeded, bookkeeping, tmp_path):
     before = spent_this_month(bookkeeping)
 

@@ -150,8 +150,7 @@ def remove_research_domains_off_the_list(connection: psycopg.Connection) -> list
 
 
 def seed(connection: psycopg.Connection) -> tuple[int, int, int]:
-    """Write the launch domains, their queries, their meanings and the
-    research domains.
+    """Write every row a new database needs before a run can start.
 
     Args:
         connection: The connection to write through. The caller owns the

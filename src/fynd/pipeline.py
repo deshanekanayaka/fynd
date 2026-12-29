@@ -782,11 +782,21 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
             # which is the cheapest-first order of the four checks above.
             # Found on 26 December, when eight of eighteen graded ideas sat in
             # a field their paper never mentions.
-            begin("check_field", paper_id=paper_id)
             field_verdict = screen.stored_answer(
                 connection, paper_id, problem_domain, meaning_version
             )
             already_answered = field_verdict is not None
+            if field_verdict is None:
+                # The money stop again, because this is now the first paid
+                # call of the loop and the one below sits behind the fetch. A
+                # run that starts with the cap already spent would otherwise
+                # pay for a screen of every paper it found.
+                spent = spent_this_month(bookkeeping)
+                if spent >= cap:
+                    step_counts["capped"] = 1
+                    step_counts["capped_by_money"] = 1
+                    break
+            begin("check_field", paper_id=paper_id)
             if field_verdict is None:
                 try:
                     field_verdict, cost = adapters.models.is_about_field(
