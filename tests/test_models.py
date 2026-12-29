@@ -1,4 +1,4 @@
-"""The four paid calls, against a fake client.
+"""The five paid calls, against a fake client.
 
 The suite never reaches Anthropic and never spends anything. Every test hands
 the adapter its own client, which records what it was asked for and answers
@@ -332,6 +332,67 @@ def test_a_summary_that_never_arrived_is_a_fault():
     adapter, _ = writing(None, served_by="claude-haiku-4-5")
     with pytest.raises(models.EmptyAnswer):
         adapter.plain_summary(GAP.sentence)
+
+
+# The field screen of issue 66. It goes through the same shared call as the
+# writer, the summary and the judge, so these tests prove only what it is shown
+# and what it hands back.
+
+ENERGY = (
+    "the energy sector in the real world. Generating, storing, moving or using "
+    "electricity, fuel and heat."
+)
+
+
+def screening(is_about: bool, reason: str):
+    """An adapter whose client answers the field screen with this."""
+    client = FakeClient(
+        FakeResponse(
+            models.FieldAnswer(is_about=is_about, reason=reason),
+            FakeUsage(900, 60),
+        )
+    )
+    return models.AnthropicModels(client=client), client
+
+
+def test_the_screen_is_shown_the_field_its_meaning_the_title_and_the_abstract():
+    # The field's name is Fynd's word and not the authors', so the sentence
+    # saying what it means goes in beside it. (27 December)
+    paper = dataclasses.replace(
+        PAPER_ROW,
+        title="Household load forecasting from smart meter readings",
+        abstract="We forecast half-hourly demand for 5,000 homes.",
+    )
+    adapter, client = screening(True, "household electricity demand")
+
+    adapter.is_about_field(paper, "energy", ENERGY)
+
+    sent = client.messages.asked["messages"][0]["content"]
+    assert "FIELD: energy" in sent
+    assert ENERGY in sent
+    assert paper.title in sent
+    assert paper.abstract in sent
+    # The cheap model, because a title and an abstract are the whole input and
+    # this call sits in front of the writer and the judge.
+    assert client.messages.asked["model"] == "claude-haiku-4-5"
+    assert client.messages.asked["output_format"] is models.FieldAnswer
+
+
+def test_a_paper_with_no_abstract_is_screened_on_its_title_alone():
+    # Every paper stored before migration 009 has none, and an empty line
+    # under ABSTRACT reads as a prompt that failed to fill in.
+    adapter, client = screening(False, "no abstract was stored to read")
+
+    verdict, cost = adapter.is_about_field(
+        dataclasses.replace(PAPER_ROW, abstract=None), "energy", ENERGY
+    )
+
+    assert models.NO_ABSTRACT in client.messages.asked["messages"][0]["content"]
+    assert verdict.is_about is False
+    # The answer and the reason always arrive together, because an answer
+    # nobody can read is not evidence.
+    assert verdict.reason == "no abstract was stored to read"
+    assert cost.cost_gbp > 0
 
 
 # The judge of issue 12. It goes through the same shared call as the writer and

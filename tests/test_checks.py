@@ -242,7 +242,7 @@ def test_the_wrong_document_with_no_gap_is_a_title_mismatch(
     )
 
 
-def test_a_paper_that_passed_all_four_checks_is_quoted_before_it_is_used(
+def test_a_paper_that_passed_every_check_is_quoted_before_it_is_used(
     seeded, bookkeeping, tmp_path
 ):
     """The label a run that stops early leaves behind, so the quotes survive."""
@@ -256,6 +256,10 @@ def test_a_paper_that_passed_all_four_checks_is_quoted_before_it_is_used(
     assert steps.index("check_link") < steps.index("write_proposal")
     assert [step for step in steps if step.startswith("check_")] == [
         "check_date",
+        # The field screen of issue 66, which is the fifth check and the only
+        # one that costs money. It runs after the free date check and before
+        # the fetch, so no run pays to read a paper about something else.
+        "check_field",
         "check_quote",
         "check_title",
         "check_link",

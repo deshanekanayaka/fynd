@@ -9,15 +9,22 @@ its row, and a failure record written where the rollback takes it away.
 import dataclasses
 import datetime
 import decimal
+import urllib.error
 
 import pytest
 
 from fynd import stubs
-from fynd.adapters import Gap, JudgeVerdict, ModelCost, for_discovery
+from fynd.adapters import (
+    FieldVerdict,
+    Gap,
+    JudgeVerdict,
+    ModelCost,
+    for_discovery,
+)
 from fynd.arxiv import ArxivPaperSearch
 from fynd.checks import HttpLinkCheck
 from fynd.cli import FETCH_RATE, main, read_queue
-from fynd.models import AnthropicModels, EmptyAnswer
+from fynd.models import AnthropicModels, EmptyAnswer, ModelUnreachable
 from fynd.pipeline import (
     JUDGE_TRIES,
     LOWEST_SCORE_KEPT,
@@ -66,6 +73,10 @@ def test_a_stub_run_stores_one_paper_one_quote_and_one_proposal(
         "link_dead": 0,
         "no_gap": 0,
         "quotes_dropped": 0,
+        # The field screen said yes, so nothing was dropped for being about
+        # something else, and nothing was left unanswered.
+        "off_topic": 0,
+        "unscreened": 0,
         "capped_by_money": 0,
         "proposals": 1,
         # One paper, one idea, which is the rule a run follows now.
@@ -115,6 +126,11 @@ def test_a_run_writes_down_its_own_story(seeded, bookkeeping, tmp_path):
         # verdict. Check 1 needs no words, so it runs before the fetch and
         # before the paid call, and the other three run after them.
         "check_date",
+        # Check 5, which is the first one that costs money: a model says
+        # whether the paper is about the field the run is searching. It runs
+        # after the free date check and before the fetch, so no run pays to
+        # read a paper about something else. (issue 66)
+        "check_field",
         "full_text",
         "find_gap_sentences",
         "check_quote",
@@ -326,6 +342,9 @@ def test_a_failed_run_keeps_its_record_and_nothing_else(seeded, bookkeeping, tmp
         "link_dead": 0,
         "no_gap": 0,
         "quotes_dropped": 0,
+        # The field screen said yes, so the run reached the judge at all.
+        "off_topic": 0,
+        "unscreened": 0,
         # The stub spends nothing, so the month's cap never fires.
         "capped_by_money": 0,
         "proposals": 0,
@@ -479,6 +498,43 @@ def test_a_run_stops_when_the_month_has_already_spent_the_cap(
     # arithmetic does by default, so adding the two in Python rounds the
     # total and an exact comparison fails on a sum that is really equal.
     assert round(summary.spent_this_month_gbp - before, 2) == decimal.Decimal("1.00")
+
+
+def test_a_spent_month_buys_no_field_screen_either(
+    seeded, bookkeeping, tmp_path, monkeypatch
+):
+    # The field screen of issue 66 is now the first paid call of the loop, and
+    # it sits in front of the money stop the gap step carries. Without its own
+    # stop a run that starts with the cap already spent would pay to screen
+    # every paper the search offered.
+    monkeypatch.setenv("FYND_MONTHLY_CAP_GBP", "0.50")
+    earlier_run = start_run(bookkeeping, "test-domain")
+    record_cost(
+        bookkeeping,
+        earlier_run,
+        "find_gap_sentences",
+        ModelCost(
+            model="claude-haiku-4-5",
+            tokens_in=11000,
+            tokens_out=600,
+            cost_gbp=decimal.Decimal("1.00"),
+            duration_ms=900,
+        ),
+    )
+
+    summary = discover("test-domain", stubs.adapters(seeded, bookkeeping, tmp_path))
+
+    assert summary.step_counts["capped_by_money"] == 1
+    # No paper was answered about, in either direction, so no screen was paid
+    # for and no relevance row was written.
+    assert summary.step_counts["off_topic"] == 0
+    assert summary.step_counts["unscreened"] == 0
+    screened = bookkeeping.execute(
+        "SELECT count(*) FROM model_calls "
+        "WHERE discovery_run_id = %s AND step = 'check_field'",
+        (summary.run_id,),
+    ).fetchone()
+    assert screened == (0,)
 
 
 def test_a_run_reports_what_the_month_has_spent(seeded, bookkeeping, tmp_path):
@@ -1039,3 +1095,211 @@ def test_a_sentence_quoted_in_one_field_is_not_an_idea_in_another(
     assert len(stored_gaps(seeded, paper_id, "test-domain")) == len(FIVE_GAPS) - 1
     assert stored_gaps(seeded, paper_id, "a-field-nobody-ran") == []
     assert papers_with_stored_gaps(seeded, "a-field-nobody-ran") == []
+
+
+class NotAboutTheField(stubs.StubModels):
+    """The stub models, except that the screen says no to every paper.
+
+    It counts the calls, because a stored answer must never be paid for twice.
+    """
+
+    def __init__(self):
+        self.screen_calls = 0
+
+    def is_about_field(self, paper, field, meaning):
+        self.screen_calls += 1
+        return (
+            FieldVerdict(
+                is_about=False,
+                reason="the paper is about question answering and names the "
+                "field once as a possible application",
+            ),
+            stubs.FREE,
+        )
+
+
+class UnreachableScreen(stubs.StubModels):
+    """The stub models, except that nothing answers the field question.
+
+    ModelUnreachable and not urllib.error.URLError, because the provider's own
+    connection and timeout errors are httpx errors and URLError never catches
+    them. A test that raised URLError here would pass while a real network
+    blip failed the whole run. (29 December)
+    """
+
+    def is_about_field(self, paper, field, meaning):
+        raise ModelUnreachable("the screen could not be reached")
+
+
+class CountingScreen(FiveGapsEachTime):
+    """A gap finder that also counts how often the field screen was asked."""
+
+    def __init__(self):
+        self.screen_calls = 0
+
+    def is_about_field(self, paper, field, meaning):
+        self.screen_calls += 1
+        return super().is_about_field(paper, field, meaning)
+
+
+RELEVANCE = """
+SELECT problem_domain, meaning_version, is_about, reason, prompt_version
+FROM paper_field_relevance ORDER BY problem_domain, meaning_version
+"""
+
+
+def test_a_paper_about_something_else_gives_the_run_no_idea(
+    seeded, bookkeeping, tmp_path
+):
+    # The bug of 26 December: eight of eighteen published ideas sat in a field
+    # their paper never mentions, because nothing ever asked.
+    models = NotAboutTheField()
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path), models=models
+    )
+
+    summary = discover("test-domain", adapters)
+
+    assert summary.proposal_ids == []
+    assert summary.step_counts["off_topic"] == 1
+    assert summary.step_counts["papers"] == 1
+    # The paper keeps 'pending' and not an outcome of its own. Off-topic is
+    # per field, and the same paper may be about the next field that finds it.
+    assert seeded.execute(
+        "SELECT outcome FROM papers WHERE source_id = 'stub-paper-1'"
+    ).fetchone() == ("pending",)
+    # The answer is stored with its reason, because an answer nobody can read
+    # is not evidence.
+    rows = seeded.execute(RELEVANCE).fetchall()
+    assert len(rows) == 1
+    problem_domain, version, is_about, reason, prompt_version = rows[0]
+    assert (problem_domain, version, is_about) == ("test-domain", 1, False)
+    assert reason != ""
+    assert prompt_version == "stub"
+    # The run's own story says why, so the replay of issue 27 shows the reason
+    # and not only the verdict.
+    outcome, detail = bookkeeping.execute(
+        "SELECT outcome, detail FROM run_steps WHERE discovery_run_id = %s "
+        "AND step = 'check_field'",
+        (summary.run_id,),
+    ).fetchone()
+    assert outcome == "off_topic"
+    assert detail == {"reason": reason}
+
+
+def test_a_stored_answer_is_reused_and_the_model_is_not_paid_twice(
+    seeded, bookkeeping, tmp_path
+):
+    # The screen is a paid call on every paper of every run, so an answer that
+    # was not reused would be bought again every morning.
+    models = CountingScreen()
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path),
+        papers=ManyPapers(1),
+        full_text=WordyPaper(),
+        models=models,
+    )
+
+    first = discover("test-domain", adapters)
+    second = discover("test-domain", adapters)
+
+    # One paper, screened once, and the second run read the stored answer.
+    assert models.screen_calls == 1
+    assert len(first.proposal_ids) == 1
+    assert len(second.proposal_ids) == 1
+    assert bookkeeping.execute(
+        "SELECT outcome FROM run_steps WHERE discovery_run_id = %s "
+        "AND step = 'check_field'",
+        (second.run_id,),
+    ).fetchone() == ("reused",)
+    # One paid call for the screen across both runs, which is what the money
+    # record has to show.
+    assert bookkeeping.execute(
+        "SELECT count(*) FROM model_calls WHERE discovery_run_id = ANY(%s) "
+        "AND step = 'check_field'",
+        ([first.run_id, second.run_id],),
+    ).fetchone() == (1,)
+
+
+def test_a_reworded_field_sentence_makes_the_stored_answer_stale(
+    seeded, bookkeeping, tmp_path
+):
+    # The answer was given against one wording. A reworded sentence is a
+    # different question, so reusing the old answer would be answering a
+    # question nobody asked.
+    models = NotAboutTheField()
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path), models=models
+    )
+
+    discover("test-domain", adapters)
+    bookkeeping.execute(
+        "INSERT INTO field_meanings (problem_domain, version, meaning) "
+        "VALUES ('test-domain', 2, %s)",
+        ("the growing of food in the real world, and keeping livestock",),
+    )
+    discover("test-domain", adapters)
+
+    assert models.screen_calls == 2
+    # Both answers are kept, under the wording each one was given against.
+    assert [
+        (version, is_about)
+        for _, version, is_about, _, _ in seeded.execute(RELEVANCE).fetchall()
+    ] == [(1, False), (2, False)]
+
+
+def test_the_same_paper_is_screened_again_for_another_field(
+    second_field, seeded, bookkeeping, tmp_path
+):
+    # A no for energy says nothing about healthcare, so an answer is reused
+    # for one field and never for another.
+    models = NotAboutTheField()
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path), models=models
+    )
+
+    discover("test-domain", adapters)
+    discover(second_field, adapters)
+
+    assert models.screen_calls == 2
+    assert [
+        problem_domain
+        for problem_domain, _, _, _, _ in seeded.execute(RELEVANCE).fetchall()
+    ] == [second_field, "test-domain"]
+
+
+def test_a_screen_nobody_answered_is_never_read_as_a_pass(
+    seeded, bookkeeping, tmp_path
+):
+    # The same split the fetch step makes: a service that did not answer says
+    # nothing about the paper, and a paper that walked past an unanswered
+    # screen is exactly the paper this check exists to stop.
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path), models=UnreachableScreen()
+    )
+
+    summary = discover("test-domain", adapters)
+
+    assert summary.proposal_ids == []
+    assert summary.step_counts["unscreened"] == 1
+    assert summary.step_counts["off_topic"] == 0
+    # Pending, so the next run asks again, and nothing was stored.
+    assert seeded.execute(
+        "SELECT outcome FROM papers WHERE source_id = 'stub-paper-1'"
+    ).fetchone() == ("pending",)
+    assert seeded.execute(RELEVANCE).fetchall() == []
+    assert bookkeeping.execute(
+        "SELECT outcome FROM run_steps WHERE discovery_run_id = %s "
+        "AND step = 'check_field'",
+        (summary.run_id,),
+    ).fetchone() == ("unscreened",)
+
+
+def test_a_paper_keeps_the_abstract_the_search_sent(seeded, bookkeeping, tmp_path):
+    # Until migration 009 the abstract arrived in the search answer and was
+    # thrown away, so the screen had nothing but a title to read.
+    discover("test-domain", stubs.adapters(seeded, bookkeeping, tmp_path))
+
+    assert seeded.execute(
+        "SELECT abstract FROM papers WHERE source_id = 'stub-paper-1'"
+    ).fetchone() == (stubs.PAPER_ABSTRACT,)

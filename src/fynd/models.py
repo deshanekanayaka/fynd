@@ -1,7 +1,8 @@
 """The paid calls, and what each one costs.
 
-One class stands behind the Models seam, and all four of its calls are real:
-the gap sentences, the writer, the plain summary and the judge.
+One class stands behind the Models seam, and all five of its calls are real:
+the field screen, the gap sentences, the writer, the plain summary and the
+judge.
 
 Every answer arrives in a fixed shape, so nothing here reads English to find
 out what a model said. A shape is all it guarantees, which is why the
@@ -20,6 +21,7 @@ import anthropic
 import pydantic
 
 from fynd.adapters import (
+    FieldVerdict,
     Gap,
     JudgeVerdict,
     ModelCost,
@@ -32,6 +34,13 @@ from fynd.adapters import (
 # model returned nine gap sentences for $0.017, where the strong model
 # returned thirty eight for $0.249, and one gap sentence per paper is enough.
 GAP_MODEL = "claude-haiku-4-5"
+
+# The field screen of issue 66, which reads one title and one abstract and
+# answers whether the paper is about the field. The cheap model, because that
+# is the whole input and the call sits in front of the writer and the judge: a
+# screen that cost what they cost would spend more than the reads it saves. It
+# is the same model as the gap step, so PRICES already carries its price.
+SCREEN_MODEL = "claude-haiku-4-5"
 
 # The writer, chosen in the 3 December entry. This is the one answer a student
 # reads and takes to a supervisor, which is why it is the strong model where
@@ -84,6 +93,47 @@ GAP_PROMPT = (
     "If the paper states no such sentence, return an empty list rather than "
     "inventing one.\n\n"
     "PAPER:\n{paper}"
+)
+
+# The name of the field screening prompt below, stored on every relevance
+# answer it produces. Change the prompt, change this, and every stored answer
+# given against the old wording stops being reused. (27 December)
+FIELD_PROMPT_VERSION = "field-v1"
+
+# What the ABSTRACT line says for a paper that has none, which is every paper
+# stored before migration 009. A sentence and not an empty space, because an
+# empty space reads as a prompt that failed to fill in, and the screen is told
+# to say no when it cannot tell.
+NO_ABSTRACT = (
+    "none was stored for this paper, so answer from the title alone and say so "
+    "in your reason."
+)
+
+# The question the field screen asks about one paper. The words are the ones
+# issue 66 settled, because the exam of commit 2 scores this wording against
+# thirty papers the owner labelled by hand, and a prompt that drifts from the
+# one that was scored is a prompt nothing has measured.
+#
+# Saying no when unsure is deliberate. A wrong yes costs about eight pence,
+# which is the read and the write, and a wrong no costs nothing while the
+# search offers forty-nine papers and the run needs four.
+FIELD_PROMPT = (
+    "FIELD: {field}\n"
+    "WHAT THAT MEANS: {meaning}\n\n"
+    "TITLE: {title}\n"
+    "ABSTRACT: {abstract}\n\n"
+    "Answer yes only if the problem this paper works on sits inside that "
+    "field.\n\n"
+    "Say no when:\n"
+    "- the word appears in another sense: the electricity a computer burns, "
+    "the energy of a signal, an energy-based model\n"
+    "- the field is named once as an example or a possible application, and "
+    "the paper is really about something else\n"
+    "- you cannot tell from the title and the summary\n\n"
+    "Say yes even when the method is general, if the problem it is aimed at is "
+    "in the field: a general image model tested on crop disease is "
+    "agriculture, and a diabetes risk paper is healthcare whether or not it "
+    "ever says the word."
 )
 
 # The question that turns one gap sentence into a proposal. It asks for four
@@ -197,6 +247,11 @@ MOST_PROPOSAL_TOKENS = 16000
 # One sentence out. A ceiling, not a target.
 MOST_SUMMARY_TOKENS = 1000
 
+# A yes or no and one sentence of reason, from the cheap model, which is the
+# same size of answer as the plain summary above and gets the same ceiling. A
+# ceiling, not a target.
+MOST_FIELD_TOKENS = 1000
+
 # The ends of the scale the rubric above is written on. The column carries the
 # same rule as a check constraint, so a score outside them never reaches the
 # database whichever writer sends it.
@@ -245,6 +300,20 @@ class EmptyAnswer(PaidCallFailed):
     """
 
 
+class ModelUnreachable(Exception):
+    """Nobody answered, so nothing was charged and nothing is known.
+
+    Not a PaidCallFailed, because no call was served and there is no cost to
+    report. The screen of issue 66 is the one step that carries on from this:
+    the paper stays pending and the next run asks again, the same way a paper
+    nobody could read waits for a free retry.
+
+    It exists because the provider's own connection and timeout errors are
+    httpx errors, and urllib.error.URLError does not catch them. The pipeline
+    asked for the one it could name, and this is that name. (29 December)
+    """
+
+
 class GapSentences(pydantic.BaseModel):
     """The shape every answer to GAP_PROMPT has to arrive in."""
 
@@ -263,6 +332,18 @@ class WrittenProposal(pydantic.BaseModel):
     problem: str
     how_it_differs: str
     getting_started: str
+
+
+class FieldAnswer(pydantic.BaseModel):
+    """The shape every answer to FIELD_PROMPT has to arrive in.
+
+    A boolean and not the word yes, because no code here reads English to find
+    out what a model said. The reason is required by the shape and by the
+    column, because an answer nobody can read is not evidence.
+    """
+
+    is_about: bool
+    reason: str
 
 
 class PlainSummary(pydantic.BaseModel):
@@ -370,6 +451,7 @@ class AnthropicModels:
     """The paid calls, served by Anthropic's own models."""
 
     gap_prompt_version = GAP_PROMPT_VERSION
+    field_prompt_version = FIELD_PROMPT_VERSION
 
     def __init__(
         self,
@@ -388,6 +470,54 @@ class AnthropicModels:
         self.client = client or anthropic.Anthropic(
             api_key=api_key or os.environ.get("ANTHROPIC_API_KEY")
         )
+
+    def is_about_field(
+        self, paper: Paper, field: str, meaning: str
+    ) -> tuple[FieldVerdict, ModelCost]:
+        """Say whether one paper is about one field, and why.
+
+        The title and the abstract are the whole input, which is the step
+        systematic review teams call title and abstract screening. The full
+        text is not read, because this call runs before the fetch and the point
+        of it is to decide whether that fetch is worth paying for.
+
+        Args:
+            paper: The paper to screen. Its title and abstract are sent, and
+                nothing else.
+            field: The problem domain the run is searching in.
+            meaning: The one sentence saying what that field means, which is
+                the newest version stored for it.
+
+        Returns:
+            The answer and the reason, and what the call cost.
+
+        Raises:
+            TruncatedAnswer: If the answer hit the token ceiling.
+            EmptyAnswer: If nothing parsed, for example a refusal. The caller
+                leaves the paper pending, because an unanswered screen is
+                never a pass.
+            ModelUnreachable: If the provider could not be reached at all, so
+                nothing was charged and nothing is known about the paper.
+            KeyError: If the answer came from a model with no price here.
+        """
+        prompt = FIELD_PROMPT.format(
+            field=field,
+            meaning=meaning,
+            title=paper.title,
+            abstract=paper.abstract or NO_ABSTRACT,
+        )
+        try:
+            answer, cost = self._answer_in_shape(
+                SCREEN_MODEL, prompt, FieldAnswer, MOST_FIELD_TOKENS
+            )
+        except anthropic.APIConnectionError as error:
+            # The timeout is a subclass of this one, so both arrive here. The
+            # name is translated at the seam, because the pipeline knows Fynd's
+            # exceptions and not the provider's.
+            raise ModelUnreachable(
+                f"{SCREEN_MODEL} could not be reached: {error}"
+            ) from error
+        return FieldVerdict(is_about=answer.is_about, reason=answer.reason), cost
 
     def find_gap_sentences(self, paper: str) -> tuple[list[str], ModelCost]:
         """Pull the gap sentences out of one paper.

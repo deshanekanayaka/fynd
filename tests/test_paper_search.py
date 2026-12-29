@@ -82,6 +82,39 @@ def test_a_feed_that_stopped_carrying_a_category_still_yields_the_paper(tmp_path
     assert papers[0].category is None
 
 
+def test_a_paper_carries_the_abstract_arxiv_sent(tmp_path):
+    # Until issue 66 the summary tag was read past and thrown away, so the
+    # field screen had nothing but a title to read.
+    fetch = SavedAnswer()
+
+    [paper] = ArxivPaperSearch(tmp_path, read_url=fetch, pause_seconds=0).search(
+        "crop disease", 2022
+    )
+
+    assert paper.abstract == (
+        "We test whether a detector holds outside its training region."
+    )
+
+
+def test_a_feed_that_carries_no_summary_still_yields_the_paper(tmp_path):
+    # A paper with no abstract is still worth something: the screen asks
+    # about its title alone and says so in its reason.
+    fetch = SavedAnswer(
+        ANSWER.replace(
+            "<summary>We test whether a detector holds outside its training "
+            "region.</summary>",
+            "",
+        )
+    )
+
+    [paper] = ArxivPaperSearch(tmp_path, read_url=fetch, pause_seconds=0).search(
+        "crop disease", 2022
+    )
+
+    assert paper.abstract is None
+    assert paper.title == "Crop disease detection across three regions"
+
+
 def test_a_paper_older_than_the_window_is_dropped(tmp_path):
     """arXiv sorts by date and does not promise the window, so Fynd checks."""
     papers = ArxivPaperSearch(tmp_path, read_url=SavedAnswer(), pause_seconds=0).search("crop disease", 2022)

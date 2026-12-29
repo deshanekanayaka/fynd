@@ -1,0 +1,538 @@
+{
+ "field": "energy",
+ "field_meaning_version": 1,
+ "built_on": "2026-12-29",
+ "since_year": 2021,
+ "per_query": 15,
+ "papers_offered": 37,
+ "how_it_was_graded": "The owner labelled all 37 candidates by hand on 29 December, reading the title and the abstract and nothing else. Yes means the problem the paper works on sits inside the energy sector, as version 1 of the energy field meaning describes it. The screen's own answer was hidden until each label was in, so it could not colour the label. A note is the owner's own words and 23 of the 37 carry one.",
+ "queries": [
+  {
+   "name": "today-1",
+   "shape": "as it is today",
+   "text": "household energy forecasting limitations"
+  },
+  {
+   "name": "today-2",
+   "shape": "as it is today",
+   "text": "energy data question answering over documents"
+  },
+  {
+   "name": "today-3",
+   "shape": "as it is today",
+   "text": "load forecasting model retraining in production"
+  },
+  {
+   "name": "concept-1",
+   "shape": "concept queries",
+   "text": "electricity load forecasting limitations"
+  },
+  {
+   "name": "concept-2",
+   "shape": "concept queries",
+   "text": "household electricity consumption prediction"
+  },
+  {
+   "name": "concept-3",
+   "shape": "concept queries",
+   "text": "battery degradation estimation"
+  }
+ ],
+ "candidates": [
+  {
+   "source_id": "2105.14013",
+   "title": "Feature extraction and evaluation for BioMedical Question Answering",
+   "abstract": "In this paper, we present our work on the BioASQ pipeline. The goal is to answer four types of questions: summary, yes/no, factoids, and list. Our goal is to empirically evaluate different modules involved: the feature extractor and the sentence selection block. We used our pipeline to test the effectiveness of each module for all kinds of question types and perform error analysis. We defined metrics that are useful for future research related to the BioASQ pipeline critical to improve the performance of the training pipeline.",
+   "offered_by": [
+    "today-2"
+   ],
+   "label": "no",
+   "owner_note": "The reason I click no something else is because I saw the exact text the model was sent, and there I saw the field energy. So that's why, however, when I read the abstract, I didn't get the idea that this was talking about energy. And I didn't Google the term BioASQ Also, because I thought then I'm not being honest when I grade",
+   "screen_said": false,
+   "screen_reason": "This paper is about biomedical question answering using the BioASQ pipeline. It focuses on natural language processing tasks (feature extraction, sentence selection, question type classification) for medical/biological questions. While 'energy' might appear in some biomedical contexts, the paper makes no reference to the energy sector, power generation, electricity grids, fuel, heating, or energy consumption. This is a computer science/NLP paper applied to biomedicine, not about real-world energy infrastructure or systems.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2108.12898",
+   "title": "Generating Answer Candidates for Quizzes and Answer-Aware Question Generators",
+   "abstract": "In education, open-ended quiz questions have become an important tool for assessing the knowledge of students. Yet, manually preparing such questions is a tedious task, and thus automatic question generation has been proposed as a possible alternative. So far, the vast majority of research has focused on generating the question text, relying on question answering datasets with readily picked answers, and the problem of how to come up with answer candidates in the first place has been largely ignored. Here, we aim to bridge this gap. In particular, we propose a model that can generate a specified number of answer candidates for a given passage of text, which can then be used by instructors to write questions manually or can be passed as an input to automatic answer-aware question generators. Our experiments show that our proposed answer candidate generation model outperforms several baselines.",
+   "offered_by": [
+    "today-2"
+   ],
+   "label": "no",
+   "owner_note": "It clearly talks about education, not energy, especially the open-ended questions ",
+   "screen_said": false,
+   "screen_reason": "This paper is about automatic question generation and answer candidate generation for educational quizzes. While it uses text passages as input, there is no indication that these passages are specifically about the energy sector. The paper is a general NLP/education technology contribution that could apply to any domain. The energy sector is not mentioned in the title or abstract as either the application domain or the problem being addressed. This is a general machine learning method for education, not a contribution to energy sector problems.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2109.15120",
+   "title": "SUper Team at SemEval-2016 Task 3: Building a feature-rich system for community question answering",
+   "abstract": "We present the system we built for participating in SemEval-2016 Task 3 on Community Question Answering. We achieved the best results on subtask C, and strong results on subtasks A and B, by combining a rich set of various types of features: semantic, lexical, metadata, and user-related. The most important group turned out to be the metadata for the question and for the comment, semantic vectors trained on QatarLiving data and similarities between the question and the comment for subtasks A and C, and between the original and the related question for Subtask B.",
+   "offered_by": [
+    "today-2"
+   ],
+   "label": "no",
+   "owner_note": "So again this abstract also doesn't seem to talk about energy, it seems to talk more about like evaluation, so the thing comes to my mind is something related to AI or machine learning",
+   "screen_said": false,
+   "screen_reason": "This paper is about community question answering (CQA) systems and NLP techniques for SemEval-2016 Task 3. It focuses on feature extraction, semantic vectors, and similarity matching for QA systems. While the paper mentions 'energy' might appear in the data or examples, the core problem being addressed is computational linguistics and question answering, not the energy sector. The paper is not about generating, storing, moving or using electricity, fuel, heat, grids, power stations, batteries, heating systems, or energy consumption.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2110.13179",
+   "title": "Probabilistic Hierarchical Forecasting with Deep Poisson Mixtures",
+   "abstract": "Hierarchical forecasting problems arise when time series have a natural group structure, and predictions at multiple levels of aggregation and disaggregation across the groups are needed. In such problems, it is often desired to satisfy the aggregation constraints in a given hierarchy, referred to as hierarchical coherence in the literature. Maintaining coherence while producing accurate forecasts can be a challenging problem, especially in the case of probabilistic forecasting. We present a novel method capable of accurate and coherent probabilistic forecasts for time series when reliable hierarchical information is present. We call it Deep Poisson Mixture Network (DPMN). It relies on the combination of neural networks and a statistical model for the joint distribution of the hierarchical multivariate time series structure. By construction, the model guarantees hierarchical coherence and provides simple rules for aggregation and disaggregation of the predictive distributions. We perform an extensive empirical evaluation comparing the DPMN to other state-of-the-art methods which produce hierarchically coherent probabilistic forecasts on multiple public datasets. Comparing to existing coherent probabilistic models, we obtain a relative improvement in the overall Continuous Ranked Probability Score (CRPS) of 11.8% on Australian domestic tourism data, and 8.1% on the Favorita grocery sales dataset, where time series are grouped with geographical hierarchies or travel intent hierarchies. For San Francisco Bay Area highway traffic, where the series' hierarchical structure is randomly assigned, and their correlations are less informative, our method does not show significant performance differences over statistical baselines.",
+   "offered_by": [
+    "today-1",
+    "today-3",
+    "concept-1"
+   ],
+   "label": "yes",
+   "owner_note": "I believe this talks about energy because of the terms such as hierarchical forecasting and that perhaps that continuous rank probability score an Australian domestic tourism data San Francisco Bay Area highway traffic",
+   "screen_said": false,
+   "screen_reason": "While the paper addresses hierarchical probabilistic forecasting, a technique potentially applicable to energy systems, the abstract does not describe an energy sector problem. The paper is evaluated on tourism data, grocery sales data, and highway traffic data - none of which are energy-related. The method is general-purpose and the paper makes no mention of electricity, fuel, heat, power grids, power stations, batteries, heating, or energy consumption. This is a methodological paper in forecasting, not a paper about an energy sector problem.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2112.08497",
+   "title": "Predicting Levels of Household Electricity Consumption in Low-Access Settings",
+   "abstract": "In low-income settings, the most critical piece of information for electric utilities is the anticipated consumption of a customer. Electricity consumption assessment is difficult to do in settings where a significant fraction of households do not yet have an electricity connection. In such settings the absolute levels of anticipated consumption can range from 5-100 kWh/month, leading to high variability amongst these customers. Precious resources are at stake if a significant fraction of low consumers are connected over those with higher consumption. This is the first study of it's kind in low-income settings that attempts to predict a building's consumption and not that of an aggregate administrative area. We train a Convolutional Neural Network (CNN) over pre-electrification daytime satellite imagery with a sample of utility bills from 20,000 geo-referenced electricity customers in Kenya (0.01% of Kenya's residential customers). This is made possible with a two-stage approach that uses a novel building segmentation approach to leverage much larger volumes of no-cost satellite imagery to make the most of scarce and expensive customer data. Our method shows that competitive accuracies can be achieved at the building level, addressing the challenge of consumption variability. This work shows that the building's characteristics and it's surrounding context are both important in predicting consumption levels. We also evaluate the addition of lower resolution geospatial datasets into the training process, including nighttime lights and census-derived data. The results are already helping inform site selection and distribution-level planning, through granular predictions at the level of individual structures in Kenya and there is no reason this cannot be extended to other countries.",
+   "offered_by": [
+    "concept-2"
+   ],
+   "label": "yes",
+   "owner_note": "Yeah, this talks about energy because it talks about electricity consumption and generation and using CNNs The paper talks about Kenya so this particular paper might not be a good primary source for a project proposal or project idea. I mean this would be good to include when the students write about background literature review what they found when reading research papers",
+   "screen_said": true,
+   "screen_reason": "This paper directly addresses a core problem in the energy sector: predicting household electricity consumption for electric utilities in low-income settings. The work focuses on helping utilities plan electricity distribution networks and select sites for connection based on anticipated consumption patterns. This is fundamentally about the energy sector's challenge of managing electricity supply and demand at the grid level, specifically in the context of expanding access to electricity in low-income regions of Kenya.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2112.12766",
+   "title": "Intra-Household Management of Joint Resources: Evidence from Malawi",
+   "abstract": "In models of intra-household resource allocation, the earnings from joint work between two or more household members are often omitted. I test assumptions about complete pooling of resources within a household, by accounting for income earned jointly by multiple household members, in addition to income earned individually by men and women. Applied in the case of Malawi, I find that by explicitly including intra-household collaboration, I find evidence of partial income pooling and partial insurance within the household, specifically for expenditures on food. Importantly, including joint income reveals dynamics between household members, as well as opportunities and vulnerabilities which may previously be obfuscated in simpler, binary specifications. Contrasting with previous studies and empirical practice, my findings suggest that understanding detailed intra-household interactions and their outcomes on household behavior have important consequences for household resource allocation and decision making.",
+   "offered_by": [
+    "today-1",
+    "concept-2"
+   ],
+   "label": "no",
+   "owner_note": "So this doesn't seem to talk about energy, it talks about like household resource allocation so also gives like a hint about like money or finances or like resource management",
+   "screen_said": false,
+   "screen_reason": "This paper is about intra-household resource allocation and income pooling in Malawi, focusing on economic behavior and household decision-making. While it examines household consumption patterns including food expenditures, it does not address energy generation, storage, distribution, grids, power stations, batteries, heating systems, or energy consumption. The paper uses 'energy' only in the colloquial sense (effort/resources) if at all, not referring to the energy sector.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2203.09497",
+   "title": "Quantum battery with non-Hermitian charging",
+   "abstract": "We propose a design of a quantum battery exploiting the non-Hermitian Hamiltonian as a charger. In particular, starting with the ground or the thermal state of the interacting (non-interacting) Hamiltonian as the battery, the charging of the battery is performed via parity-time (PT)- and rotational-time (RT)-symmetric Hamiltonian to store energy. We report that such a quenching with a non-Hermitian Hamiltonian leads to an enhanced power output compared to a battery with a Hermitian charger. We identify the region in the parameter space which provides the gain in performance. We also demonstrate that the improvements persist with the increase of system size for batteries with both PT- and RT-symmetric chargers. In the PT-symmetric case, although the anisotropy of the XY model does not help in the performance, we show that the XXZ model as a battery with a non-Hermitian charger performs better than that of the XX model having certain interaction strengths. We also exhibit that the advantage of non-Hermiticity remains valid even at finite temperatures in the initial states.",
+   "offered_by": [
+    "concept-3"
+   ],
+   "label": "yes",
+   "owner_note": "This talk is about energy, it talks about batteries, different terminologies related to batteries",
+   "screen_said": false,
+   "screen_reason": "This paper is about quantum mechanics and theoretical physics, specifically the design of quantum batteries using non-Hermitian Hamiltonians and PT-symmetry. While it uses the term 'battery' and 'energy storage,' these refer to quantum information and energy in a theoretical physics context, not to real-world energy systems. The paper does not address generating, storing, moving or using electricity, fuel and heat in practical grids, power stations, heating systems, or industrial/residential consumption. It is a fundamental quantum physics study, not a contribution to the energy sector as defined.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2207.01019",
+   "title": "Comparative Analysis of Time Series Forecasting Approaches for Household Electricity Consumption Prediction",
+   "abstract": "As a result of increasing population and globalization, the demand for energy has greatly risen. Therefore, accurate energy consumption forecasting has become an essential prerequisite for government planning, reducing power wastage and stable operation of the energy management system. In this work we present a comparative analysis of major machine learning models for time series forecasting of household energy consumption. Specifically, we use Weka, a data mining tool to first apply models on hourly and daily household energy consumption datasets available from Kaggle data science community. The models applied are: Multilayer Perceptron, K Nearest Neighbor regression, Support Vector Regression, Linear Regression, and Gaussian Processes. Secondly, we also implemented time series forecasting models, ARIMA and VAR, in python to forecast household energy consumption of selected South Korean households with and without weather data. Our results show that the best methods for the forecasting of energy consumption prediction are Support Vector Regression followed by Multilayer Perceptron and Gaussian Process Regression.",
+   "offered_by": [
+    "concept-2"
+   ],
+   "label": "yes",
+   "owner_note": "Yeah, this clearly talks about energy",
+   "screen_said": true,
+   "screen_reason": "This paper directly addresses household electricity consumption forecasting, which is a core problem in the energy sector. The work focuses on predicting energy demand for homes and buildings, which is explicitly about how much electricity households consume - a fundamental aspect of energy management, grid operation, and planning in the real-world energy sector.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2207.02589",
+   "title": "Cascaded Deep Hybrid Models for Multistep Household Energy Consumption Forecasting",
+   "abstract": "Sustainability requires increased energy efficiency with minimal waste. The future power systems should thus provide high levels of flexibility iin controling energy consumption. Precise projections of future energy demand/load at the aggregate and on the individual site levels are of great importance for decision makers and professionals in the energy industry. Forecasting energy loads has become more advantageous for energy providers and customers, allowing them to establish an efficient production strategy to satisfy demand. This study introduces two hybrid cascaded models for forecasting multistep household power consumption in different resolutions. The first model integrates Stationary Wavelet Transform (SWT), as an efficient signal preprocessing technique, with Convolutional Neural Networks and Long Short Term Memory (LSTM). The second hybrid model combines SWT with a self-attention based neural network architecture named transformer. The major constraint of using time-frequency analysis methods such as SWT in multistep energy forecasting problems is that they require sequential signals, making signal reconstruction problematic in multistep forecasting applications.The cascaded models can efficiently address this problem through using the recursive outputs. Experimental results show that the proposed hybrid models achieve superior prediction performance compared to the existing multistep power consumption prediction methods. The results will pave the way for more accurate and reliable forecasting of household power consumption.",
+   "offered_by": [
+    "today-1"
+   ],
+   "label": "yes",
+   "owner_note": "",
+   "screen_said": true,
+   "screen_reason": "This paper directly addresses household energy consumption forecasting, which is a core problem in the energy sector. It focuses on predicting power demand at individual and aggregate levels to help energy providers and customers optimize energy production and consumption strategies. The application domain is explicitly about electricity consumption in homes, which falls squarely within energy sector operations, distribution, and demand management.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2207.04794",
+   "title": "LASSO Principal Component Averaging -- a fully automated approach for point forecast pooling",
+   "abstract": "This paper develops a novel, fully automated forecast averaging scheme, which combines LASSO estimation method with Principal Component Averaging (PCA). LASSO-PCA (LPCA) explores a pool of predictions based on a single model but calibrated to windows of different sizes. It uses information criteria to select tuning parameters and hence reduces the impact of researchers' at hock decisions. The method is applied to average predictions of hourly day-ahead electricity prices over 650 point forecasts obtained with various lengths of calibration windows. It is evaluated on four European and American markets with almost two and a half year of out-of-sample period and compared to other semi- and fully automated methods, such as simple mean, AW/WAW, LASSO and PCA. The results indicate that the LASSO averaging is very efficient in terms of forecast error reduction, whereas PCA method is robust to the selection of the specification parameter. LPCA inherits the advantages of both methods and outperforms other approaches in terms of MAE, remaining insensitive the the choice of a tuning parameter.",
+   "offered_by": [
+    "today-1",
+    "today-3",
+    "concept-1"
+   ],
+   "label": "yes",
+   "owner_note": "",
+   "screen_said": true,
+   "screen_reason": "This paper directly addresses day-ahead electricity price forecasting across European and American electricity markets. The core problem is forecasting hourly electricity prices, which is a central application in the energy sector's power grid operations and trading. The energy field context is explicit and central to the paper's purpose, not merely mentioned as an example. The forecasting methods developed are specifically applied to real electricity market data to improve prediction accuracy for energy price determination.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2211.12481",
+   "title": "Quality Analysis of Battery Degradation Models with Real Battery Aging Experiment Data",
+   "abstract": "The installation capacity of energy storage system, especially the battery energy storage system (BESS), has increased significantly in recent years, which is mainly applied to mitigate the fluctuation caused by renewable energy sources (RES) due to the fast response and high round-trip energy efficiency of BESS. The main components of majority of BESSs are lithium-ion batteries, which will degrade during the BESS daily operation. Heuristic battery degradation models are proposed to consider the battery degradation in the operations of energy systems to optimize the scheduling. However, those heuristic models are not evaluated or demonstrated with real battery degradation data. Thus, this paper will perform a quality analysis on the popular heuristic battery degradation models using the real battery aging experiment data to evaluate their performance. A benchmark model is also proposed to represent the real battery degradation value based on the averaged cycle value of the experimental data.",
+   "offered_by": [
+    "concept-3"
+   ],
+   "label": "yes",
+   "owner_note": "",
+   "screen_said": true,
+   "screen_reason": "This paper directly addresses battery energy storage systems (BESS), lithium-ion battery degradation modeling, and the optimization of energy storage operations in the context of renewable energy integration. These are core components of the energy sector - specifically energy storage, which is essential infrastructure for modern electrical grids and renewable energy systems. The paper's focus on real battery aging data and degradation models is directly relevant to practical energy storage implementation and operation.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2212.08757",
+   "title": "Short-term Prediction of Household Electricity Consumption Using Customized LSTM and GRU Models",
+   "abstract": "With the evolution of power systems as it is becoming more intelligent and interactive system while increasing in flexibility with a larger penetration of renewable energy sources, demand prediction on a short-term resolution will inevitably become more and more crucial in designing and managing the future grid, especially when it comes to an individual household level. Projecting the demand for electricity for a single energy user, as opposed to the aggregated power consumption of residential load on a wide scale, is difficult because of a considerable number of volatile and uncertain factors. This paper proposes a customized GRU (Gated Recurrent Unit) and Long Short-Term Memory (LSTM) architecture to address this challenging problem. LSTM and GRU are comparatively newer and among the most well-adopted deep learning approaches. The electricity consumption datasets were obtained from individual household smart meters. The comparison shows that the LSTM model performs better for home-level forecasting than alternative prediction techniques-GRU in this case. To compare the NN-based models with contrast to the conventional statistical technique-based model, ARIMA based model was also developed and benchmarked with LSTM and GRU model outcomes in this study to show the performance of the proposed model on the collected time series data.",
+   "offered_by": [
+    "concept-2"
+   ],
+   "label": "yes",
+   "owner_note": "",
+   "screen_said": true,
+   "screen_reason": "This paper directly addresses short-term electricity consumption prediction at the household level using deep learning models (LSTM and GRU). The problem being solved is core to the energy sector: forecasting individual household electricity demand to improve grid management and operations with increased renewable energy penetration. This is explicitly about the consumption side of the electricity/energy sector, which falls squarely within the field definition of 'what homes, buildings and industry consume.'",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2301.10090",
+   "title": "Adaptive Probabilistic Forecasting of Electricity (Net-)Load",
+   "abstract": "Electricity load forecasting is a necessary capability for power system operators and electricity market participants. The proliferation of local generation, demand response, and electrification of heat and transport are changing the fundamental drivers of electricity load and increasing the complexity of load modelling and forecasting. We address this challenge in two ways. First, our setting is adaptive; our models take into account the most recent observations available, yielding a forecasting strategy able to automatically respond to changes in the underlying process. Second, we consider probabilistic rather than point forecasting; indeed, uncertainty quantification is required to operate electricity systems efficiently and reliably. Our methodology relies on the Kalman filter, previously used successfully for adaptive point load forecasting. The probabilistic forecasts are obtained by quantile regressions on the residuals of the point forecasting model. We achieve adaptive quantile regressions using the online gradient descent; we avoid the choice of the gradient step size considering multiple learning rates and aggregation of experts. We apply the method to two data sets: the regional net-load in Great Britain and the demand of seven large cities in the United States. Adaptive procedures improve forecast performance substantially in both use cases for both point and probabilistic forecasting.",
+   "offered_by": [
+    "concept-1"
+   ],
+   "label": "yes",
+   "owner_note": "",
+   "screen_said": true,
+   "screen_reason": "This paper directly addresses electricity load forecasting for power system operators and electricity market participants. It focuses on predicting electricity consumption and net-load (the balance between generation and consumption) in real electrical grids in Great Britain and US cities. The core problem is managing electricity systems, which is a central concern of the energy sector. While the methodology uses general techniques (Kalman filters, quantile regression), the application domain is unambiguously electricity generation, distribution, and consumption - core energy sector infrastructure.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2302.12168",
+   "title": "A comparative assessment of deep learning models for day-ahead load forecasting: Investigating key accuracy drivers",
+   "abstract": "Short-term load forecasting (STLF) is vital for the effective and economic operation of power grids and energy markets. However, the non-linearity and non-stationarity of electricity demand as well as its dependency on various external factors renders STLF a challenging task. To that end, several deep learning models have been proposed in the literature for STLF, reporting promising results. In order to evaluate the accuracy of said models in day-ahead forecasting settings, in this paper we focus on the national net aggregated STLF of Portugal and conduct a comparative study considering a set of indicative, well-established deep autoregressive models, namely multi-layer perceptrons (MLP), long short-term memory networks (LSTM), neural basis expansion coefficient analysis (N-BEATS), temporal convolutional networks (TCN), and temporal fusion transformers (TFT). Moreover, we identify factors that significantly affect the demand and investigate their impact on the accuracy of each model. Our results suggest that N-BEATS consistently outperforms the rest of the examined models. MLP follows, providing further evidence towards the use of feed-forward networks over relatively more sophisticated architectures. Finally, certain calendar and weather features like the hour of the day and the temperature are identified as key accuracy drivers, providing insights regarding the forecasting approach that should be used per case.",
+   "offered_by": [
+    "today-3",
+    "concept-1"
+   ],
+   "label": "yes",
+   "owner_note": "",
+   "screen_said": true,
+   "screen_reason": "The paper directly addresses short-term load forecasting (STLF) for electricity demand prediction in power grids, using Portugal's national net aggregated electricity load as its case study. This is a core problem in the energy sector involving the consumption and management of electrical power in energy markets and grid operations. The work focuses on improving forecasting accuracy for practical energy grid management, which is squarely within the energy sector domain.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2303.07841",
+   "title": "Beneficial and detrimental entanglement for quantum battery charging",
+   "abstract": "We establish a general implementation-independent approach to assess the potential advantage of using highly entangled quantum states between the initial and final states of the charging protocol to enhance the maximum charging power of quantum batteries. It is shown that the impact of entanglement on power can be separated from both the global quantum speed limit associated to an optimal choice of driving Hamiltonian and the energy gap of the batteries. We then demonstrate that the quantum state advantage of battery charging, defined as the power obtainable for given quantum speed limit and battery energy gap, is not an entanglement monotone. A striking example we provide is that, counterintuitively, independent thermalization of the local batteries, completely destroying any entanglement, can lead to larger charging power than that of the initial maximally entangled state. Highly entangled states can thus also be potentially disadvantageous when compared to product states. We also demonstrate that taking the considerable effort of producing highly entangled states, such as W or $k$-locally entangled states, is not sufficient to obtain quantum-enhanced scaling behavior with the number of battery cells. Finally, we perform an explicit computation for a Sachdev-Ye-Kitaev battery charger to demonstrate that the quantum state advantage allows the instantaneous power to exceed its classical bound.",
+   "offered_by": [
+    "concept-3"
+   ],
+   "label": "yes",
+   "owner_note": "",
+   "screen_said": true,
+   "screen_reason": "This paper directly addresses quantum battery charging, which is a core energy sector application. The abstract explicitly discusses 'charging power of quantum batteries' and 'battery cells,' making quantum batteries the central problem being solved. While the methods are theoretical and quantum-mechanical in nature, they are specifically targeted at enhancing the practical performance of quantum batteries\u2014devices for storing and delivering energy. This falls squarely within the energy sector's concern with energy storage and delivery mechanisms.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2310.15204",
+   "title": "Mid-Long Term Daily Electricity Consumption Forecasting Based on Piecewise Linear Regression and Dilated Causal CNN",
+   "abstract": "Daily electricity consumption forecasting is a classical problem. Existing forecasting algorithms tend to have decreased accuracy on special dates like holidays. This study decomposes the daily electricity consumption series into three components: trend, seasonal, and residual, and constructs a two-stage prediction method using piecewise linear regression as a filter and Dilated Causal CNN as a predictor. The specific steps involve setting breakpoints on the time axis and fitting the piecewise linear regression model with one-hot encoded information such as month, weekday, and holidays. For the challenging prediction of the Spring Festival, distance is introduced as a variable using a third-degree polynomial form in the model. The residual sequence obtained in the previous step is modeled using Dilated Causal CNN, and the final prediction of daily electricity consumption is the sum of the two-stage predictions. Experimental results demonstrate that this method achieves higher accuracy compared to existing approaches.",
+   "offered_by": [
+    "concept-1",
+    "concept-2"
+   ],
+   "label": "yes",
+   "owner_note": "",
+   "screen_said": true,
+   "screen_reason": "The paper directly addresses daily electricity consumption forecasting, which is a core problem in the energy sector. It focuses on predicting electricity demand for homes, buildings, and potentially industrial consumers - a fundamental aspect of energy grid management and operation. The problem involves real-world electricity consumption data and explicitly mentions handling special dates like holidays and the Spring Festival, which are practical considerations in actual energy demand forecasting for electrical grids.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2401.07238",
+   "title": "Coherently Driven Quantum Harmonic Oscillator Battery",
+   "abstract": "Quantum harmonic oscillator (QHO) battery models have been studied with significant importance in the recent past because these batteries are experimentally realizable and have high ergotropy and capacity to store more than one quanta of energy. QHO battery models are reinvestigated here to answer a set of fundamental questions: Do such models have any benefit? Is unbounded charging possible? Does the use of a catalyst system enhance the energy transfer to quantum batteries? These questions are answered both numerically and analytically by considering a model that allows a laser to shine on a QHO charger that interacts with a QHO battery. In contrast to some of the existing works, the obtained answers are mostly negative. Specifically, in the present work, the laser frequency is tuned with the frequency of the global charger-battery system, which is affected by the interaction between QHOs. It is reported that for a fixed laser field amplitude $\\textit{F}$, the battery can store more energy when tuned with the frequency of the global charger-battery system compared to energy stored by tuning the laser frequency with local frequencies of the charger and battery. The charging process of the open QHO, which is a simplified model, and the self-discharging (dissipation) process after switching off the laser field are also investigated to reveal that the charging process of QHO in the simplified model is faster than the charging process of the catalytic (non-catalytic) battery. Further, it's observed that the self-discharging process is almost two times faster than the charging process which makes such models unstable against interaction with the environment.",
+   "offered_by": [
+    "concept-3"
+   ],
+   "label": "yes",
+   "owner_note": "I think it talks about energy, it talks mainly about some form of a battery, and also it talks about things like self-discharging process",
+   "screen_said": false,
+   "screen_reason": "While this paper uses the term 'battery,' it is studying theoretical quantum physics models of energy storage at the quantum mechanical level, not practical energy sector applications. The work focuses on quantum harmonic oscillators, laser-driven charging dynamics, and fundamental quantum mechanics questions. It is not about real-world energy generation, storage, distribution, or consumption infrastructure (grids, power stations, practical batteries, heating systems, etc.). This is theoretical quantum physics research, not energy sector research.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2404.04429",
+   "title": "Physics-Informed Machine Learning for Battery Degradation Diagnostics: A Comparison of State-of-the-Art Methods",
+   "abstract": "Monitoring the health of lithium-ion batteries' internal components as they age is crucial for optimizing cell design and usage control strategies. However, quantifying component-level degradation typically involves aging many cells and destructively analyzing them throughout the aging test, limiting the scope of quantifiable degradation to the test conditions and duration. Fortunately, recent advances in physics-informed machine learning (PIML) for modeling and predicting the battery state of health demonstrate the feasibility of building models to predict the long-term degradation of a lithium-ion battery cell's major components using only short-term aging test data by leveraging physics. In this paper, we present four approaches for building physics-informed machine learning models and comprehensively compare them, considering accuracy, complexity, ease-of-implementation, and their ability to extrapolate to untested conditions. We delve into the details of each physics-informed machine learning method, providing insights specific to implementing them on small battery aging datasets. Our study utilizes long-term cycle aging data from 24 implantable-grade lithium-ion cells subjected to varying temperatures and C-rates over four years. This paper aims to facilitate the selection of an appropriate physics-informed machine learning method for predicting long-term degradation in lithium-ion batteries, using short-term aging data while also providing insights about when to choose which method for general predictive purposes.",
+   "offered_by": [
+    "concept-3"
+   ],
+   "label": "yes",
+   "owner_note": "So this shows about how we can use like machine learning to help the process of degradation batteries better I believe so batteries I think that belongs to the energy sector",
+   "screen_said": true,
+   "screen_reason": "This paper directly addresses lithium-ion battery health monitoring and degradation prediction, which are core components of energy storage systems. Battery technology is fundamental to the energy sector for storing and managing electrical energy. The work focuses on optimizing battery cell design and usage control strategies to improve energy storage performance, which is explicitly within the energy field's scope of storing and using electricity.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2405.10857",
+   "title": "Diagnosing and Decoupling the Degradation Mechanisms in Lithium Ion Cells: An Estimation Approach",
+   "abstract": "Understanding battery degradation in electric vehicles (EVs) under real-world conditions remains a critical yet under-explored area of research. Central to this investigation is the challenge of estimating the specific degradation modes in aged cells with no available information on usage history, bypassing the conventional yet invasive method of tear-down tests. Using an electrochemical model, this study pioneers a methodology to decouple and isolate the aging mechanisms in batteries sourced from EVs with varying mileages. A robust correlation is established between the model parameters and distinct degradation processes, enabling the diagnosis and estimation of each mechanism's impact on the battery's parameters. This paper sheds light on battery degradation in real-world scenarios and demonstrates the feasibility of their identification, isolation, and approximate quantification of their effects.",
+   "offered_by": [
+    "concept-3"
+   ],
+   "label": "yes",
+   "owner_note": "Yeah, this also talks about a mechanism like diagnose lithium-ion cells and it talks about like real-world scenarios and demonstrate the feasibility etc",
+   "screen_said": true,
+   "screen_reason": "This paper directly addresses battery degradation in lithium ion cells used in electric vehicles, which is a core component of the energy sector. The research focuses on understanding and diagnosing aging mechanisms in batteries - critical infrastructure for energy storage and EV technology. Battery performance and longevity are essential to real-world energy systems, making this squarely within the energy field rather than merely mentioning energy as a secondary application.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2407.04255",
+   "title": "Second Place Solution of WSDM2023 Toloka Visual Question Answering Challenge",
+   "abstract": "In this paper, we present our solution for the WSDM2023 Toloka Visual Question Answering Challenge. Inspired by the application of multimodal pre-trained models to various downstream tasks(e.g., visual question answering, visual grounding, and cross-modal retrieval), we approached this competition as a visual grounding task, where the input is an image and a question, guiding the model to answer the question and display the answer as a bounding box on the image. We designed a three-stage solution for this task. Specifically, we used the visual-language pre-trained model OFA as the foundation. In the first stage, we constructed a large-scale synthetic dataset similar to the competition dataset and coarse-tuned the model to learn generalized semantic information. In the second stage, we treated the competition task as a visual grounding task, loaded the weights from the previous stage, and continued to fine-tune the model on the competition dataset, transferring the semantic information learned in the first stage to the competition task. Finally, we designed a bounding box matching and replacing post-processing strategy to correct the model's prediction results. Our team achieved a score of 76.342 on the final leaderboard, ranking second.",
+   "offered_by": [
+    "today-2"
+   ],
+   "label": "no",
+   "owner_note": "This feels like belongs to education section maybe classification or machine learning",
+   "screen_said": false,
+   "screen_reason": "This paper is about a visual question answering challenge using multimodal pre-trained models. While the abstract mentions 'energy' is not present, the core problem is developing machine learning methods for visual grounding and VQA tasks. There is no indication that the competition dataset, images, or questions relate to the energy sector (power generation, electricity grids, batteries, heating, fuel, etc.). This is a general computer vision/NLP challenge paper, not an application to real-world energy problems.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2407.15757",
+   "title": "Willingness to Pay for an Electricity Connection: A Choice Experiment Among Rural Households and Enterprises in Nigeria",
+   "abstract": "Rural electrification initiatives worldwide frequently encounter financial planning challenges due to a lack of reliable market insights. This research delves into the preferences and marginal willingness to pay (mWTP) for upfront electricity connections in rural and peri-urban areas of Nigeria. We investigate discrete choice experiment data gathered from 3,599 households and 1,122 Small to Medium-sized Enterprises (SMEs) across three geopolitical zones of Nigeria, collected during the 2021 PeopleSuN project survey phase. Employing conditional logit modeling, we analyze this data to explore preferences and marginal willingness to pay for electricity connection. Our findings show that households prioritize nighttime electricity access, while SMEs place a higher value on daytime electricity. When comparing improvements in electricity capacity to medium or high-capacity, SMEs exhibit a sharp increase in willingness to pay for high-capacity, while households value the two options more evenly. Preferences for the electricity source vary among SMEs, but households display a reluctance towards diesel generators and a preference for the grid or solar solutions. Moreover, households with older heads express greater aversion to connection fees, and male-headed households show a stronger preference for nighttime electricity compared to their female-headed counterparts. The outcomes of this study yield pivotal insights to tailor electrification strategies for rural Nigeria, emphasizing the importance of considering the diverse preferences of households and SMEs.",
+   "offered_by": [
+    "concept-2"
+   ],
+   "label": "yes",
+   "owner_note": "Yeah, it talks about electricity in households and like ways to optimize it, I believe, in Nigeria",
+   "screen_said": true,
+   "screen_reason": "This paper directly addresses rural electrification and electricity connection preferences in Nigeria. It examines willingness to pay for electricity connections, analyzes preferences for different electricity sources (grid, solar, diesel generators), and discusses electricity capacity choices for households and SMEs. The core problem\u2014designing and financing rural electrification initiatives\u2014is fundamentally about the energy sector's generation, distribution, and consumption of electricity. This sits squarely within energy sector concerns regarding grids, power supply, and electricity access.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2408.09942",
+   "title": "Oxygen redox in battery cathodes: A brief overview",
+   "abstract": "The participation of oxygen or other anionic species in redox activities in cathode materials for lithium and sodium-ion battery systems is known to play a role in governing the useful capacity of these batteries. Directly probing anionic redox mechanisms is not possible, rather the computational analysis by density functional theory poses the main approach towards gleaning insights into anionic redox activity and harnessing these effects to maximize capacity in future electrode materials. Here we showcase material systems exhibiting this mechanism of ion insertion and removal, and present the key computational considerations in studying anionic redox activities in battery materials. Aided by new computationally derived understandings of the role of anionic redox in emerging battery materials, increasingly greater levels of useable capacities can be extracted through informed materials design.",
+   "offered_by": [
+    "concept-3"
+   ],
+   "label": "no",
+   "owner_note": "So here they talk about batteries and like different mechanisms inside that but I don't get the gut feeling that this talks about like energy",
+   "screen_said": true,
+   "screen_reason": "This paper directly addresses battery cathode materials for lithium and sodium-ion battery systems, which are core components of energy storage technology. Battery development is a central part of the energy sector, particularly for storing and managing electrical energy. The paper's focus on improving battery capacity through understanding anionic redox mechanisms is explicitly aimed at advancing energy storage technology, making this clearly a field-internal problem rather than a tangential application.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2409.18969",
+   "title": "Integrating SPARQL and LLMs for Question Answering over Scholarly Data Sources",
+   "abstract": "The Scholarly Hybrid Question Answering over Linked Data (QALD) Challenge at the International Semantic Web Conference (ISWC) 2024 focuses on Question Answering (QA) over diverse scholarly sources: DBLP, SemOpenAlex, and Wikipedia-based texts. This paper describes a methodology that combines SPARQL queries, divide and conquer algorithms, and a pre-trained extractive question answering model. It starts with SPARQL queries to gather data, then applies divide and conquer to manage various question types and sources, and uses the model to handle personal author questions. The approach, evaluated with Exact Match and F-score metrics, shows promise for improving QA accuracy and efficiency in scholarly contexts.",
+   "offered_by": [
+    "today-2"
+   ],
+   "label": "no",
+   "owner_note": "Doesn't talk about energy, talks about different ways of giving questions",
+   "screen_said": false,
+   "screen_reason": "This paper is about question answering systems over scholarly data sources using SPARQL and LLMs. It addresses QA methodology in academic contexts (DBLP, SemOpenAlex, Wikipedia), not the energy sector. While 'energy' might appear in papers within those scholarly databases, the paper itself is fundamentally about natural language processing and semantic web technologies for information retrieval, not about electricity generation, storage, distribution, heating systems, grids, or energy consumption.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2410.14416",
+   "title": "An explainable machine learning approach for energy forecasting at the household level",
+   "abstract": "Electricity forecasting has been a recurring research topic, as it is key to finding the right balance between production and consumption. While most papers are focused on the national or regional scale, few are interested in the household level. Desegregated forecast is a common topic in Machine Learning (ML) literature but lacks explainability that household energy forecasts require. This paper specifically targets the challenges of forecasting electricity use at the household level. This paper confronts common Machine Learning algorithms to electricity household forecasts, weighing the pros and cons, including accuracy and explainability with well-known key metrics. Furthermore, we also confront them in this paper with the business challenges specific to this sector such as explainability or outliers resistance. We introduce a custom decision tree, aiming at providing a fair estimate of the energy consumption, while being explainable and consistent with human intuition. We show that this novel method allows greater explainability without sacrificing much accuracy. The custom tree methodology can be used in various business use cases but is subject to limitations, such as a lack of resilience with outliers.",
+   "offered_by": [
+    "today-1"
+   ],
+   "label": "yes",
+   "owner_note": "",
+   "screen_said": true,
+   "screen_reason": "The paper directly addresses electricity forecasting at the household level, which is a core component of the energy sector. It focuses on predicting electricity consumption in homes, dealing with production-consumption balance, and addresses business challenges specific to energy management. The problem being solved is fundamentally about managing and understanding household energy use, which falls squarely within the energy sector's real-world applications.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2502.19086",
+   "title": "Forecasting intermittent time series with Gaussian Processes and Tweedie likelihood",
+   "abstract": "We adopt Gaussian Processes (GPs) as latent functions for probabilistic forecasting of intermittent time series. The model is trained in a Bayesian framework that accounts for the uncertainty about the latent function. We couple the latent GP variable with two types of forecast distributions: the negative binomial (NegBinGP) and the Tweedie distribution (TweedieGP). While the negative binomial has already been used in forecasting intermittent time series, this is the first time in which a fully parameterized Tweedie density is used for intermittent time series. We properly evaluate the Tweedie density, which has both a point mass at zero and heavy tails, avoiding simplifying assumptions made in existing models. We test our models on thousands of intermittent count time series. Results show that our models provide consistently better probabilistic forecasts than the competitors. In particular, TweedieGP obtains the best estimates of the highest quantiles, thus showing that it is more flexible than NegBinGP.",
+   "offered_by": [
+    "today-1",
+    "today-3",
+    "concept-1"
+   ],
+   "label": "no",
+   "owner_note": "Doesn't talk about energy, talks about forecasting method I guess this belongs like mathematics or something like that",
+   "screen_said": false,
+   "screen_reason": "While the paper is about forecasting intermittent time series using statistical methods, there is no indication that the problem being addressed is specific to the energy sector. The abstract discusses general methodological approaches (Gaussian Processes, Tweedie distributions, negative binomial models) for forecasting intermittent count time series, but provides no context suggesting these are applied to energy problems like electricity demand, renewable generation, consumption patterns, or grid management. The paper appears to be a general time series forecasting methodology paper without domain-specific energy sector application or motivation evident from the title and abstract.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2506.14472",
+   "title": "Leveraging External Factors in Household-Level Electrical Consumption Forecasting using Hypernetworks",
+   "abstract": "Accurate electrical consumption forecasting is crucial for efficient energy management and resource allocation. While traditional time series forecasting relies on historical patterns and temporal dependencies, incorporating external factors -- such as weather indicators -- has shown significant potential for improving prediction accuracy in complex real-world applications. However, the inclusion of these additional features often degrades the performance of global predictive models trained on entire populations, despite improving individual household-level models. To address this challenge, we found that a hypernetwork architecture can effectively leverage external factors to enhance the accuracy of global electrical consumption forecasting models, by specifically adjusting the model weights to each consumer. We collected a comprehensive dataset spanning two years, comprising consumption data from over 6000 luxembourgish households and corresponding external factors such as weather indicators, holidays, and major local events. By comparing various forecasting models, we demonstrate that a hypernetwork approach outperforms existing methods when associated to external factors, reducing forecasting errors and achieving the best accuracy while maintaining the benefits of a global model.",
+   "offered_by": [
+    "concept-2"
+   ],
+   "label": "yes",
+   "owner_note": "Here talks about energy, especially about household electrical consumption and like a new way to improve it",
+   "screen_said": true,
+   "screen_reason": "This paper directly addresses electrical consumption forecasting for households, which is a core problem in the energy sector. The work focuses on improving prediction accuracy for household-level electrical consumption using external factors like weather, which is essential for energy management and resource allocation in real-world energy systems. The dataset comprises actual consumption data from over 6000 households, and the problem is fundamentally about how to better predict and manage electricity consumption in the energy grid system.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2508.18289",
+   "title": "Data-driven models for production forecasting and decision supporting in petroleum reservoirs",
+   "abstract": "Forecasting production reliably and anticipating changes in the behavior of rock-fluid systems are the main challenges in petroleum reservoir engineering. This project proposes to deal with this problem through a data-driven approach and using machine learning methods. The objective is to develop a methodology to forecast production parameters based on simple data as produced and injected volumes and, eventually, gauges located in wells, without depending on information from geological models, fluid properties or details of well completions and flow systems. Initially, we performed relevance analyses of the production and injection variables, as well as conditioning the data to suit the problem. As reservoir conditions change over time, concept drift is a priority concern and require special attention to those observation windows and the periodicity of retraining, which are also objects of study. For the production forecasts, we study supervised learning methods, such as those based on regressions and Neural Networks, to define the most suitable for our application in terms of performance and complexity. In a first step, we evaluate the methodology using synthetic data generated from the UNISIM III compositional simulation model. Next, we applied it to cases of real plays in the Brazilian pre-salt. The expected result is the design of a reliable predictor for reproducing reservoir dynamics, with rapid response, capability of dealing with practical difficulties such as restrictions in wells and processing units, and that can be used in actions to support reservoir management, including the anticipation of deleterious behaviors, optimization of production and injection parameters and the analysis of the effects of probabilistic events, aiming to maximize oil recovery.",
+   "offered_by": [
+    "today-3"
+   ],
+   "label": "yes",
+   "owner_note": "I guess petroleum also belongs to energy and this talks about how to like forecast production and uses machine learning for that and how and design for a predictor for reservoirs",
+   "screen_said": true,
+   "screen_reason": "This paper directly addresses petroleum reservoir production forecasting and management, which is a core component of the energy sector. It focuses on developing methods to predict oil production parameters and optimize petroleum extraction, which are central to energy generation and resource management in the oil and gas industry. The application domain is explicitly about petroleum reservoirs and maximizing oil recovery, making this clearly within the energy sector.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2510.26957",
+   "title": "Predicting Household Water Consumption Using Satellite and Street View Images in Two Indian Cities",
+   "abstract": "Monitoring household water use in rapidly urbanizing regions is hampered by costly, time-intensive enumeration methods and surveys. We investigate whether publicly available imagery-satellite tiles, Google Street View (GSV) segmentation-and simple geospatial covariates (nightlight intensity, population density) can be utilized to predict household water consumption in Hubballi-Dharwad, India. We compare four approaches: survey features (benchmark), CNN embeddings (satellite, GSV, combined), and GSV semantic maps with auxiliary data. Under an ordinal classification framework, GSV segmentation plus remote-sensing covariates achieves 0.55 accuracy for water use, approaching survey-based models (0.59 accuracy). Error analysis shows high precision at extremes of the household water consumption distribution, but confusion among middle classes is due to overlapping visual proxies. We also compare and contrast our estimates for household water consumption to that of household subjective income. Our findings demonstrate that open-access imagery, coupled with minimal geospatial data, offers a promising alternative to obtaining reliable household water consumption estimates using surveys in urban analytics.",
+   "offered_by": [
+    "concept-2"
+   ],
+   "label": "no",
+   "owner_note": "It talks about household water consumption, but in the end it talks about like way to obtain reliable household water consumption so doesn't really talk about energy in a sense I guess",
+   "screen_said": false,
+   "screen_reason": "While the paper addresses water consumption monitoring in households, this falls within the water/utilities sector rather than the energy sector. The energy field encompasses electricity generation, storage, distribution, and consumption through grids and power systems, as well as fuel and heat. Water consumption prediction, though it may relate to water infrastructure and utilities, is distinct from the energy sector as defined. The paper does not address electricity use, fuel consumption, heating systems, power grids, or any other energy-related infrastructure or consumption patterns.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2512.00856",
+   "title": "Robust Probabilistic Load Forecasting for a Single Household: A Comparative Study from SARIMA to Transformers on the REFIT Dataset",
+   "abstract": "Probabilistic forecasting is essential for modern risk management, allowing decision-makers to quantify uncertainty in critical systems. This paper tackles this challenge using the volatile REFIT household dataset, which is complicated by a large structural data gap. We first address this by conducting a rigorous comparative experiment to select a Seasonal Imputation method, demonstrating its superiority over linear interpolation in preserving the data's underlying distribution. We then systematically evaluate a hierarchy of models, progressing from classical baselines (SARIMA, Prophet) to machine learning (XGBoost) and advanced deep learning architectures (LSTM). Our findings reveal that classical models fail to capture the data's non-linear, regime-switching behavior. While the LSTM provided the most well-calibrated probabilistic forecast, the Temporal Fusion Transformer (TFT) emerged as the superior all-round model, achieving the best point forecast accuracy (RMSE 481.94) and producing safer, more cautious prediction intervals that effectively capture extreme volatility.",
+   "offered_by": [
+    "today-1"
+   ],
+   "label": "no",
+   "owner_note": "I don't feel like it directly talk about energy even though it mentions about probabilistic forecasting and like different methods and honestly I didn't fully understand the abstract as well it's too technical",
+   "screen_said": true,
+   "screen_reason": "This paper directly addresses probabilistic load forecasting for household electricity consumption using the REFIT dataset. The core problem is predicting electricity demand (energy consumption) in homes, which is a central application in the energy sector. The paper focuses on improving forecasting methods for managing household power usage, which is essential for grid management, demand response, and energy efficiency - all core components of the energy sector. While the methods are general machine learning techniques, they are specifically applied to household energy consumption forecasting.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2512.05255",
+   "title": "Nested State and Degradation Estimation of a Satellite Battery with In-flight Data",
+   "abstract": "Li-ion batteries are essential for the energy supply of satellites. The accurate estimation of their states is important for the reliable and safe operation in space. This paper introduces a new algorithm for the estimation of SOC and SOH. The multi-timescale algorithm combines Kalman filters and physics-based models for batteries. We use a P2D model combined with a degradation model that describes capacity fading due to SEI growth. The state estimation algorithm combines two extended Kalman filters for the two states evolving on different timescales, with one filter nested within the other one. We test the algorithm with synthetic data as well as with in-flight data from Japanese satellite REIMEI. The algorithm adequately estimates the SOC and SOH in both cases. Furthermore it gives insight into the reliability of the chosen model.",
+   "offered_by": [
+    "concept-3"
+   ],
+   "label": "no",
+   "owner_note": "I feel like this is indirectly connected to energy because it talks about satellites and the battery accuracy of them and also some algorithms",
+   "screen_said": true,
+   "screen_reason": "This paper directly addresses Li-ion battery state estimation (SOC and SOH) for satellites, which is a core component of the energy sector. Battery energy storage and management are essential parts of the energy supply infrastructure, particularly for space applications. The paper focuses on a real-world problem in the energy domain: ensuring reliable and safe operation of satellite power systems through accurate battery state monitoring and degradation estimation.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2604.21982",
+   "title": "Forecasting Solar Energy Using a Single Image",
+   "abstract": "Solar panels are increasingly deployed in cities on rooftops, walls, and urban infrastructure. Although the panel costs have fallen in recent years, the soft costs of installing them have not. These soft costs include assessing the illumination (irradiance) of a panel, which is typically performed using a 3D model that fails to capture small nearby structures that impact the irradiance. Our approach uses a single image taken at the panel's location to forecast its irradiance at any time in the future. We use visual cues in the image to find the camera's orientation and the portion of the sky visible to the panel in order to forecast the irradiance due to the sun and the sky. In addition, we show that the irradiance due to reflections from nearby buildings varies smoothly over time and can be forecasted from the image. This approach enables assessing the solar energy potential of any surface and forecasting the temporal variation of a panel's irradiance. We validate our approach using real irradiance measurements in urban canyons. We show that our approach often yields more accurate irradiance forecasts compared to conventional irradiance-based transposition methods and 3D model-based simulations. We also show that a single spherical image can be used to find the best fixed orientation of a panel. Finally, we present Solaris, a device to capture the image seen by a panel in a variety of urban settings.",
+   "offered_by": [
+    "today-1"
+   ],
+   "label": "yes",
+   "owner_note": "",
+   "screen_said": true,
+   "screen_reason": "This paper directly addresses solar energy potential assessment and irradiance forecasting for solar panels in urban settings. It focuses on improving the soft costs of solar installation by better predicting how much solar energy a specific location receives. This is squarely within the energy sector's domain of generating electricity from solar sources and assessing the feasibility of solar deployment. The problem being solved\u2014forecasting solar irradiance to enable better solar panel installation decisions\u2014is core to the solar energy industry.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2607.14640",
+   "title": "TIDE: Trustworthy and Interpretable Battery Degradation Estimation with Contextual Learning and Symbolic Distillation",
+   "abstract": "Battery health estimation is fundamental for battery management in battery-powered systems, where inaccurate health states may affect control, maintenance, and service life. It becomes even more critical in intelligent connected systems, where estimation errors can propagate across interconnected devices and downstream decisions. In this paper, we propose TIDE, a trustworthy and interpretable battery degradation estimator for reliable battery health estimation. TIDE jointly considers accuracy, trustworthiness, and interpretability, which are all essential for practical deployment and downstream decision making. To realize these objectives, TIDE combines battery-domain knowledge with operational measurements in a three-component backbone. A knowledge-guided degradation prior promotes trustworthy estimation, a monotone residual component provides interpretable aging-consistent refinement, and a contextual learning component captures battery-specific operational effects for improved accuracy. The trained backbone is then distilled into a compact symbolic surrogate to provide model-level interpretability and support deployment. Experiments show that TIDE achieves strong estimation accuracy, improving overall estimation fidelity by an average of 19.7% over representative baselines. Its knowledge-guided prior and monotone residual modelling substantially reduce aging-consistency violations, supporting trustworthy estimation. Meanwhile, the backbone enables component-level interpretation, while symbolic distillation provides a compact model-level representation of the learned estimation logic. These results support the practical use of TIDE for battery health monitoring and decision support in intelligent connected systems.",
+   "offered_by": [
+    "concept-3"
+   ],
+   "label": "yes",
+   "owner_note": "",
+   "screen_said": true,
+   "screen_reason": "This paper directly addresses battery health estimation and degradation monitoring, which is a core component of battery management systems. Batteries are fundamental to energy storage and delivery in the real-world energy sector, including grid storage, electric vehicles, and renewable energy systems. The paper's focus on improving battery state-of-health estimation to support maintenance, control, and service life optimization is directly relevant to practical energy sector applications.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2608.19488",
+   "title": "When to Retrain: An Empirical Study of Retraining Policies for Streaming ML Under Concept Drift, Budget, and Latency Constraints",
+   "abstract": "Production machine learning systems degrade under concept drift, yet practitioners have little principled guidance on when to retrain. Retraining is costly, retraining budgets are finite, and a retrained model does not take effect instantly: training and deployment latency leave a stale model serving predictions while the data continues to move. We present a controlled empirical study of three practical model-refresh policies (periodic retraining, error-threshold triggering, and statistical drift-triggered retraining with ADWIN) against a no-retrain baseline, evaluated under a unified system model that makes retraining budgets and training-plus-deployment latency explicit. Across 3,933 experiment runs spanning three drift regimes, three budget levels, up to five latency levels, three datasets, and two learning modes, we find that the single most consequential design decision is not the retraining policy but whether the deployed model learns incrementally. With per-sample incremental updates, and for the linear online learner with immediate labels studied here, no policy differs from the no-retrain baseline by a practically significant margin in any of 54 paired comparisons, even at extreme latency. Without incremental updates, policy choice separates outcomes by 15-55 percentage points of post-drift accuracy, and simple periodic retraining significantly outperforms both reactive policies under abrupt and gradual drift, while reactive policies retain an advantage only under recurring drift. We document systematic failure modes of reactive policies and a latency-budget queueing interaction that silently halves effective retraining budgets, and release the full simulator, dataset pipelines, and per-run artifacts for reproducibility.",
+   "offered_by": [
+    "today-3"
+   ],
+   "label": "no",
+   "owner_note": "",
+   "screen_said": false,
+   "screen_reason": "This paper is about machine learning systems and retraining policies under concept drift. While it uses datasets and applications as test cases, the core problem is methodological: determining optimal retraining strategies for streaming ML systems with latency and budget constraints. The abstract mentions 'three datasets' but does not specify what they are or whether any relate to energy systems. There is no indication that the paper addresses problems within the energy sector (power generation, storage, distribution, consumption, grids, heating, etc.). The energy domain is not mentioned, and this appears to be a general computer science/ML methods paper rather than one aimed at solving energy sector problems.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2609.19034",
+   "title": "Power Up Consumption: Impact of Electric Vehicle Infrastructure on Household Finance",
+   "abstract": "To achieve carbon neutrality, electrifying vehicles in a cleaner electricity grid has become a key pathway for global cities. While extensive research has examined the environmental benefits of electric vehicles (EVs), their financial impacts remain underexplored. Using Singapore-a smart city-state - as a social laboratory, we combine high-resolution data on the geographic distribution of EV chargers with nearly 1 million individual-level monthly expenditure records from a major commercial bank and about 65,000 housing transaction records, spanning January 2019 to March 2021. Our results show that proximity to charging stations during the initial phase of EV infrastructure rollout significantly increases household consumption by 1-3%. This effect is driven primarily by public housing residents, who are generally more financially constrained than their private housing counterparts. We identify three channels underlying this increase in consumption: appreciation in housing wealth, catalysts for commercial activity and discretionary spending around EV infrastructure, and budget reallocation from fuel expenses to other consumption categories. Notably, hybrid car owners exhibit the strongest trade-offs-reducing fuel spending while increasing expenditure on entertainment or necessity goods among public housing residents. Overall, our findings demonstrate that green infrastructure can shape economic behavior and enhance consumer welfare, extending its impact beyond environmental objectives.",
+   "offered_by": [
+    "concept-2"
+   ],
+   "label": "no",
+   "owner_note": "This kind of belongs to energy, but it's more mostly about like the financial side",
+   "screen_said": true,
+   "screen_reason": "This paper directly addresses the energy sector by examining how electric vehicle (EV) charging infrastructure affects household consumption and economic behavior. EV infrastructure is part of the energy sector's transition to cleaner electricity grids and electrified transportation. The study analyzes the real-world impact of charging stations on energy consumption patterns, housing wealth, and spending behavior related to fuel and electricity use. While the paper also touches on household finance and real estate, its core problem sits within the energy sector's domain of electrifying vehicles and managing the electricity grid's expansion.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2609.22843",
+   "title": "Intelligent Degradation Monitoring in Lithium-ion Batteries via Discharge Incremental Capacity Feature Estimation",
+   "abstract": "Accurate and timely detection of degradation in lithium-ion batteries is crucial to ensure safety, reliability, and longevity in high-demand applications such as electric vehicles and energy storage systems. Traditional incremental capacity (IC) analysis methods require low-current cycling for discharge measurements, limiting their practical use in real-time battery management. This paper proposes a novel neural network-based framework that predicts discharge IC features directly from charging signals, eliminating the need for low-current discharge. Trained on a comprehensive dataset of 53 battery cells cycled under diverse fast-charging protocols, the model demonstrates robust generalization ability, effectively estimating degradation indicators on unseen battery data. Among several architectures evaluated, the LSTM model provides the best balance of prediction accuracy and computational efficiency. The proposed approach enables real-time integration into Battery Management Systems (BMS), enhancing degradation monitoring without disrupting normal battery operation. This paper presents a study to bridge IC analysis with practical, fast-charging scenarios, marking a significant step towards intelligent and scalable battery health monitoring.",
+   "offered_by": [
+    "concept-3"
+   ],
+   "label": "yes",
+   "owner_note": "",
+   "screen_said": true,
+   "screen_reason": "This paper directly addresses degradation monitoring in lithium-ion batteries for electric vehicles and energy storage systems. These are core applications within the energy sector\u2014specifically the storage and management of electrical energy. The paper focuses on improving Battery Management Systems (BMS) for real-time battery health monitoring, which is essential infrastructure for modern energy systems including grid-scale storage and EV applications. This is not merely using energy as a side effect; the entire problem is centered on energy storage technology.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2610.31256",
+   "title": "IndoNutriQA: An Indonesian Clinical Nutrition Question Answering Benchmark",
+   "abstract": "Clinical Question Answering (QA) underpins Clinical Intelligent Decision Support Systems, but progress is severely limited for low-resource languages such as Indonesian by the absence of public domain-specific data. We introduce IndoNutriQA, an expert-curated Indonesian clinical QA benchmark of 911 question-answer pairs built from real clinical-nutrition reports. Rather than a large-scale training corpus, it is positioned as a high-quality evaluation resource: every pair is grounded in a clinically relevant context, enriched with structured metadata (anthropometric assessment, medical diagnosis, document provenance, chunk segmentation). Eight standardised question types following the Nutrition Care Process (NCP), including the Problem, Etiology, Sign and Symptom (PES) diagnosis statement, are answered for every report, which was written by a graduate-level dietetic intern, by one of three nutritionists. Answers are free-form clinical prose rather than extractive spans, and an expert validation study finds 6-10% of reference answers contestable. The dataset supports generative, extractive and retrieval-augmented QA as well as zero- and few-shot LLM evaluation. We report fine-tuned baselines (IndoBERT variants, mT5, RAG) with 5-fold cross-validation, learning curves and bootstrap 95% confidence intervals, and benchmark eight contemporary LLMs zero- and five-shot. We further calibrate our LLM-as-judge rubric against three expert raters (one RD, two nutritionists), finding it human-comparable on factuality and completeness but unreliable on clinical safety, and a human error analysis shows it misses unsupported content that the raters identify. IndoNutriQA is released to foster research in Indonesian clinical NLP and nutritional decision support.",
+   "offered_by": [
+    "today-2"
+   ],
+   "label": "no",
+   "owner_note": "It belongs to nutrition",
+   "screen_said": false,
+   "screen_reason": "This paper is about clinical nutrition question answering and natural language processing for Indonesian medical text. While it mentions 'energy' in the context of 'anthropometric assessment' (which can include caloric/energy intake in nutrition), the core problem being solved is clinical QA for nutrition domain, not energy sector work. The paper is about healthcare/medical NLP, not about generating, storing, moving or using electricity, fuel, heat, grids, power stations, batteries, or industrial/building/home energy consumption.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  },
+  {
+   "source_id": "2611.06508",
+   "title": "ElecLoad: Adaptive Electricity Load Forecasting Guided by Multiple Events",
+   "abstract": "Accurate electricity load forecasting provides critical decision support for energy procurement, generation scheduling, and supply-demand balancing, contributing to the economic efficiency and operational reliability of power systems. However, future electricity demand can be affected by the complex interplay of multiple events described in Web notices, weather alerts, and event schedules. Their effects vary over time and can reinforce or offset one another, making electricity load difficult to forecast accurately. While existing methods can incorporate context as additional input, how to use the effects of multiple events and their interactions to guide the load forecasting process itself remains to be explored. To address this gap, we propose ElecLoad, a context-aware agent for multi-event electricity load forecasting that adaptively organizes the forecasting process. Specifically, we train ElecLoad to combine historical load with context to analyze each event's relevance to the target load, the timing of its effects, and potential interactions among events. Guided by this analysis, ElecLoad adaptively chooses to forecast the entire forecast horizon directly or to partition it into segments according to changes in event effects. When the horizon is partitioned, sub-agents independently generate initial forecasts for each segment. The main agent then reviews these forecasts, and the sub-agents perform selective refinement guided by its feedback. Experiments on multiple electricity load datasets show that ElecLoad achieves state-of-the-art performance in most evaluation scenarios. Code is available at https://github.com/zhjai/ElecLoad.",
+   "offered_by": [
+    "concept-1"
+   ],
+   "label": "yes",
+   "owner_note": "",
+   "screen_said": true,
+   "screen_reason": "This paper directly addresses electricity load forecasting, which is a core problem in the energy sector. It focuses on predicting electricity demand for power systems, which is essential for energy procurement, generation scheduling, and supply-demand balancing in electrical grids. The problem sits squarely within the energy sector's operational challenges of managing electricity generation, storage, and consumption.",
+   "screen_model": "claude-haiku-4-5-20251001"
+  }
+ ],
+ "graded_on": "2026-12-29",
+ "screened_on": "2026-12-29",
+ "how_it_was_screened": "Every candidate was sent to the real screen once, with the field name, version 1 of the energy field meaning, its title and its abstract, through fynd.models.AnthropicModels.is_about_field. The whole run cost 0.03771 pounds. No discovery run was involved, and no paper_field_relevance row was written, because the exam measures the prompt and not a run.",
+ "prompt_version": "field-v1",
+ "field_meaning": "the energy sector in the real world. Generating, storing, moving or using electricity, fuel and heat. Grids, power stations, batteries, heating, and what homes, buildings and industry consume."
+}

@@ -24,6 +24,7 @@ from fynd.publish import (
     read_site,
     write_export,
 )
+from fynd.screen import FieldMeaningMissing
 from fynd.seed import ResearchDomainInUse, seed
 
 MIGRATIONS = pathlib.Path(__file__).parent / "migrations"
@@ -252,6 +253,8 @@ def discover_run(problem_domain: str) -> int:
     Raises:
         ConfigError: If there is no key to pay with.
         RunRefused: If the research domain names were never seeded.
+        FieldMeaningMissing: If the field has no sentence saying what it means,
+            so no paper could be checked against it.
     """
     key = model_api_key()
     # The work transaction is opened here and not inside the pipeline, which
@@ -386,6 +389,163 @@ def queue() -> int:
     with psycopg.connect(database_url()) as connection:
         proposals = read_queue(connection)
     print(json.dumps(proposals, indent=2))
+    return 0
+
+
+# The exam of issue 66, under the project root. It holds the pooled papers the
+# query shapes returned, with the owner's own label beside each one. A pool and
+# not one query's results, because a paper a query never returned cannot be
+# counted as missed from inside that query's own list. (27 December)
+FIELD_SCREEN_EXAM_UNDER_ROOT = pathlib.Path(
+    "eval/golden/field-screen-2026-12-29.json"
+)
+
+# What the screen answered for one field, under one wording of it. Joined on
+# the arXiv id, because the exam file names a paper the way the search service
+# does and a relevance row names it the way the catalog does.
+#
+# The fallback, and not the first place to look. The exam file carries the
+# screen's own answer beside each label, because the file is the frozen record
+# of one measurement: the prompt, the wording, the labels and the answers
+# together. Reading the answers out of the database instead would mean the
+# command could only report on papers some run happened to touch, and a
+# reworded prompt could not be scored at all until a run went out and bought
+# new answers for it. (29 December)
+SCREEN_ANSWERS = """
+SELECT papers.source_id, paper_field_relevance.is_about
+FROM paper_field_relevance
+JOIN papers ON papers.id = paper_field_relevance.paper_id
+WHERE paper_field_relevance.problem_domain = %s
+  AND paper_field_relevance.meaning_version = %s
+"""
+
+
+def exam_report(exam: dict, answers: dict[str, bool]) -> dict[str, dict]:
+    """Count the two kinds of error for each query shape in the exam.
+
+    The second count is the one that decides it. A paper about electricity load
+    forecasting may never write the word energy, so a shape that never offered
+    it hides it from its own numbers, and only the pool can show it.
+
+    Args:
+        exam: The exam file, already read.
+        answers: What the screen said about each paper, by arXiv id. A paper
+            nothing has screened yet is not in it.
+
+    Returns:
+        One mapping per shape, in the order the queries name them, holding how
+        many papers the shape offered, the off-topic papers it offered that
+        the screen passed, the labelled papers it never offered at all, and
+        the off-topic papers it offered that nothing has screened yet.
+    """
+    report: dict[str, dict] = {}
+    for query in exam["queries"]:
+        report.setdefault(
+            query["shape"],
+            {
+                "queries": [],
+                "offered": 0,
+                "passed": [],
+                "never_offered": [],
+                "unscreened": 0,
+            },
+        )["queries"].append(query["name"])
+    about = [
+        candidate
+        for candidate in exam["candidates"]
+        if candidate["label"] == "yes"
+    ]
+    for shape, counts in report.items():
+        offered_by_the_shape = {
+            candidate["source_id"]
+            for candidate in exam["candidates"]
+            if set(candidate["offered_by"]) & set(counts["queries"])
+        }
+        counts["offered"] = len(offered_by_the_shape)
+        counts["never_offered"] = sorted(
+            candidate["source_id"]
+            for candidate in about
+            if candidate["source_id"] not in offered_by_the_shape
+        )
+        for candidate in exam["candidates"]:
+            if candidate["label"] != "no":
+                continue
+            if candidate["source_id"] not in offered_by_the_shape:
+                continue
+            if candidate["source_id"] not in answers:
+                counts["unscreened"] += 1
+            elif answers[candidate["source_id"]]:
+                counts["passed"].append(candidate["source_id"])
+    return report
+
+
+def screen_exam(path: pathlib.Path | None) -> int:
+    """Print what each query shape of the exam got wrong, and in which way.
+
+    Args:
+        path: The exam file, or None for the one under the project root.
+
+    Returns:
+        The exit code for the process.
+
+    Raises:
+        ConfigError: If any label in the file is still empty, or holds anything
+            but "yes" or "no". An exam of part of a pool is a guess: a paper
+            with no label falls out of both counts, and the report would print
+            the whole pool's size beside errors counted from a handful of it.
+    """
+    if path is None:
+        path = project_root() / FIELD_SCREEN_EXAM_UNDER_ROOT
+    exam = json.loads(path.read_text())
+    unlabelled = [
+        candidate["source_id"]
+        for candidate in exam["candidates"]
+        if candidate["label"] not in ("yes", "no")
+    ]
+    if unlabelled:
+        raise ConfigError(
+            f"{len(unlabelled)} of {len(exam['candidates'])} candidates in "
+            f"{path} carry no label, starting with {unlabelled[0]}. Write "
+            '"yes" or "no" into the label of every one of them by hand, '
+            "reading the title and the abstract, and run this again. A paper "
+            "with no label is counted by neither number below, so a part "
+            "labelled pool reads as a clean sheet."
+        )
+    answers = {
+        candidate["source_id"]: candidate["screen_said"]
+        for candidate in exam["candidates"]
+        if candidate.get("screen_said") is not None
+    }
+    if not answers:
+        with psycopg.connect(database_url()) as connection:
+            answers = dict(
+                connection.execute(
+                    SCREEN_ANSWERS, (exam["field"], exam["field_meaning_version"])
+                ).fetchall()
+            )
+
+    print(
+        f"{exam['papers_offered']} papers pooled for {exam['field']}, under "
+        f"wording {exam['field_meaning_version']} of what that field means."
+    )
+    for shape, counts in exam_report(exam, answers).items():
+        print(f"{shape} ({', '.join(counts['queries'])}):")
+        print(f"  papers offered: {counts['offered']}")
+        print(f"  off-topic papers that passed the screen: {len(counts['passed'])}")
+        for source_id in counts["passed"]:
+            print(f"    {source_id}")
+        print(
+            f"  papers labelled {exam['field']} that it never offered: "
+            f"{len(counts['never_offered'])}"
+        )
+        for source_id in counts["never_offered"]:
+            print(f"    {source_id}")
+        # Said out loud, because an off-topic paper nothing has screened is
+        # not an off-topic paper the screen caught.
+        print(
+            f"  off-topic papers it offered that nothing has screened yet: "
+            f"{counts['unscreened']}"
+        )
     return 0
 
 
@@ -526,6 +686,18 @@ def main(argv: list[str] | None = None) -> int:
         help=f"where the file goes, {SITE_UNDER_ROOT} under the project root "
         "by default",
     )
+    exam = subcommands.add_parser(
+        "screen-exam",
+        help="score each query shape against the papers the owner labelled",
+    )
+    exam.add_argument(
+        "path",
+        nargs="?",
+        type=pathlib.Path,
+        default=None,
+        help=f"the exam file, {FIELD_SCREEN_EXAM_UNDER_ROOT} under the "
+        "project root by default",
+    )
     discovering = subcommands.add_parser(
         "discover", help="run one real discovery, which spends money"
     )
@@ -549,6 +721,8 @@ def main(argv: list[str] | None = None) -> int:
             return queue()
         if args.command == "publish":
             return publish_idea(args.proposal_id, args.path)
+        if args.command == "screen-exam":
+            return screen_exam(args.path)
         if args.command == "export":
             return export_site(args.path)
         if args.command == "discover":
@@ -559,12 +733,17 @@ def main(argv: list[str] | None = None) -> int:
     # proposal and refuses the whole file when one of them lost its plain
     # summary. That is a named reason and not a crash, so it leaves by the
     # same door as the others. (24 December)
+    # FieldMeaningMissing reaches here from `discover`, which refuses before
+    # its first paid call when the field it was given has no sentence saying
+    # what it means. It names `fynd seed`, so it is the whole answer and must
+    # not arrive as a traceback. (27 December)
     # ResearchDomainInUse reaches here from `seed`, which refuses to delete a
     # research domain an idea still stands on. The message names those ideas,
     # so it is the whole answer and must not arrive as a traceback.
     # (25 December)
     except (
         ConfigError,
+        FieldMeaningMissing,
         PublishRefused,
         ResearchDomainInUse,
         RunRefused,

@@ -55,6 +55,35 @@ def test_a_query_that_switched_itself_off_stays_off(rolled_back):
     ).fetchone() == (False,)
 
 
+def test_every_launch_field_carries_one_sentence_saying_what_it_means(rolled_back):
+    # A run refuses before it spends anything when its field has none, so the
+    # three launch fields each need theirs from the first seed. (issue 66)
+    seed(rolled_back)
+
+    assert rolled_back.execute(
+        "SELECT problem_domain, version FROM field_meanings "
+        "ORDER BY problem_domain"
+    ).fetchall() == sorted((name, 1) for name in LAUNCH_DOMAINS)
+
+
+def test_a_reworded_field_sentence_is_not_written_over_the_one_stored(rolled_back):
+    # Every stored answer was given against one wording, so an edit in place
+    # would leave them answering a question nobody asked. A new wording is the
+    # next version instead.
+    seed(rolled_back)
+    rolled_back.execute(
+        "UPDATE field_meanings SET meaning = 'the owner reworded this' "
+        "WHERE problem_domain = 'energy' AND version = 1"
+    )
+
+    seed(rolled_back)
+
+    assert rolled_back.execute(
+        "SELECT meaning FROM field_meanings "
+        "WHERE problem_domain = 'energy' AND version = 1"
+    ).fetchone() == ("the owner reworded this",)
+
+
 def test_every_launch_query_says_where_it_came_from(rolled_back):
     seed(rolled_back)
 
