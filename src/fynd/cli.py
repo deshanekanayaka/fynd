@@ -392,6 +392,141 @@ def queue() -> int:
     return 0
 
 
+# The exam of issue 66, under the project root. It holds the pooled papers the
+# query shapes returned, with the owner's own label beside each one. A pool and
+# not one query's results, because a paper a query never returned cannot be
+# counted as missed from inside that query's own list. (27 December)
+FIELD_SCREEN_EXAM_UNDER_ROOT = pathlib.Path(
+    "eval/golden/field-screen-2026-12-29.json"
+)
+
+# What the screen answered for one field, under one wording of it. Joined on
+# the arXiv id, because the exam file names a paper the way the search service
+# does and a relevance row names it the way the catalog does.
+SCREEN_ANSWERS = """
+SELECT papers.source_id, paper_field_relevance.is_about
+FROM paper_field_relevance
+JOIN papers ON papers.id = paper_field_relevance.paper_id
+WHERE paper_field_relevance.problem_domain = %s
+  AND paper_field_relevance.meaning_version = %s
+"""
+
+
+def exam_report(exam: dict, answers: dict[str, bool]) -> dict[str, dict]:
+    """Count the two kinds of error for each query shape in the exam.
+
+    The second count is the one that decides it. A paper about electricity load
+    forecasting may never write the word energy, so a shape that never offered
+    it hides it from its own numbers, and only the pool can show it.
+
+    Args:
+        exam: The exam file, already read.
+        answers: What the screen said about each paper, by arXiv id. A paper
+            nothing has screened yet is not in it.
+
+    Returns:
+        One mapping per shape, in the order the queries name them, holding how
+        many papers the shape offered, the off-topic papers it offered that
+        the screen passed, the labelled papers it never offered at all, and
+        the off-topic papers it offered that nothing has screened yet.
+    """
+    report: dict[str, dict] = {}
+    for query in exam["queries"]:
+        report.setdefault(
+            query["shape"],
+            {
+                "queries": [],
+                "offered": 0,
+                "passed": [],
+                "never_offered": [],
+                "unscreened": 0,
+            },
+        )["queries"].append(query["name"])
+    about = [
+        candidate
+        for candidate in exam["candidates"]
+        if candidate["label"] == "yes"
+    ]
+    for shape, counts in report.items():
+        offered_by_the_shape = {
+            candidate["source_id"]
+            for candidate in exam["candidates"]
+            if set(candidate["offered_by"]) & set(counts["queries"])
+        }
+        counts["offered"] = len(offered_by_the_shape)
+        counts["never_offered"] = sorted(
+            candidate["source_id"]
+            for candidate in about
+            if candidate["source_id"] not in offered_by_the_shape
+        )
+        for candidate in exam["candidates"]:
+            if candidate["label"] != "no":
+                continue
+            if candidate["source_id"] not in offered_by_the_shape:
+                continue
+            if candidate["source_id"] not in answers:
+                counts["unscreened"] += 1
+            elif answers[candidate["source_id"]]:
+                counts["passed"].append(candidate["source_id"])
+    return report
+
+
+def screen_exam(path: pathlib.Path | None) -> int:
+    """Print what each query shape of the exam got wrong, and in which way.
+
+    Args:
+        path: The exam file, or None for the one under the project root.
+
+    Returns:
+        The exit code for the process.
+
+    Raises:
+        ConfigError: If every label in the file is still empty. An exam with no
+            labels is a guess: nothing in it says which papers are about the
+            field, so neither count below means anything.
+    """
+    if path is None:
+        path = project_root() / FIELD_SCREEN_EXAM_UNDER_ROOT
+    exam = json.loads(path.read_text())
+    if all(candidate["label"] is None for candidate in exam["candidates"]):
+        raise ConfigError(
+            f"Every label in {path} is still empty, so there is nothing to "
+            f"score the {exam['field']} query shapes against. Write \"yes\" or "
+            '"no" into the label of each candidate by hand, reading the title '
+            "and the abstract, and run this again."
+        )
+    with psycopg.connect(database_url()) as connection:
+        answers = dict(
+            connection.execute(
+                SCREEN_ANSWERS, (exam["field"], exam["field_meaning_version"])
+            ).fetchall()
+        )
+
+    print(
+        f"{exam['papers_offered']} papers pooled for {exam['field']}, under "
+        f"wording {exam['field_meaning_version']} of what that field means."
+    )
+    for shape, counts in exam_report(exam, answers).items():
+        print(f"{shape} ({', '.join(counts['queries'])}):")
+        print(f"  papers offered: {counts['offered']}")
+        print(f"  off-topic papers that passed the screen: {len(counts['passed'])}")
+        for source_id in counts["passed"]:
+            print(f"    {source_id}")
+        print(
+            f"  papers labelled {exam['field']} that it never offered: "
+            f"{len(counts['never_offered'])}"
+        )
+        for source_id in counts["never_offered"]:
+            print(f"    {source_id}")
+        # Said out loud, because an off-topic paper nothing has screened is
+        # not an off-topic paper the screen caught.
+        print(
+            f"  off-topic papers it offered that nothing has screened yet: "
+            f"{counts['unscreened']}"
+        )
+    return 0
+
+
 def project_root() -> pathlib.Path:
     """Find the folder that holds pyproject.toml, here or above.
 
@@ -529,6 +664,18 @@ def main(argv: list[str] | None = None) -> int:
         help=f"where the file goes, {SITE_UNDER_ROOT} under the project root "
         "by default",
     )
+    exam = subcommands.add_parser(
+        "screen-exam",
+        help="score each query shape against the papers the owner labelled",
+    )
+    exam.add_argument(
+        "path",
+        nargs="?",
+        type=pathlib.Path,
+        default=None,
+        help=f"the exam file, {FIELD_SCREEN_EXAM_UNDER_ROOT} under the "
+        "project root by default",
+    )
     discovering = subcommands.add_parser(
         "discover", help="run one real discovery, which spends money"
     )
@@ -552,6 +699,8 @@ def main(argv: list[str] | None = None) -> int:
             return queue()
         if args.command == "publish":
             return publish_idea(args.proposal_id, args.path)
+        if args.command == "screen-exam":
+            return screen_exam(args.path)
         if args.command == "export":
             return export_site(args.path)
         if args.command == "discover":
