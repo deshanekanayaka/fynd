@@ -24,7 +24,7 @@ from fynd.adapters import (
 from fynd.arxiv import ArxivPaperSearch
 from fynd.checks import HttpLinkCheck
 from fynd.cli import FETCH_RATE, main, read_queue
-from fynd.models import AnthropicModels, EmptyAnswer
+from fynd.models import AnthropicModels, EmptyAnswer, ModelUnreachable
 from fynd.pipeline import (
     JUDGE_TRIES,
     LOWEST_SCORE_KEPT,
@@ -1119,10 +1119,16 @@ class NotAboutTheField(stubs.StubModels):
 
 
 class UnreachableScreen(stubs.StubModels):
-    """The stub models, except that nothing answers the field question."""
+    """The stub models, except that nothing answers the field question.
+
+    ModelUnreachable and not urllib.error.URLError, because the provider's own
+    connection and timeout errors are httpx errors and URLError never catches
+    them. A test that raised URLError here would pass while a real network
+    blip failed the whole run. (29 December)
+    """
 
     def is_about_field(self, paper, field, meaning):
-        raise urllib.error.URLError("the screen could not be reached")
+        raise ModelUnreachable("the screen could not be reached")
 
 
 class CountingScreen(FiveGapsEachTime):

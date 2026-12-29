@@ -87,6 +87,27 @@ def test_each_query_shape_is_scored_on_both_kinds_of_error():
     }
 
 
+def test_a_part_labelled_exam_is_refused_and_the_file_is_named(tmp_path):
+    # An exam of part of a pool is a guess: a paper with no label is counted
+    # by neither number above, so leaving thirty six of thirty seven empty
+    # would print the whole pool's size beside errors counted from one paper.
+    path = tmp_path / "field-screen.json"
+    part_labelled = dict(
+        EXAM,
+        candidates=[
+            EXAM["candidates"][0],
+            *[dict(candidate, label=None) for candidate in EXAM["candidates"][1:]],
+        ],
+    )
+    path.write_text(json.dumps(part_labelled))
+
+    with pytest.raises(ConfigError) as refusal:
+        screen_exam(path)
+
+    assert str(path) in str(refusal.value)
+    assert "2 of 3" in str(refusal.value)
+
+
 def test_an_exam_with_no_labels_is_refused_and_the_file_is_named(tmp_path):
     # An exam with no labels is a guess: nothing in it says which papers are
     # about the field, so neither count above means anything.

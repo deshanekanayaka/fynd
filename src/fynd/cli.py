@@ -481,19 +481,27 @@ def screen_exam(path: pathlib.Path | None) -> int:
         The exit code for the process.
 
     Raises:
-        ConfigError: If every label in the file is still empty. An exam with no
-            labels is a guess: nothing in it says which papers are about the
-            field, so neither count below means anything.
+        ConfigError: If any label in the file is still empty, or holds anything
+            but "yes" or "no". An exam of part of a pool is a guess: a paper
+            with no label falls out of both counts, and the report would print
+            the whole pool's size beside errors counted from a handful of it.
     """
     if path is None:
         path = project_root() / FIELD_SCREEN_EXAM_UNDER_ROOT
     exam = json.loads(path.read_text())
-    if all(candidate["label"] is None for candidate in exam["candidates"]):
+    unlabelled = [
+        candidate["source_id"]
+        for candidate in exam["candidates"]
+        if candidate["label"] not in ("yes", "no")
+    ]
+    if unlabelled:
         raise ConfigError(
-            f"Every label in {path} is still empty, so there is nothing to "
-            f"score the {exam['field']} query shapes against. Write \"yes\" or "
-            '"no" into the label of each candidate by hand, reading the title '
-            "and the abstract, and run this again."
+            f"{len(unlabelled)} of {len(exam['candidates'])} candidates in "
+            f"{path} carry no label, starting with {unlabelled[0]}. Write "
+            '"yes" or "no" into the label of every one of them by hand, '
+            "reading the title and the abstract, and run this again. A paper "
+            "with no label is counted by neither number below, so a part "
+            "labelled pool reads as a clean sheet."
         )
     with psycopg.connect(database_url()) as connection:
         answers = dict(

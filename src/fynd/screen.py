@@ -49,26 +49,36 @@ def stored_answer(
     paper_id: str,
     problem_domain: str,
     meaning_version: int,
+    prompt_version: str,
 ) -> FieldVerdict | None:
     """Read the answer an earlier run already paid for, if there is one.
 
-    All three keys are matched exactly. A no for energy says nothing about
-    healthcare, and an answer given against an older wording is an answer to a
-    different question, so neither one is reused here.
+    Four things are matched exactly. A no for energy says nothing about
+    healthcare, an answer given against an older wording of the field is an
+    answer to a different question, and an answer given by an older prompt is
+    an answer nobody is asking for any more. None of the three is reused.
+
+    The prompt is matched here and is not part of the key, which is the one
+    place the two differ: a new prompt writes over the old answer rather than
+    standing beside it. Keeping both would let the exam of issue 66 score two
+    wordings on one paper, and that is a change to the key and to the
+    27 December entry, so it waits for the owner. (29 December)
 
     Args:
         connection: The connection the work rides on.
         paper_id: The paper the question is about.
         problem_domain: The field the question is about.
         meaning_version: The version of that field's sentence.
+        prompt_version: The name of the prompt the answer must have come from.
 
     Returns:
         The stored answer and its reason, or None when nothing was asked yet.
     """
     row = connection.execute(
         "SELECT is_about, reason FROM paper_field_relevance "
-        "WHERE paper_id = %s AND problem_domain = %s AND meaning_version = %s",
-        (paper_id, problem_domain, meaning_version),
+        "WHERE paper_id = %s AND problem_domain = %s AND meaning_version = %s "
+        "AND prompt_version = %s",
+        (paper_id, problem_domain, meaning_version, prompt_version),
     ).fetchone()
     if row is None:
         return None
@@ -86,6 +96,12 @@ def record_answer(
     prompt_version: str,
 ) -> None:
     """Store one answer, so no later run pays to ask the same question again.
+
+    It writes over the answer already there, where there is one. Two cases
+    reach that. A new prompt version, which stored_answer above would not
+    reuse, so the old answer is dead weight. And two runs of the same field
+    overlapping, where the second would otherwise wait on the first run's lock
+    and then die of a key it cannot have. (29 December)
 
     Args:
         connection: The connection the work rides on. The answer is work and
@@ -106,6 +122,13 @@ def record_answer(
                 paper_id, problem_domain, meaning_version, is_about, reason,
                 model, prompt_version
             ) VALUES (%s, %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (paper_id, problem_domain, meaning_version)
+            DO UPDATE SET
+                is_about = EXCLUDED.is_about,
+                reason = EXCLUDED.reason,
+                model = EXCLUDED.model,
+                prompt_version = EXCLUDED.prompt_version,
+                answered_at = now()
             """,
             (
                 paper_id,

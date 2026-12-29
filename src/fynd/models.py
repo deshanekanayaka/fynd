@@ -300,6 +300,20 @@ class EmptyAnswer(PaidCallFailed):
     """
 
 
+class ModelUnreachable(Exception):
+    """Nobody answered, so nothing was charged and nothing is known.
+
+    Not a PaidCallFailed, because no call was served and there is no cost to
+    report. The screen of issue 66 is the one step that carries on from this:
+    the paper stays pending and the next run asks again, the same way a paper
+    nobody could read waits for a free retry.
+
+    It exists because the provider's own connection and timeout errors are
+    httpx errors, and urllib.error.URLError does not catch them. The pipeline
+    asked for the one it could name, and this is that name. (29 December)
+    """
+
+
 class GapSentences(pydantic.BaseModel):
     """The shape every answer to GAP_PROMPT has to arrive in."""
 
@@ -482,6 +496,8 @@ class AnthropicModels:
             EmptyAnswer: If nothing parsed, for example a refusal. The caller
                 leaves the paper pending, because an unanswered screen is
                 never a pass.
+            ModelUnreachable: If the provider could not be reached at all, so
+                nothing was charged and nothing is known about the paper.
             KeyError: If the answer came from a model with no price here.
         """
         prompt = FIELD_PROMPT.format(
@@ -490,9 +506,17 @@ class AnthropicModels:
             title=paper.title,
             abstract=paper.abstract or NO_ABSTRACT,
         )
-        answer, cost = self._answer_in_shape(
-            SCREEN_MODEL, prompt, FieldAnswer, MOST_FIELD_TOKENS
-        )
+        try:
+            answer, cost = self._answer_in_shape(
+                SCREEN_MODEL, prompt, FieldAnswer, MOST_FIELD_TOKENS
+            )
+        except anthropic.APIConnectionError as error:
+            # The timeout is a subclass of this one, so both arrive here. The
+            # name is translated at the seam, because the pipeline knows Fynd's
+            # exceptions and not the provider's.
+            raise ModelUnreachable(
+                f"{SCREEN_MODEL} could not be reached: {error}"
+            ) from error
         return FieldVerdict(is_about=answer.is_about, reason=answer.reason), cost
 
     def find_gap_sentences(self, paper: str) -> tuple[list[str], ModelCost]:

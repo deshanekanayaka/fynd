@@ -76,15 +76,18 @@ def test_a_stored_answer_is_read_back_with_the_reason_it_carried(rolled_back):
         "field-v1",
     )
 
-    assert stored_answer(rolled_back, "screen-paper", "screen-test-domain", 2) == (
-        verdict
-    )
+    assert stored_answer(
+        rolled_back, "screen-paper", "screen-test-domain", 2, "field-v1"
+    ) == verdict
 
 
-def test_an_answer_is_reused_for_the_same_paper_field_and_wording_only(rolled_back):
-    # Each of the three keys is a different question. A no for energy says
-    # nothing about healthcare, a reworded sentence is a different question,
-    # and another paper is another paper.
+def test_an_answer_is_reused_for_the_same_question_and_no_other(rolled_back):
+    # Each of the four is a different question. A no for energy says nothing
+    # about healthcare, a reworded sentence is a different question, another
+    # paper is another paper, and a reworded prompt is a question the stored
+    # answer never heard. The last one is what makes a changed prompt
+    # measurable: without it, bumping FIELD_PROMPT_VERSION would still serve
+    # every answer the old wording gave. (29 December)
     insert_a_field_and_a_paper(rolled_back)
     record_answer(
         rolled_back,
@@ -96,7 +99,12 @@ def test_an_answer_is_reused_for_the_same_paper_field_and_wording_only(rolled_ba
         "field-v1",
     )
 
-    assert stored_answer(rolled_back, "screen-paper", "screen-test-domain", 1) is None
-    assert stored_answer(rolled_back, "screen-paper", "another-field", 2) is None
-    assert stored_answer(rolled_back, "another-paper", "screen-test-domain", 2) is None
+    def asked(paper_id, field, version, prompt_version):
+        return stored_answer(rolled_back, paper_id, field, version, prompt_version)
+
+    assert asked("screen-paper", "screen-test-domain", 2, "field-v1") is not None
+    assert asked("screen-paper", "screen-test-domain", 1, "field-v1") is None
+    assert asked("screen-paper", "another-field", 2, "field-v1") is None
+    assert asked("another-paper", "screen-test-domain", 2, "field-v1") is None
+    assert asked("screen-paper", "screen-test-domain", 2, "field-v2") is None
 

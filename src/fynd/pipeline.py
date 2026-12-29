@@ -15,7 +15,7 @@ from psycopg.types.json import Jsonb
 from fynd import checks, quotes, screen
 from fynd.adapters import Adapters, Gap, ModelCost, Paper
 from fynd.domains import OTHER, RESEARCH_DOMAINS, research_domain_for
-from fynd.models import EmptyAnswer, PaidCallFailed
+from fynd.models import EmptyAnswer, ModelUnreachable, PaidCallFailed
 
 # How far back the first search for a domain looks. A student needs a project
 # nobody has finished yet, and a gap stated ten years ago has usually been
@@ -783,7 +783,11 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
             # Found on 26 December, when eight of eighteen graded ideas sat in
             # a field their paper never mentions.
             field_verdict = screen.stored_answer(
-                connection, paper_id, problem_domain, meaning_version
+                connection,
+                paper_id,
+                problem_domain,
+                meaning_version,
+                adapters.models.field_prompt_version,
             )
             already_answered = field_verdict is not None
             if field_verdict is None:
@@ -802,7 +806,11 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                     field_verdict, cost = adapters.models.is_about_field(
                         paper, problem_domain, field_meaning
                     )
-                except (urllib.error.URLError, TimeoutError) as error:
+                except (
+                    ModelUnreachable,
+                    urllib.error.URLError,
+                    TimeoutError,
+                ) as error:
                     # Nothing answered, which says nothing about the paper, so
                     # nothing is stored and its row keeps outcome 'pending'.
                     # The same split the fetch step makes.

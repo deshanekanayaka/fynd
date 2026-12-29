@@ -206,12 +206,15 @@ def abstract_of(entry: ElementTree.Element) -> str | None:
         entry: The entry to read.
 
     Returns:
-        The abstract on one line, or None if the entry carries none.
+        The abstract on one line, or None if the entry carries none and None
+        for a tag holding nothing but spaces. None and never an empty string,
+        because the pipeline fills a missing abstract in on a later run and
+        that backfill asks whether the column is null.
     """
     try:
         # One line, because the feed wraps it and the words are what a model
         # reads.
-        return " ".join(text_of(entry, "summary").split())
+        return " ".join(text_of(entry, "summary").split()) or None
     except ValueError:
         return None
 
