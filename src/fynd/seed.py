@@ -1,10 +1,14 @@
 """The rows a new database needs before any run can start.
 
 The three launch problem domains, the nine seed queries written by hand in the
-6 December entry of docs/system-design/decisions.md, and the research domain
-list. A seed query is one line of search words for a problem domain, and each
-one pairs that domain with a research angle, which is why there are three for
-each domain.
+6 December entry of docs/system-design/decisions.md, one sentence saying what
+each of the three fields means, and the research domain list. A seed query is
+one line of search words for a problem domain, and each one pairs that domain
+with a research angle, which is why there are three for each domain.
+
+The sentence saying what a field means carries a version, because every stored
+relevance answer was given against one wording and a reworded sentence is a
+different question. (27 December)
 
 The research domain names are not written here. They come from
 fynd.domains.RESEARCH_DOMAINS, which is the same table the pipeline maps an
@@ -52,6 +56,42 @@ LAUNCH_QUERIES = (
     ("energy", "household energy forecasting limitations"),
     ("energy", "energy data question answering over documents"),
     ("energy", "load forecasting model retraining in production"),
+)
+
+
+# One sentence per field, saying what the field means, and the version of that
+# sentence. The field screen of issue 66 sends it beside the field's name,
+# because "energy" is Fynd's word and not the authors': the word alone would be
+# answered yes by a paper about the energy of a signal or an energy-based
+# model. The energy sentence is the one issue 66 settled, word for word, and
+# the other two are written in the same shape.
+#
+# Version 1 for all three. A reworded sentence goes in as the next version
+# rather than over the top of this one, because every stored answer was given
+# against one wording and rewording makes those answers stale. (27 December)
+LAUNCH_FIELD_MEANINGS = (
+    (
+        "healthcare",
+        1,
+        "the care of human health in the real world. Preventing, diagnosing, "
+        "treating or managing illness. Hospitals, clinics, patients, "
+        "clinicians, medicines, and the records and the devices their care "
+        "runs on.",
+    ),
+    (
+        "agriculture",
+        1,
+        "the growing of food in the real world. Planting, growing, protecting "
+        "and harvesting crops, and keeping livestock. Farms, fields, soil, "
+        "water, pests and disease, and what a farmer decides to do next.",
+    ),
+    (
+        "energy",
+        1,
+        "the energy sector in the real world. Generating, storing, moving or "
+        "using electricity, fuel and heat. Grids, power stations, batteries, "
+        "heating, and what homes, buildings and industry consume.",
+    ),
 )
 
 
@@ -110,7 +150,8 @@ def remove_research_domains_off_the_list(connection: psycopg.Connection) -> list
 
 
 def seed(connection: psycopg.Connection) -> tuple[int, int, int]:
-    """Write the launch domains, their seed queries and the research domains.
+    """Write the launch domains, their queries, their meanings and the
+    research domains.
 
     Args:
         connection: The connection to write through. The caller owns the
@@ -151,6 +192,17 @@ def seed(connection: psycopg.Connection) -> tuple[int, int, int]:
             "INSERT INTO domain_queries (problem_domain, query, source) "
             "VALUES (%s, %s, %s) ON CONFLICT (problem_domain, query) DO NOTHING",
             (problem_domain, query, SOURCE),
+        )
+    for problem_domain, version, meaning in LAUNCH_FIELD_MEANINGS:
+        # DO NOTHING and not an update, for the reason the version column
+        # exists: a wording already in the table has answers stored against
+        # it, and rewriting it in place would leave every one of them
+        # answering a question nobody asked.
+        connection.execute(
+            "INSERT INTO field_meanings (problem_domain, version, meaning) "
+            "VALUES (%s, %s, %s) "
+            "ON CONFLICT (problem_domain, version) DO NOTHING",
+            (problem_domain, version, meaning),
         )
     (domains,) = connection.execute(
         "SELECT count(*) FROM problem_domains WHERE name = ANY(%s)",

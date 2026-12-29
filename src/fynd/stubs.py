@@ -9,6 +9,7 @@ from html import escape
 
 from fynd.adapters import (
     Adapters,
+    FieldVerdict,
     FullTextResult,
     Gap,
     JudgeVerdict,
@@ -40,6 +41,15 @@ PAPER_TITLE = "Crop disease detection in three fields"
 # crop disease queries returned nine times each on 14 December. An unmapped
 # category here would make every stub run produce 'other'.
 PAPER_CATEGORY = "cs.CV"
+
+# The abstract the stub search sends, which the field screen of issue 66 reads
+# beside the title. It says what the title says, so a reader of a stub run sees
+# the same paper in both places. A paper with no abstract takes the other path
+# through the screen, and a test hands that in itself.
+PAPER_ABSTRACT = (
+    "We measured crop disease detection in three fields by hand, and report "
+    "what an automatic detector missed in each of them."
+)
 
 # Three parts, so the walking skeleton runs the section path rather than the
 # one-part path a PDF takes. The gap sentence sits in the last one, which is
@@ -79,6 +89,7 @@ class StubPaperSearch:
                 year=since_year + 1,
                 url="https://example.org/papers/stub-paper-1",
                 category=PAPER_CATEGORY,
+                abstract=PAPER_ABSTRACT,
             )
         ]
 
@@ -110,6 +121,21 @@ class StubModels:
 
     # No prompt ran, so the quote says so rather than naming a real one.
     gap_prompt_version = "stub"
+    field_prompt_version = "stub"
+
+    def is_about_field(
+        self, paper: Paper, field: str, meaning: str
+    ) -> tuple[FieldVerdict, ModelCost]:
+        # Yes to every paper, so a stub run reaches the proposal it came for.
+        # A stub that said no would make every test of the happy path read an
+        # empty queue.
+        return (
+            FieldVerdict(
+                is_about=True,
+                reason="the abstract is about the field this run searches",
+            ),
+            FREE,
+        )
 
     def find_gap_sentences(self, paper: str) -> tuple[list[str], ModelCost]:
         return [GAP_SENTENCE], FREE

@@ -12,7 +12,7 @@ import uuid
 import psycopg
 from psycopg.types.json import Jsonb
 
-from fynd import checks, quotes
+from fynd import checks, quotes, screen
 from fynd.adapters import Adapters, Gap, ModelCost, Paper
 from fynd.domains import OTHER, RESEARCH_DOMAINS, research_domain_for
 from fynd.models import EmptyAnswer, PaidCallFailed
@@ -294,7 +294,7 @@ def papers_with_stored_gaps(
     rows = connection.execute(
         """
         SELECT papers.id, papers.source_id, papers.title, papers.authors,
-               papers.year, papers.url, papers.category
+               papers.year, papers.url, papers.category, papers.abstract
         FROM quotes
         JOIN discovery_runs ON discovery_runs.id = quotes.discovery_run_id
         JOIN papers ON papers.id = quotes.paper_id
@@ -321,9 +321,10 @@ def papers_with_stored_gaps(
                 year=year,
                 url=url,
                 category=category,
+                abstract=abstract,
             ),
         )
-        for paper_id, source_id, title, authors, year, url, category in rows
+        for paper_id, source_id, title, authors, year, url, category, abstract in rows
     ]
 
 
@@ -535,6 +536,15 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
         "link_dead": 0,
         "no_gap": 0,
         "quotes_dropped": 0,
+        # Papers the model said are about something else, so the run wrote no
+        # idea off them. Per field and not per paper: the same paper may be
+        # about healthcare, and nothing on its row says otherwise.
+        # (27 December)
+        "off_topic": 0,
+        # Papers nobody answered the field question about, because the model
+        # could not be reached or the call failed. They stay pending and the
+        # next run asks again, because an unanswered screen is never a pass.
+        "unscreened": 0,
         # Set when the month's spend stopped the run, so the record says which
         # of the three stops fired.
         "capped_by_money": 0,
@@ -607,6 +617,20 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
     # step 9, after two paid calls. (14 December)
     refuse_without_research_domains(bookkeeping)
 
+    # Beside it, and before anything is paid for, for the same reason: a field
+    # with no sentence saying what it means cannot be screened at all, and
+    # every paper of the run would be asked about against an empty line.
+    # (27 December)
+    screen.refuse_without_field_meaning(bookkeeping, problem_domain)
+
+    # The sentence every screen of this run is asked with, read once. The
+    # refusal above is what makes this a pair and never None. The version
+    # rides with it, because an answer is stored and reused against one
+    # wording only.
+    meaning_version, field_meaning = screen.newest_meaning(
+        bookkeeping, problem_domain
+    )
+
     # Read before this run's own row says finished, so a run never reads its
     # own window.
     since_year = search_since(bookkeeping, problem_domain, now)
@@ -640,12 +664,19 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                     connection.execute(
                         """
                         INSERT INTO papers (
-                            id, source_id, title, authors, year, url, category
+                            id, source_id, title, authors, year, url, category,
+                            abstract
                         )
-                        VALUES (%s, %s, %s, %s, %s, %s, %s)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                         ON CONFLICT (source_id) DO UPDATE
-                            SET category = EXCLUDED.category
+                            SET category = coalesce(
+                                    papers.category, EXCLUDED.category
+                                ),
+                                abstract = coalesce(
+                                    papers.abstract, EXCLUDED.abstract
+                                )
                             WHERE papers.category IS NULL
+                               OR papers.abstract IS NULL
                         """,
                         (
                             new_id(),
@@ -655,6 +686,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                             found.year,
                             found.url,
                             found.category,
+                            found.abstract,
                         ),
                     )
                     paper_id, outcome, retry_after = connection.execute(
@@ -740,6 +772,66 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 end("too_old", {"year": paper.year, "oldest": oldest_year})
                 continue
             end("passed", {"year": paper.year})
+
+            # Check 5, and the first one that costs money. A model reads the
+            # title and the abstract and says whether the paper is about the
+            # field this run is searching, because nothing else can: arXiv
+            # files by academic subject and agriculture, healthcare and energy
+            # are parts of the world and not subjects. It sits here, after the
+            # free date check and before the fetch and the two expensive calls,
+            # which is the cheapest-first order of the four checks above.
+            # Found on 26 December, when eight of eighteen graded ideas sat in
+            # a field their paper never mentions.
+            begin("check_field", paper_id=paper_id)
+            field_verdict = screen.stored_answer(
+                connection, paper_id, problem_domain, meaning_version
+            )
+            already_answered = field_verdict is not None
+            if field_verdict is None:
+                try:
+                    field_verdict, cost = adapters.models.is_about_field(
+                        paper, problem_domain, field_meaning
+                    )
+                except (urllib.error.URLError, TimeoutError) as error:
+                    # Nothing answered, which says nothing about the paper, so
+                    # nothing is stored and its row keeps outcome 'pending'.
+                    # The same split the fetch step makes.
+                    step_counts["unscreened"] += 1
+                    end("unscreened", {"error": str(error)})
+                    continue
+                except PaidCallFailed as failure:
+                    # The money left the account whatever arrived, so the row
+                    # is written anyway and the cap stays honest. The paper is
+                    # still unanswered, and an unanswered screen is never read
+                    # as a pass.
+                    record_cost(bookkeeping, run_id, "check_field", failure.cost)
+                    step_counts["unscreened"] += 1
+                    end("unscreened", {"error": str(failure)})
+                    continue
+                record_cost(bookkeeping, run_id, "check_field", cost)
+                screen.record_answer(
+                    connection,
+                    paper_id,
+                    problem_domain,
+                    meaning_version,
+                    field_verdict,
+                    cost.model,
+                    adapters.models.field_prompt_version,
+                )
+            if not field_verdict.is_about:
+                # The quotes go, because a sentence from a paper this field
+                # may not use is a sentence no idea here can stand on. The
+                # paper itself is not labelled: papers.outcome is one value
+                # per paper, and labelling it here would shut the paper for
+                # every other field too.
+                drop_quotes(connection, [quote_id for quote_id, _ in gaps])
+                step_counts["off_topic"] += 1
+                end("off_topic", {"reason": field_verdict.reason})
+                continue
+            end(
+                "reused" if already_answered else "passed",
+                {"reason": field_verdict.reason},
+            )
 
             if gaps:
                 # Counted like a paper the run read, because the safety net

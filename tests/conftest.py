@@ -125,8 +125,9 @@ def rolled_back(connection):
 def seed_rows(bookkeeping):
     """The committed rows a run needs before it can start.
 
-    The stub paper search reads the query, and the proposal the stubs write
-    points at both domain names, so all three rows have to exist first. They
+    The stub paper search reads the query, the proposal the stubs write points
+    at both domain names, and the field screen refuses a run whose field has
+    no sentence saying what it means, so all four rows have to exist first. They
     are committed, because the committed discovery_runs row points at the
     problem domain by foreign key, and Postgres cannot see a row that another
     connection has not committed.
@@ -153,6 +154,8 @@ def seed_rows(bookkeeping):
             ON CONFLICT (name) DO NOTHING;
         INSERT INTO domain_queries (problem_domain, query, source)
             VALUES ('test-domain', 'crop disease detection', 'the test');
+        INSERT INTO field_meanings (problem_domain, version, meaning)
+            VALUES ('test-domain', 1, 'the growing of food in the real world');
         """
     )
     yield
@@ -167,7 +170,46 @@ def seed_rows(bookkeeping):
             (SELECT id FROM discovery_runs WHERE problem_domain = 'test-domain');
         DELETE FROM discovery_runs WHERE problem_domain = 'test-domain';
         DELETE FROM domain_queries WHERE problem_domain = 'test-domain';
+        DELETE FROM paper_field_relevance WHERE problem_domain = 'test-domain';
+        DELETE FROM field_meanings WHERE problem_domain = 'test-domain';
         DELETE FROM problem_domains WHERE name = 'test-domain';
+        """
+    )
+
+
+@pytest.fixture
+def second_field(bookkeeping):
+    """A second field with its own query and its own sentence, committed.
+
+    One paper can be found by two fields, and the field screen answers for one
+    field at a time, so a test of that needs a field beside 'test-domain'.
+
+    Ask for this before the work connection, so its rows are deleted after the
+    work transaction has been rolled back. A delete that ran while that
+    transaction was still open would wait on the lock it holds, and the test
+    would hang.
+    """
+    bookkeeping.execute(
+        """
+        INSERT INTO problem_domains (name) VALUES ('second-field');
+        INSERT INTO domain_queries (problem_domain, query, source)
+            VALUES ('second-field', 'crop disease detection', 'the test');
+        INSERT INTO field_meanings (problem_domain, version, meaning)
+            VALUES ('second-field', 1, 'the care of human health in the real world');
+        """
+    )
+    yield "second-field"
+    bookkeeping.execute(
+        """
+        DELETE FROM model_calls WHERE discovery_run_id IN
+            (SELECT id FROM discovery_runs WHERE problem_domain = 'second-field');
+        DELETE FROM run_steps WHERE discovery_run_id IN
+            (SELECT id FROM discovery_runs WHERE problem_domain = 'second-field');
+        DELETE FROM discovery_runs WHERE problem_domain = 'second-field';
+        DELETE FROM domain_queries WHERE problem_domain = 'second-field';
+        DELETE FROM paper_field_relevance WHERE problem_domain = 'second-field';
+        DELETE FROM field_meanings WHERE problem_domain = 'second-field';
+        DELETE FROM problem_domains WHERE name = 'second-field';
         """
     )
 

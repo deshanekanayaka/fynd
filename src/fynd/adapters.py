@@ -19,6 +19,12 @@ class Paper:
     proposal's research domain, so that name is a fact the code read rather
     than a claim a model made. It is empty for a source that publishes no
     taxonomy of its own. (14 December)
+
+    The abstract is the paper's own summary. The field screen of issue 66 reads
+    it beside the title, which is why it is kept now instead of being read and
+    thrown away. It is empty for a paper stored before migration 009 and for a
+    source that sends none, and the screen then asks about the title alone.
+    (27 December)
     """
 
     source_id: str
@@ -27,6 +33,7 @@ class Paper:
     year: int
     url: str
     category: str | None = None
+    abstract: str | None = None
 
 
 @dataclasses.dataclass(frozen=True)
@@ -119,6 +126,19 @@ class JudgeVerdict:
     """
 
     score: decimal.Decimal
+    reason: str
+
+
+@dataclasses.dataclass(frozen=True)
+class FieldVerdict:
+    """Whether one paper is about one field, and why.
+
+    The answer and the reason ride together because an answer with no reason is
+    not evidence. Nothing may store one without the other, which is why the
+    reason column of paper_field_relevance is required. (27 December)
+    """
+
+    is_about: bool
     reason: str
 
 
@@ -219,6 +239,27 @@ class Models(Protocol):
     # The name of the prompt this adapter asks for gap sentences with. It is
     # stored on every quote, and it belongs to whoever owns the prompt.
     gap_prompt_version: str
+
+    # The name of the prompt the field screen asks with. It is stored on every
+    # relevance answer, so two wordings stay comparable with one query.
+    field_prompt_version: str
+
+    def is_about_field(
+        self, paper: Paper, field: str, meaning: str
+    ) -> tuple["FieldVerdict", ModelCost]:
+        """Say whether one paper is about one field, and why.
+
+        The field's sentence goes in beside its name, because "energy" is
+        Fynd's word and not the authors', and the word alone would be answered
+        by a paper about the energy of a signal. (27 December)
+
+        Args:
+            paper: The paper, which carries the title and the abstract this
+                reads. Nothing else about it is sent.
+            field: The problem domain the run is searching in.
+            meaning: The one sentence saying what that field means.
+        """
+        ...
 
     def find_gap_sentences(self, paper: str) -> tuple[list[str], ModelCost]:
         """Pull the gap sentences out of one paper.

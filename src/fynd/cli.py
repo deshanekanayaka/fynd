@@ -24,6 +24,7 @@ from fynd.publish import (
     read_site,
     write_export,
 )
+from fynd.screen import FieldMeaningMissing
 from fynd.seed import ResearchDomainInUse, seed
 
 MIGRATIONS = pathlib.Path(__file__).parent / "migrations"
@@ -252,6 +253,8 @@ def discover_run(problem_domain: str) -> int:
     Raises:
         ConfigError: If there is no key to pay with.
         RunRefused: If the research domain names were never seeded.
+        FieldMeaningMissing: If the field has no sentence saying what it means,
+            so no paper could be checked against it.
     """
     key = model_api_key()
     # The work transaction is opened here and not inside the pipeline, which
@@ -559,12 +562,17 @@ def main(argv: list[str] | None = None) -> int:
     # proposal and refuses the whole file when one of them lost its plain
     # summary. That is a named reason and not a crash, so it leaves by the
     # same door as the others. (24 December)
+    # FieldMeaningMissing reaches here from `discover`, which refuses before
+    # its first paid call when the field it was given has no sentence saying
+    # what it means. It names `fynd seed`, so it is the whole answer and must
+    # not arrive as a traceback. (27 December)
     # ResearchDomainInUse reaches here from `seed`, which refuses to delete a
     # research domain an idea still stands on. The message names those ideas,
     # so it is the whole answer and must not arrive as a traceback.
     # (25 December)
     except (
         ConfigError,
+        FieldMeaningMissing,
         PublishRefused,
         ResearchDomainInUse,
         RunRefused,

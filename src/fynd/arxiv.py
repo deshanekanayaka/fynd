@@ -166,6 +166,7 @@ def parse(body: str) -> list[Paper]:
                 year=int(text_of(entry, "published")[:4]),
                 url=f"https://arxiv.org/abs/{source_id}",
                 category=category_of(entry),
+                abstract=abstract_of(entry),
             )
         )
     return papers
@@ -190,6 +191,29 @@ def category_of(entry: ElementTree.Element) -> str | None:
     if found is None:
         return None
     return found.get("term")
+
+
+def abstract_of(entry: ElementTree.Element) -> str | None:
+    """Read the abstract arXiv sends, which is the Atom summary tag.
+
+    The field screen of issue 66 reads it beside the title, so it is kept
+    instead of being read and thrown away. It returns None rather than raising,
+    for the reason category_of gives above: a feed that stopped carrying the
+    tag is a fact about arXiv, and the paper is still worth something. The
+    screen then asks about the title alone.
+
+    Args:
+        entry: The entry to read.
+
+    Returns:
+        The abstract on one line, or None if the entry carries none.
+    """
+    try:
+        # One line, because the feed wraps it and the words are what a model
+        # reads.
+        return " ".join(text_of(entry, "summary").split())
+    except ValueError:
+        return None
 
 
 def text_of(entry: ElementTree.Element, tag: str) -> str:
