@@ -2,8 +2,8 @@
 
 The file it reads is eval/golden/field-screen-2026-12-29.json, which holds
 the pooled papers the query shapes returned and one label per paper, written
-by hand. The counting is proved here on a small exam this file writes itself,
-because every label in the real one is still empty.
+by hand. The counting is proved here on a small exam this file writes itself, so a
+label the owner changes in the real file cannot turn a test red.
 """
 
 import json
@@ -14,8 +14,9 @@ from fynd.cli import ConfigError, exam_report, screen_exam
 
 
 # A small exam, in the shape of eval/golden/field-screen-2026-12-29.json. The
-# real file holds the 37 pooled papers and no label yet, so the counting is
-# proved here, on labels this file writes itself.
+# real file holds the 37 pooled papers the owner labelled on 29 December, and
+# the counting is proved here instead so that relabelling a paper there is not
+# a test change.
 EXAM = {
     "field": "energy",
     "field_meaning_version": 1,
@@ -122,3 +123,27 @@ def test_an_exam_with_no_labels_is_refused_and_the_file_is_named(tmp_path):
         screen_exam(path)
 
     assert str(path) in str(refusal.value)
+
+
+def test_the_exam_scores_the_answers_the_file_carries(tmp_path, capsys):
+    # The file is the frozen record of one measurement, so the command reads
+    # the screen's own answers out of it and needs no database and no earlier
+    # run. Without this the only prompt that could ever be scored would be the
+    # one a run had already paid for. (29 December)
+    path = tmp_path / "field-screen.json"
+    answered = dict(
+        EXAM,
+        candidates=[
+            dict(candidate, screen_said=candidate["label"] == "yes")
+            for candidate in EXAM["candidates"]
+        ],
+    )
+    path.write_text(json.dumps(answered))
+
+    assert screen_exam(path) == 0
+
+    printed = capsys.readouterr().out
+    # Every answer agrees with the label here, so no shape let an off-topic
+    # paper through, and the one energy paper was offered by one shape only.
+    assert "off-topic papers that passed the screen: 0" in printed
+    assert "papers labelled energy that it never offered: 1" in printed

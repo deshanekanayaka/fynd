@@ -403,6 +403,14 @@ FIELD_SCREEN_EXAM_UNDER_ROOT = pathlib.Path(
 # What the screen answered for one field, under one wording of it. Joined on
 # the arXiv id, because the exam file names a paper the way the search service
 # does and a relevance row names it the way the catalog does.
+#
+# The fallback, and not the first place to look. The exam file carries the
+# screen's own answer beside each label, because the file is the frozen record
+# of one measurement: the prompt, the wording, the labels and the answers
+# together. Reading the answers out of the database instead would mean the
+# command could only report on papers some run happened to touch, and a
+# reworded prompt could not be scored at all until a run went out and bought
+# new answers for it. (29 December)
 SCREEN_ANSWERS = """
 SELECT papers.source_id, paper_field_relevance.is_about
 FROM paper_field_relevance
@@ -503,12 +511,18 @@ def screen_exam(path: pathlib.Path | None) -> int:
             "with no label is counted by neither number below, so a part "
             "labelled pool reads as a clean sheet."
         )
-    with psycopg.connect(database_url()) as connection:
-        answers = dict(
-            connection.execute(
-                SCREEN_ANSWERS, (exam["field"], exam["field_meaning_version"])
-            ).fetchall()
-        )
+    answers = {
+        candidate["source_id"]: candidate["screen_said"]
+        for candidate in exam["candidates"]
+        if candidate.get("screen_said") is not None
+    }
+    if not answers:
+        with psycopg.connect(database_url()) as connection:
+            answers = dict(
+                connection.execute(
+                    SCREEN_ANSWERS, (exam["field"], exam["field_meaning_version"])
+                ).fetchall()
+            )
 
     print(
         f"{exam['papers_offered']} papers pooled for {exam['field']}, under "
