@@ -564,6 +564,10 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
         # They are queued with an empty score, and the publish step refuses
         # them until one arrives.
         "unscored": 0,
+        # Drafts that claimed something about the whole paper, which one
+        # quoted sentence cannot support. Rejected by free code before the
+        # judge is paid to say the same thing. (31 December)
+        "whole_paper_claim": 0,
         # Proposals whose arXiv category fynd.domains does not hold, so they
         # carry 'other'. One of the two free counters the 14 December entry
         # watches: when this climbs, the mapping earns another name.
@@ -1130,30 +1134,46 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 #    queued with an empty score, because the writer call
                 #    before it is the expensive one and throwing the row away
                 #    would lose work already paid for. (21 December)
-                begin("judge", paper_id=paper_id)
+                # The one thing free code can see before the judge is paid to
+                # see it: a draft saying what the paper as a whole stopped at,
+                # off one quoted sentence. Measured on the eighteen graded
+                # proposals of 26 December, where it was the single reason the
+                # judge rejected five ideas the owner kept. The writer prompt
+                # no longer invites the phrase, so this is the net, and a
+                # draft it catches is rejected with the words that tripped it.
+                # (31 December)
+                claimed = checks.claims_about_the_whole_paper(draft.how_it_differs)
                 verdict = None
-                for _ in range(JUDGE_TRIES):
-                    try:
-                        verdict, cost = adapters.models.judge(draft, gap, paper)
-                        record_cost(bookkeeping, run_id, "judge", cost)
-                        break
-                    except PaidCallFailed as failure:
-                        # The money left the account whatever arrived, so the
-                        # row is written before anything is decided about it.
-                        record_cost(bookkeeping, run_id, "judge", failure.cost)
-                        if not isinstance(failure, EmptyAnswer):
-                            # A ceiling that is too low is a fault in Fynd and
-                            # not an answer the judge would not give, so asking
-                            # again would pay for the same cut-off answer.
-                            raise
-                if verdict is None:
-                    step_counts["unscored"] += 1
-                    end("no_score", {"tries": JUDGE_TRIES})
+                if claimed is not None:
+                    step_counts["whole_paper_claim"] += 1
+                    begin("whole_paper_claim", paper_id=paper_id)
+                    end("whole_paper_claim", {"words": claimed})
                 else:
-                    end(
-                        "scored",
-                        {"score": str(verdict.score), "reason": verdict.reason},
-                    )
+                    begin("judge", paper_id=paper_id)
+                    for _ in range(JUDGE_TRIES):
+                        try:
+                            verdict, cost = adapters.models.judge(draft, gap, paper)
+                            record_cost(bookkeeping, run_id, "judge", cost)
+                            break
+                        except PaidCallFailed as failure:
+                            # The money left the account whatever arrived, so
+                            # the row is written before anything is decided
+                            # about it.
+                            record_cost(bookkeeping, run_id, "judge", failure.cost)
+                            if not isinstance(failure, EmptyAnswer):
+                                # A ceiling that is too low is a fault in Fynd
+                                # and not an answer the judge would not give,
+                                # so asking again would pay for the same
+                                # cut-off answer.
+                                raise
+                    if verdict is None:
+                        step_counts["unscored"] += 1
+                        end("no_score", {"tries": JUDGE_TRIES})
+                    else:
+                        end(
+                            "scored",
+                            {"score": str(verdict.score), "reason": verdict.reason},
+                        )
 
                 # 9. Route it. The proposal row is written once and
                 #    complete, with its score and the judge's reason already
@@ -1176,7 +1196,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 #    earns its next name. (14 December)
                 begin("route", paper_id=paper_id)
                 research_domain = research_domain_for(paper.category)
-                rejected = (
+                rejected = claimed is not None or (
                     verdict is not None and verdict.score < LOWEST_SCORE_KEPT
                 )
                 # A proposal with no verdict carries neither reason, because
@@ -1185,7 +1205,16 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 judge_reason = (
                     None if verdict is None or rejected else verdict.reason
                 )
-                reject_reason = verdict.reason if rejected else None
+                # A draft caught by the check above carries the words that
+                # tripped it, so the rejected pile says what was wrong in the
+                # same column the judge's own sentence goes in.
+                if claimed is not None:
+                    reject_reason = (
+                        "The proposal claims something about the whole paper, "
+                        f'which one quoted sentence cannot support: "{claimed}".'
+                    )
+                else:
+                    reject_reason = verdict.reason if rejected else None
                 with connection.transaction():
                     proposal_id = new_id()
                     connection.execute(

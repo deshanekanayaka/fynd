@@ -4,6 +4,48 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-31: No more grading sessions, and two of the owner's rules move into code
+
+The owner will not grade another set of proposals. Issue 16 asked for twenty fresh hand-graded
+ideas, and that is the end of that plan. The labels Fynd has are the eighteen graded on
+26 December and every click the review screen records from now on, so the exam reads whatever
+the `decisions` table holds rather than a set made on purpose.
+
+The eighteen notes were read again, and they are four repeated rules rather than eighteen
+opinions. Five of the ten rejections say the idea is real research but not software a student
+can build and show. Four say the problem domain on the idea is wrong, for example a biomedical
+idea filed under energy. Two say the gap is closed already, because common assistants now search
+the web. One says the idea repeats an earlier one, which is issue 9.
+
+Those rules were written into a draft judge of eight yes or no questions, five of which block.
+It was run over the same eighteen on 31 December for £0.55. It agreed with the owner 12 times
+and approved nothing the owner rejected, against the live prompt's 8 agreements with ten wrong
+approvals. Every one of the six losses had one of two causes, and neither was judgment. Five
+tripped the question about claims because the writer always wrote a phrase such as "the paper
+stops there", which one quoted sentence can never support. The rest tripped the field question
+on labels that are wrong, which is the owner's own complaint and not a reason to kill an idea.
+Dropping the claims question to advisory scores 14 of 18 with no wrong approvals, and that
+number is a fit and not a score, because the question was chosen by looking at the same
+eighteen.
+
+So two rules move out of the judge. The field label is already code, because the screen of
+issue 66 drops a paper that is not about the field before the writer runs, so those eighteen
+could not be produced today. The phrase is now code as well: the writer prompt forbids any
+claim about the paper as a whole, and `checks.claims_about_the_whole_paper` rejects a draft
+that still carries one, before the judge is paid to say the same thing. The pattern is narrow
+on purpose. It requires the paper as the subject, so "this project stops at nothing" passes,
+and a wider pattern would throw away a proposal that is fine.
+
+What is still open. The binary verdicts are not stored yet, because the column holds one score
+and the proposal table would need a migration. The partial-input check of issue 16 has not been
+run. The 18 stay development data, so no number here supports turning the review queue off,
+which is issue 22.
+
+Cost to change later: low for the prompt and the check, which are one sentence and one function.
+Storing per-criterion verdicts is a migration and is not decided here.
+
+---
+
 ## 2026-12-27 — The field word is not a requirement, and the site says only what was checked
 
 Three things were settled in the review of the same day, after Codex and Claude read the running

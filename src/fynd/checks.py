@@ -19,6 +19,7 @@ because the search loop of issue 5 reads these outcomes to decide whether to
 try a different query.
 """
 
+import re
 import time
 from collections.abc import Callable
 
@@ -106,6 +107,44 @@ def quotes_in_the_paper(
         else:
             kept.append((quote_id, gap))
     return kept, dropped
+
+
+# A claim about the whole paper, in the one shape the writer kept producing.
+# The subject has to be the paper or its authors, and the verb has to say what
+# that paper did not do. "This project stops at nothing" says nothing about the
+# paper, so the subject is what the pattern is built around.
+#
+# Narrow on purpose. The fault is fixed where it was made, which is the writer
+# prompt, and this is the net that catches it coming back. A wider pattern
+# would reject a proposal for a sentence that is fine, and a proposal thrown
+# away here has already been paid for.
+WHOLE_PAPER_CLAIM = re.compile(
+    r"\b(?:the|this)\s+(?:paper|authors|study|work|sentence)\b[^.]{0,60}?"
+    r"\b(?:stops?|stop short|only states|merely states|does not|do not|never)\b",
+    re.IGNORECASE,
+)
+
+
+def claims_about_the_whole_paper(how_it_differs: str) -> str | None:
+    """Find a claim about the whole paper in what the writer wrote.
+
+    One quoted sentence cannot show what a paper as a whole did or did not do,
+    and goal three of docs/PRD.md is that a proposal claims nothing the
+    sentence does not support. The judge was asked that question and answered
+    it correctly, which cost a paid call for a fault free code can see. The
+    writer prompt no longer invites the phrase, so a draft that still carries
+    it is a regression. (31 December)
+
+    Args:
+        how_it_differs: The writer's "how it differs" field, which is where
+            every measured instance of this appeared.
+
+    Returns:
+        The words that tripped it, so the rejected pile says what was wrong,
+        or None when the draft makes no such claim.
+    """
+    found = WHOLE_PAPER_CLAIM.search(how_it_differs)
+    return found.group(0) if found else None
 
 
 class HttpLinkCheck:

@@ -343,3 +343,80 @@ def test_a_server_that_drops_the_connection_decides_nothing():
     check = checks.HttpLinkCheck(status_of=closes_the_connection, pause_seconds=0)
 
     assert check.opens("https://example.org/rude") is None
+
+
+class WholePaperClaimModels(stubs.StubModels):
+    """A writer that says what the paper as a whole stopped at.
+
+    The sentence is one of the eighteen drafts graded on 26 December, word for
+    word, and the judge call counts the money the check has to save.
+    """
+
+    def __init__(self):
+        self.judge_calls = 0
+
+    def write_proposal(self, gap, solutions):
+        draft, cost = super().write_proposal(gap, solutions)
+        return (
+            dataclasses.replace(
+                draft,
+                how_it_differs="The paper only states that this practice is "
+                "not digitised; it stops at naming the problem. This project "
+                "builds the record format and the entry tool instead.",
+            ),
+            cost,
+        )
+
+    def judge(self, draft, gap, paper):
+        self.judge_calls += 1
+        return super().judge(draft, gap, paper)
+
+
+def test_a_claim_about_the_whole_paper_is_rejected_before_the_judge_is_paid(
+    seeded, bookkeeping, tmp_path
+):
+    """The fault that cost five of the owner's keeps on 26 December."""
+    models = WholePaperClaimModels()
+    adapters = dataclasses.replace(
+        stubs.adapters(seeded, bookkeeping, tmp_path), models=models
+    )
+
+    summary = discover("test-domain", adapters)
+
+    assert models.judge_calls == 0
+    assert summary.step_counts["whole_paper_claim"] == 1
+    assert summary.step_counts["rejected"] == 1
+    status, reason = seeded.execute(
+        "SELECT status, reject_reason FROM proposals ORDER BY id"
+    ).fetchone()
+    assert status == "rejected"
+    # The words that tripped it, so the pile says what was wrong.
+    assert "the paper only states" in reason.lower()
+    steps = [step for step, _, _ in step_rows(bookkeeping, summary.run_id)]
+    assert "judge" not in steps
+    assert "whole_paper_claim" in steps
+
+
+def test_the_check_reads_the_subject_and_not_the_word_stops():
+    """A sentence about the project is not a claim about the paper."""
+    # Both drafts are from the eighteen, word for word.
+    assert checks.claims_about_the_whole_paper(
+        "The paper names these two things as unsolved and stops there."
+    )
+    assert checks.claims_about_the_whole_paper(
+        "This project does two things the paper stops short of."
+    )
+    assert (
+        checks.claims_about_the_whole_paper(
+            "This project stops at measuring and planning; it makes no claim "
+            "that the cheaper versions work as well."
+        )
+        is None
+    )
+    assert (
+        checks.claims_about_the_whole_paper(
+            "It reads photographs taken from the air, which the existing "
+            "phone apps cannot do."
+        )
+        is None
+    )

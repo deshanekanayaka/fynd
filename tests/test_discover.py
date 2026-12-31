@@ -85,6 +85,9 @@ def test_a_stub_run_stores_one_paper_one_quote_and_one_proposal(
         # proposal is queued rather than rejected.
         "rejected": 0,
         "unscored": 0,
+        # The stub draft says nothing about the paper as a whole, so the
+        # free check before the judge dropped nothing.
+        "whole_paper_claim": 0,
         # The stub paper carries cs.CV, which fynd.domains holds, so nothing
         # fell through to 'other'.
         "unmapped_category": 0,
@@ -353,6 +356,7 @@ def test_a_failed_run_keeps_its_record_and_nothing_else(seeded, bookkeeping, tmp
         "papers_with_ideas": 0,
         "rejected": 0,
         "unscored": 0,
+        "whole_paper_claim": 0,
         # The run died at the judge, which is the step before the one that
         # reads the category, so nothing was mapped either way.
         "unmapped_category": 0,
