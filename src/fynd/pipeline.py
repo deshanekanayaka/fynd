@@ -1121,11 +1121,15 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                     raise
                 end("written")
 
-                # 8. Score the proposal, so step 9 can store the score and
-                #    the reason with it. The quote and the paper go in beside
-                #    the draft, because four of the five goals the judge
-                #    scores against are claims about evidence and not about
-                #    writing.
+                # 8. Check the draft for free, then score it, so step 9 can
+                #    store the score and the reason with it. A draft that
+                #    claims what the paper as a whole stopped at is rejected
+                #    here and the judge is never asked, because free code
+                #    already knows the answer. (31 December)
+                #
+                #    The quote and the paper go in beside the draft, because
+                #    four of the five goals the judge scores against are
+                #    claims about evidence and not about writing.
                 #
                 #    An answer with no number in it is asked again, up to
                 #    JUDGE_TRIES times, and every try writes its own
@@ -1134,20 +1138,18 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 #    queued with an empty score, because the writer call
                 #    before it is the expensive one and throwing the row away
                 #    would lose work already paid for. (21 December)
-                # The one thing free code can see before the judge is paid to
-                # see it: a draft saying what the paper as a whole stopped at,
-                # off one quoted sentence. Measured on the eighteen graded
-                # proposals of 26 December, where it was the single reason the
-                # judge rejected five ideas the owner kept. The writer prompt
-                # no longer invites the phrase, so this is the net, and a
-                # draft it catches is rejected with the words that tripped it.
-                # (31 December)
-                claimed = checks.claims_about_the_whole_paper(draft.how_it_differs)
+
+                # Measured on the eighteen drafts of 26 December, where this
+                # phrase was the only reason the judge rejected five ideas the
+                # owner kept.
+                whole_paper_claim = checks.claims_about_the_whole_paper(
+                    draft.how_it_differs
+                )
                 verdict = None
-                if claimed is not None:
+                if whole_paper_claim is not None:
                     step_counts["whole_paper_claim"] += 1
                     begin("whole_paper_claim", paper_id=paper_id)
-                    end("whole_paper_claim", {"words": claimed})
+                    end("whole_paper_claim", {"words": whole_paper_claim})
                 else:
                     begin("judge", paper_id=paper_id)
                     for _ in range(JUDGE_TRIES):
@@ -1196,7 +1198,7 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 #    earns its next name. (14 December)
                 begin("route", paper_id=paper_id)
                 research_domain = research_domain_for(paper.category)
-                rejected = claimed is not None or (
+                rejected = whole_paper_claim is not None or (
                     verdict is not None and verdict.score < LOWEST_SCORE_KEPT
                 )
                 # A proposal with no verdict carries neither reason, because
@@ -1208,10 +1210,9 @@ def discover(problem_domain: str, adapters: Adapters) -> RunSummary:
                 # A draft caught by the check above carries the words that
                 # tripped it, so the rejected pile says what was wrong in the
                 # same column the judge's own sentence goes in.
-                if claimed is not None:
-                    reject_reason = (
-                        "The proposal claims something about the whole paper, "
-                        f'which one quoted sentence cannot support: "{claimed}".'
+                if whole_paper_claim is not None:
+                    reject_reason = checks.WHOLE_PAPER_CLAIM_REASON.format(
+                        words=whole_paper_claim
                     )
                 else:
                     reject_reason = verdict.reason if rejected else None

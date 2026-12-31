@@ -399,12 +399,31 @@ def test_a_claim_about_the_whole_paper_is_rejected_before_the_judge_is_paid(
 
 def test_the_check_reads_the_subject_and_not_the_word_stops():
     """A sentence about the project is not a claim about the paper."""
-    # Both drafts are from the eighteen, word for word.
+    # Every draft quoted here is from the eighteen, word for word.
     assert checks.claims_about_the_whole_paper(
         "The paper names these two things as unsolved and stops there."
     )
     assert checks.claims_about_the_whole_paper(
         "This project does two things the paper stops short of."
+    )
+    # The owner kept this one, and the first wording of the pattern rejected
+    # it. The words belong to the one sentence the writer was shown, which is
+    # the claim goal three of docs/PRD.md asks for.
+    assert (
+        checks.claims_about_the_whole_paper(
+            "The paper's sentence names three faults in plain language models "
+            "but stops at naming them."
+        )
+        is None
+    )
+    # "work" and "sentence" are not the paper. The writer's own instructions
+    # name the existing work, so a pattern that read them would fire on the
+    # field's own wording.
+    assert (
+        checks.claims_about_the_whole_paper(
+            "This work does not exist as software yet."
+        )
+        is None
     )
     assert (
         checks.claims_about_the_whole_paper(

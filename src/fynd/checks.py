@@ -1,8 +1,10 @@
-"""The four free checks that stand between a quoted sentence and the first
-paid call.
+"""The free checks that stand between a quoted sentence and the first paid
+call, and the one that stands between a written draft and the judge.
 
 They run in one order, cheapest first, and the order is the rule: the paper's
-date, the quote in the full text, the paper's title, then the link. The date
+date, the quote in the full text, the paper's title, then the link. The fifth
+one reads the draft and not the paper, so it runs after the writer and before
+the judge, which is the last place a free check can save a paid call. The date
 check needs no words, so the pipeline runs it before the fetch, and a paper
 that is too old costs nothing at all. The link check is last because it is the
 only one that asks a server anything, so only a paper that already passed
@@ -34,6 +36,35 @@ from fynd.quotes import bare_letters, position_in
 # refuses HEAD, or 429 because a run asked about twenty papers in a row, has
 # told us nothing about the paper.
 PAGE_IS_THERE = 400
+
+
+# A claim about the whole paper, in the one shape the writer kept producing.
+# The subject has to be the paper or its authors, and the verb has to say what
+# that paper did not do. Two things it deliberately lets through: "this
+# project stops at nothing", which says nothing about the paper, and "the
+# paper's sentence stops at naming them", which attributes the words to the
+# one sentence the writer was shown, which is what goal three of docs/PRD.md
+# asks for.
+#
+# Narrow on purpose. The fault is fixed where it was made, which is the writer
+# prompt, and this is the net that catches it coming back. A wider pattern
+# would reject a proposal for a sentence that is fine, and a proposal thrown
+# away here has already been paid for. The first wording of it rejected one of
+# the eighteen the owner kept, which is the measurement this narrower one
+# answers. (31 December)
+WHOLE_PAPER_CLAIM = re.compile(
+    r"\b(?:the|this)\s+(?:paper|authors|study)\b(?!['\u2019]s)[^.]{0,60}?"
+    r"\b(?:stops?|stopped|stop short|only states|merely states|does not|"
+    r"do not|never)\b",
+    re.IGNORECASE,
+)
+
+# What the rejected pile says about such a draft. It lives here, beside the
+# pattern, because the words that tripped it are this module's knowledge.
+WHOLE_PAPER_CLAIM_REASON = (
+    "The proposal claims something about the whole paper, which one quoted "
+    'sentence cannot support: "{words}".'
+)
 
 
 def is_too_old(year: int, oldest_year: int) -> bool:
@@ -107,22 +138,6 @@ def quotes_in_the_paper(
         else:
             kept.append((quote_id, gap))
     return kept, dropped
-
-
-# A claim about the whole paper, in the one shape the writer kept producing.
-# The subject has to be the paper or its authors, and the verb has to say what
-# that paper did not do. "This project stops at nothing" says nothing about the
-# paper, so the subject is what the pattern is built around.
-#
-# Narrow on purpose. The fault is fixed where it was made, which is the writer
-# prompt, and this is the net that catches it coming back. A wider pattern
-# would reject a proposal for a sentence that is fine, and a proposal thrown
-# away here has already been paid for.
-WHOLE_PAPER_CLAIM = re.compile(
-    r"\b(?:the|this)\s+(?:paper|authors|study|work|sentence)\b[^.]{0,60}?"
-    r"\b(?:stops?|stop short|only states|merely states|does not|do not|never)\b",
-    re.IGNORECASE,
-)
 
 
 def claims_about_the_whole_paper(how_it_differs: str) -> str | None:
