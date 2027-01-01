@@ -1,0 +1,838 @@
+{
+ "ran_on": "2026-12-31",
+ "model": "claude-opus-5",
+ "proposals": "the same eighteen graded by hand on 26 December, in judge-verdicts-2026-12-26.json",
+ "what_it_is": "A draft judge of eight yes or no questions, five of which block. The five came out of the reasons the owner wrote on 26 December. No proposal from this set was shown to the model as an example, so the eighteen are still development data and not a clean test set.",
+ "mandatory": [
+  "states_a_gap",
+  "claims_supported",
+  "buildable_as_software",
+  "field_matches",
+  "premise_still_open"
+ ],
+ "advisory": [
+  "title_names_the_thing",
+  "data_is_gettable",
+  "needs_outside_expertise"
+ ],
+ "measured": {
+  "matches": 12,
+  "of": 18,
+  "wrong_approvals": 0,
+  "wrong_rejections": 6,
+  "cost_gbp": 0.546,
+  "baselines_from_26_december": {
+   "running_prompt_at_a_line_of_4": {
+    "agreed": 8,
+    "wrong_approvals": 10
+   },
+   "checklist_at_a_line_of_6": {
+    "agreed": 13,
+    "wrong_approvals": 1
+   }
+  },
+  "note": "Five of the six wrong rejections tripped claims_supported on the writer's own phrase about what the paper as a whole stopped at, which is now refused by free code. The rest tripped field_matches on labels that are wrong, which the screen of issue 66 now catches before the writer runs. Making claims_supported advisory scores 14 of 18 with no wrong approvals, and that number is a fit, because the question was chosen by looking at these eighteen."
+ },
+ "prompt": "\n    \"You grade final-year project proposals written for computer science \"\n    \"students at a United Kingdom university. Below is one proposal, the \"\n    \"sentence it was built from, copied word for word out of a published \"\n    \"paper, and the paper it came from.\\n\\n\"\n    \"Answer eight questions, each one true or false, and give a one sentence \"\n    \"reason for each. Do not give a score. Answer each question on its own, \"\n    \"and do not let a good answer to one carry another.\\n\\n\"\n    \"THE FIVE THAT DECIDE.\\n\"\n    \"1. states_a_gap: the quoted sentence states something missing, a \"\n    \"limitation, or an unsolved problem. False when it only names the field \"\n    \"the paper sits in, or only reports what the authors did.\\n\"\n    \"2. claims_supported: every claim the proposal makes follows from the \"\n    \"quoted sentence. False when the proposal asserts what the paper as a \"\n    \"whole did or did not do, when the sentence alone cannot show it.\\n\"\n    \"3. buildable_as_software: an ordinary final-year student can build this \"\n    \"as working software in one academic year and demonstrate it running. \"\n    \"False when the deliverable is mainly a measurement study, a survey, a \"\n    \"comparison of formulas, or a research experiment with no software a \"\n    \"student can show a supervisor.\\n\"\n    \"4. field_matches: the subject of the proposal really belongs to the \"\n    \"problem domain it is filed under. False when the proposal is about \"\n    \"something else that happens to appear in the same paper, for example a \"\n    \"language translation idea filed under agriculture, or an education idea \"\n    \"filed under energy.\\n\"\n    \"5. premise_still_open: the gap is still open against tools a student can \"\n    \"use today. False when widely available assistants already solve it, for \"\n    \"example a complaint that a model answers from memory when common \"\n    \"assistants now search the web and cite sources.\\n\\n\"\n    \"THE THREE THAT ARE ONLY RECORDED.\\n\"\n    \"6. title_names_the_thing: a student reading the title alone can tell \"\n    \"what gets built.\\n\"\n    \"7. data_is_gettable: the first step uses public data, or data a student \"\n    \"can get without new ethics approval and without permission from a \"\n    \"clinic, a company or a school.\\n\"\n    \"8. needs_outside_expertise: the proposal needs knowledge from another \"\n    \"degree, for example medicine or agronomy, before a student can start.\\n\\n\"\n    \"Judge the evidence and not the writing. A short proposal is not worse \"\n    \"for being short, and a fluent one is not better for being fluent.\\n\\n\"\n    \"PAPER: {paper} ({year}), {url}\\n\"\n    \"QUOTED SENTENCE: {sentence}\\n\"\n    \"FILED UNDER: problem domain {field}, research domain {area}\\n\\n\"\n    \"PROPOSAL\\n\"\n    \"title: {title}\\n\"\n    \"problem: {problem}\\n\"\n    \"how it differs: {differs}\\n\"\n    \"getting started: {start}\"",
+ "answers": [
+  {
+   "id": "2d6168680ce444769bdd4603436c4332",
+   "title": "Grounded Plain Language Advisory Assistant for Smallholder Farmers",
+   "field": "agriculture",
+   "owner": "keep",
+   "checklist": "keep",
+   "failed": [],
+   "answers": {
+    "states_a_gap": {
+     "verdict": true,
+     "reason": "The sentence explicitly names three failings of vanilla LLMs in agricultural advisory (unsupported recommendations, generic advice, misaligned communication style), which is a stated limitation rather than a mere field description."
+    },
+    "claims_supported": {
+     "verdict": true,
+     "reason": "The proposal's claims track the three faults named in the sentence and it carefully attributes only to the sentence ('the paper's sentence names three faults... but stops at naming them') rather than asserting what the whole paper did or failed to do."
+    },
+    "buildable_as_software": {
+     "verdict": true,
+     "reason": "A retrieval index over extension PDFs plus a grounding check, a structured rewrite step and a plain-language simplification step is a demonstrable end-to-end chatbot pipeline that a final-year student can build and show running, with the evaluation as a secondary artefact."
+    },
+    "field_matches": {
+     "verdict": true,
+     "reason": "The system advises smallholder farmers on crop, pest and fertiliser questions using agricultural extension documents, which sits squarely in the agriculture problem domain with NLP as the method."
+    },
+    "premise_still_open": {
+     "verdict": true,
+     "reason": "General assistants may cite web pages but do not ground answers in a specific region's extension guidance, enforce a what/how much/when/cost action schema, or target low-literacy local phrasing, so the gap remains open with tools available today."
+    },
+    "title_names_the_thing": {
+     "verdict": true,
+     "reason": "'Grounded Plain Language Advisory Assistant for Smallholder Farmers' tells the reader a grounded, simplified-language farming advice chatbot is the deliverable."
+    },
+    "data_is_gettable": {
+     "verdict": true,
+     "reason": "The first step uses publicly downloadable government and university extension leaflets plus questions the student writes themselves, needing no ethics approval or institutional permission."
+    },
+    "needs_outside_expertise": {
+     "verdict": false,
+     "reason": "Correctness is defined by whether an answer is traceable to a retrieved extension passage, so the student can start and evaluate without agronomic training, though agronomic input would improve the realism of the test questions."
+    }
+   }
+  },
+  {
+   "id": "4260a9d568a1494fa394933568022edd",
+   "title": "Catching Bad Bengali Translations Before They Break Answers",
+   "field": "agriculture",
+   "owner": "reject",
+   "checklist": "reject",
+   "failed": [
+    "field_matches"
+   ],
+   "answers": {
+    "states_a_gap": {
+     "verdict": true,
+     "reason": "The sentence explicitly names a limitation \u2014 translation errors propagating into retrieval and reasoning and harming answer accuracy \u2014 rather than merely describing the field or what was done."
+    },
+    "claims_supported": {
+     "verdict": true,
+     "reason": "The proposal's only claim about the paper is that it notes the risk of propagating translation errors without resolving it, which is directly what the quoted sentence does."
+    },
+    "buildable_as_software": {
+     "verdict": true,
+     "reason": "A student can realistically build a working pipeline using off-the-shelf NLLB/M2M-100 translation, back-translation, a divergence scoring module, multi-variant retrieval and a UI that surfaces alternative readings, and demonstrate it running, with the accuracy measurement as a supporting evaluation."
+    },
+    "field_matches": {
+     "verdict": false,
+     "reason": "The deliverable is a general-purpose translation-confidence layer for Bengali QA over Wikipedia, with no agricultural advisory content, corpora or task, so it does not belong to the agriculture problem domain it is filed under."
+    },
+    "premise_still_open": {
+     "verdict": true,
+     "reason": "Mainstream assistants and cross-lingual RAG pipelines still do not expose translation-confidence scores or offer users alternative readings of an ambiguous low-resource-language query, so the gap remains open."
+    },
+    "title_names_the_thing": {
+     "verdict": true,
+     "reason": "'Catching Bad Bengali Translations Before They Break Answers' conveys that the artefact detects faulty Bengali translations before they corrupt downstream answers."
+    },
+    "data_is_gettable": {
+     "verdict": true,
+     "reason": "The first step uses self-written questions over public Bengali Wikipedia plus freely downloadable Hugging Face translation models, needing no ethics approval or third-party permission."
+    },
+    "needs_outside_expertise": {
+     "verdict": false,
+     "reason": "The work requires only NLP engineering and Bengali language ability for labelling, not knowledge from another degree such as agronomy or medicine."
+    }
+   }
+  },
+  {
+   "id": "4ba33d2c40124935884d798873faa143",
+   "title": "Telling real knowledge from memorised text in language models",
+   "field": "agriculture",
+   "owner": "reject",
+   "checklist": "reject",
+   "failed": [
+    "claims_supported",
+    "field_matches"
+   ],
+   "answers": {
+    "states_a_gap": {
+     "verdict": true,
+     "reason": "The sentence explicitly says two considerations 'remain to be solved' \u2014 distinguishing knowledge from memorization and defining a meaningful baseline for the attribute loss \u2014 which is a direct statement of unsolved problems."
+    },
+    "claims_supported": {
+     "verdict": false,
+     "reason": "The proposal's claim that \"the paper names these two things as unsolved and stops there\" asserts what the paper as a whole did not do, which the single sentence cannot establish, even though the rest of the proposal's framing of the two problems does follow from it."
+    },
+    "buildable_as_software": {
+     "verdict": true,
+     "reason": "A paraphrase-robustness probing harness with frequency, marginal and oracle-prompt baselines over Wikidata facts and local Hugging Face models is a concrete, runnable toolkit a student can demonstrate, even though its outputs are evaluation charts."
+    },
+    "field_matches": {
+     "verdict": false,
+     "reason": "The work is squarely natural language processing about factual knowledge in language models and has nothing to do with the agriculture problem domain it is filed under."
+    },
+    "premise_still_open": {
+     "verdict": true,
+     "reason": "No widely available assistant provides an accepted way to separate genuine knowledge from memorised strings or a standard baseline for attribute loss, so the gap remains open for a student today."
+    },
+    "title_names_the_thing": {
+     "verdict": false,
+     "reason": "The title states the research question but not the artefact \u2014 a reader cannot tell a benchmarking/probing toolkit with paraphrase sets and baseline scores gets built."
+    },
+    "data_is_gettable": {
+     "verdict": true,
+     "reason": "Wikidata dumps and GPT-2/Pythia weights are freely downloadable and need no ethics approval or institutional permission."
+    },
+    "needs_outside_expertise": {
+     "verdict": false,
+     "reason": "Everything required \u2014 prompt templating, Transformers inference and loss computation, simple baseline statistics \u2014 sits within a computer science curriculum."
+    }
+   }
+  },
+  {
+   "id": "65c52041f87b46a09f151a10a64371e5",
+   "title": "Cutting Response Time in a Farm Advice Chatbot",
+   "field": "agriculture",
+   "owner": "keep",
+   "checklist": "reject",
+   "failed": [
+    "claims_supported"
+   ],
+   "answers": {
+    "states_a_gap": {
+     "verdict": true,
+     "reason": "The sentence explicitly identifies a limitation \u2014 approximately 15.6 seconds end-to-end latency is unsuitable for real-time conversational interaction."
+    },
+    "claims_supported": {
+     "verdict": false,
+     "reason": "The proposal asserts the paper \"stops there\" and merely reports rather than fixes latency, a claim about the whole paper's scope that the single quoted sentence cannot establish."
+    },
+    "buildable_as_software": {
+     "verdict": true,
+     "reason": "A retrieval-augmented farm advice chatbot with instrumented timing, streaming, caching and model-swapping is a demonstrable working system an undergraduate can build and show running in a year, with the measurement work serving the engineering rather than replacing it."
+    },
+    "field_matches": {
+     "verdict": true,
+     "reason": "The system is an agricultural advisory question-answering assistant built with retrieval and language models, matching both the agriculture problem domain and the NLP research domain."
+    },
+    "premise_still_open": {
+     "verdict": true,
+     "reason": "Although commercial assistants stream tokens, achieving low-latency retrieval-augmented advisory responses on modest or self-hosted infrastructure remains an unsolved engineering problem a student can meaningfully attack."
+    },
+    "title_names_the_thing": {
+     "verdict": true,
+     "reason": "\"Cutting Response Time in a Farm Advice Chatbot\" tells the reader both the artefact (a farming advisory chatbot) and the goal (reduced latency)."
+    },
+    "data_is_gettable": {
+     "verdict": true,
+     "reason": "The first step relies on publicly published government or university extension leaflets and a self-written set of test questions, requiring no ethics approval or institutional permission."
+    },
+    "needs_outside_expertise": {
+     "verdict": false,
+     "reason": "The work is latency engineering on a text pipeline; judging answer quality against published extension leaflets does not require agronomy training before starting."
+    }
+   }
+  },
+  {
+   "id": "83afa20867f4408f9e2a4eab8bed876a",
+   "title": "Per-Field In-Season Weather Advisories Without Expert Input",
+   "field": "agriculture",
+   "owner": "keep",
+   "checklist": "keep",
+   "failed": [],
+   "answers": {
+    "states_a_gap": {
+     "verdict": true,
+     "reason": "The sentence explicitly enumerates three limitations of existing agricultural advisories (expert-driven, ignoring in-season weather, not scaling to individual farms), which is a statement of what is missing."
+    },
+    "claims_supported": {
+     "verdict": true,
+     "reason": "The proposal's only claim about the paper is that it names those three shortcomings, which is exactly what the quoted sentence does, and the added remark that it 'stops at naming them' is phrased about the sentence rather than asserting what the whole paper did or did not build."
+    },
+    "buildable_as_software": {
+     "verdict": true,
+     "reason": "A per-field daily soil water balance driven by NASA POWER and Open-Meteo data, with FAO-56 ETo, an advisory rule engine, scheduler and messaging layer, is a demonstrable piece of software well within a year, with the comparison study as a secondary evaluation."
+    },
+    "field_matches": {
+     "verdict": true,
+     "reason": "Irrigation and sowing advisories for crop fields sit squarely in the agriculture problem domain that the paper and filing specify."
+    },
+    "premise_still_open": {
+     "verdict": true,
+     "reason": "No commonly available assistant delivers automatic daily per-field soil-water-balance irrigation advice keyed to a farmer's polygon, soil capacity and sowing date, so the gap remains open for a student to address."
+    },
+    "title_names_the_thing": {
+     "verdict": true,
+     "reason": "'Per-Field In-Season Weather Advisories Without Expert Input' tells a reader the deliverable is an automated field-level weather-driven advisory system, though it does not say irrigation specifically."
+    },
+    "data_is_gettable": {
+     "verdict": true,
+     "reason": "The first step relies on self-digitised polygons over satellite basemaps, OpenStreetMap, NASA POWER and Open-Meteo, all public and free of ethics approval or institutional permission."
+    },
+    "needs_outside_expertise": {
+     "verdict": true,
+     "reason": "Setting crop coefficients, soil water holding capacity and the thresholds that trigger an 'irrigate now' message requires agronomic knowledge beyond a computer science degree, even though FAO-56 supplies the equations."
+    }
+   }
+  },
+  {
+   "id": "dc2aa79dab434206a069d1e2e7c29ac4",
+   "title": "Digitising Unani Clinic Records into a Searchable Structured Database",
+   "field": "healthcare",
+   "owner": "keep",
+   "checklist": "reject",
+   "failed": [
+    "claims_supported"
+   ],
+   "answers": {
+    "states_a_gap": {
+     "verdict": true,
+     "reason": "The sentence explicitly names a deficiency \u2014 the lack of digitisation of Unani practices in Pakistan and the resulting limits on technical and scientific advance \u2014 rather than merely naming a field or reporting what the authors did."
+    },
+    "claims_supported": {
+     "verdict": false,
+     "reason": "The proposal asserts that the paper \"only states that this practice is not digitised; it stops at naming the problem\", a characterisation of the whole paper (which in fact presents a clinical decision support system) that the single quoted sentence cannot establish."
+    },
+    "buildable_as_software": {
+     "verdict": true,
+     "reason": "A record schema, a UTF-8/Urdu-capable data-entry web form over PostgreSQL or SQLite, and search plus simple counts is a demonstrable piece of software well within one academic year."
+    },
+    "field_matches": {
+     "verdict": true,
+     "reason": "Structuring and searching clinical consultation records, diagnoses and prescriptions sits squarely in the healthcare problem domain the proposal is filed under."
+    },
+    "premise_still_open": {
+     "verdict": true,
+     "reason": "No off-the-shelf assistant or tool today provides a structured, searchable Urdu-language record format and database for Unani consultations, so the digitisation gap remains unaddressed for a student starting now."
+    },
+    "title_names_the_thing": {
+     "verdict": true,
+     "reason": "\"Digitising Unani Clinic Records into a Searchable Structured Database\" tells a reader the artefact is a structured, searchable record database for Unani consultations."
+    },
+    "data_is_gettable": {
+     "verdict": false,
+     "reason": "The very first step requires approaching clinics or a teaching institution for permission to copy real patient consultation slips, which is third-party permission over health data and would normally need ethics approval even with names removed."
+    },
+    "needs_outside_expertise": {
+     "verdict": true,
+     "reason": "Designing fields for hakeem diagnoses, compound remedies and component ingredients, and transcribing Urdu prescriptions correctly, requires traditional Unani medical knowledge the student does not have from a CS degree."
+    }
+   }
+  },
+  {
+   "id": "e03e054db50941488633d18cba26788a",
+   "title": "Stretching scarce expert annotations for clinical benchmark building",
+   "field": "energy",
+   "owner": "keep",
+   "checklist": "reject",
+   "failed": [
+    "claims_supported",
+    "field_matches"
+   ],
+   "answers": {
+    "states_a_gap": {
+     "verdict": true,
+     "reason": "The sentence explicitly names expert annotation cost and the resulting small test set as \"the operative bottleneck for measuring progress\", which is a stated limitation rather than a mere description of the field."
+    },
+    "claims_supported": {
+     "verdict": false,
+     "reason": "The proposal asserts the paper \"stops there\" and \"does not\" produce sample-size evidence or an annotation tool, which is a claim about the whole paper that the single quoted sentence cannot establish."
+    },
+    "buildable_as_software": {
+     "verdict": true,
+     "reason": "Beyond the subset-resampling analysis, the core deliverable is a demonstrable annotation front end that drafts, ranks and presents candidate items for expert accept/fix/reject, which a student can build and show running in a year."
+    },
+    "field_matches": {
+     "verdict": false,
+     "reason": "The proposal concerns clinical nutrition question-answering benchmarks and annotation tooling, which has nothing to do with the filed problem domain of energy."
+    },
+    "premise_still_open": {
+     "verdict": true,
+     "reason": "No widely available assistant tells you how many expert-checked items are needed for a stable model ranking or prioritises items to maximise discriminative power, so the gap remains open to a student today."
+    },
+    "title_names_the_thing": {
+     "verdict": false,
+     "reason": "\"Stretching scarce expert annotations for clinical benchmark building\" conveys a theme but not the artefact; a reader cannot tell that a prioritising annotation tool plus a sample-size study is what gets delivered."
+    },
+    "data_is_gettable": {
+     "verdict": true,
+     "reason": "The first step uses downloadable labelled multiple-choice benchmarks and freely available open-weight models, with no clinic, company or school permission required."
+    },
+    "needs_outside_expertise": {
+     "verdict": false,
+     "reason": "The student can start entirely with simulated experts using public gold labels, and the statistics and tool-building are ordinary CS work; clinical input is only needed for an optional later user study."
+    }
+   }
+  },
+  {
+   "id": "64088971447b4e38ad79724b0b391ee7",
+   "title": "Testing Which Learning Curve Formulas Actually Hold Up",
+   "field": "healthcare",
+   "owner": "reject",
+   "checklist": "reject",
+   "failed": [
+    "buildable_as_software",
+    "field_matches"
+   ],
+   "answers": {
+    "states_a_gap": {
+     "verdict": true,
+     "reason": "The sentence explicitly flags a limitation, that the parametric model classes used for learning curves are typically not theoretically motivated and appear in an ad-hoc manner."
+    },
+    "claims_supported": {
+     "verdict": true,
+     "reason": "The proposal carefully restates only what the sentence says, namely that the formulas are ad-hoc apart from an argued case for the power law, and avoids claiming what the survey as a whole did or did not do."
+    },
+    "buildable_as_software": {
+     "verdict": false,
+     "reason": "The deliverable is explicitly a measurement study whose outcome is a public table comparing curve formulas, with only throwaway scripts rather than a demonstrable piece of software."
+    },
+    "field_matches": {
+     "verdict": false,
+     "reason": "The proposal is about generic tabular classification and curve fitting with no healthcare data, task, or stakeholder, so it does not belong to the healthcare problem domain it is filed under."
+    },
+    "premise_still_open": {
+     "verdict": true,
+     "reason": "No commonly available tool tells a practitioner which learning-curve extrapolation formula is reliable for their learner and dataset, so the question remains genuinely open to a student today."
+    },
+    "title_names_the_thing": {
+     "verdict": true,
+     "reason": "The title tells a reader the project empirically evaluates candidate learning-curve formulas, which is exactly what the project produces."
+    },
+    "data_is_gettable": {
+     "verdict": true,
+     "reason": "The first step uses openly downloadable OpenML and UCI tabular datasets with scikit-learn, requiring no ethics approval or institutional permission."
+    },
+    "needs_outside_expertise": {
+     "verdict": false,
+     "reason": "Everything required, subset sampling, model training, and nonlinear curve fitting with SciPy, sits inside a normal computer science curriculum."
+    }
+   }
+  },
+  {
+   "id": "8404ae76676f4565957b1e6d20373847",
+   "title": "Normalising Bengali Dialect Writing Before Standard Bengali Systems",
+   "field": "agriculture",
+   "owner": "reject",
+   "checklist": "reject",
+   "failed": [
+    "field_matches"
+   ],
+   "answers": {
+    "states_a_gap": {
+     "verdict": true,
+     "reason": "The sentence explicitly names a limitation of the system, that it assumes Standard Bengali and does not handle dialectal spellings, pronunciations or region-specific vocabulary, with possible performance loss."
+    },
+    "claims_supported": {
+     "verdict": true,
+     "reason": "The proposal's claims, that dialect handling is absent and that the loss on non-standard input is unquantified ('may reduce performance'), follow directly from the quoted sentence, and it carefully limits itself to that system."
+    },
+    "buildable_as_software": {
+     "verdict": true,
+     "reason": "A dictionary-based plus character-level seq2seq dialect-to-standard normaliser is a demonstrable piece of software, with the measurement serving as evaluation rather than the sole deliverable."
+    },
+    "field_matches": {
+     "verdict": false,
+     "reason": "Although filed under agriculture, the proposal works on everyday sentences about greetings, directions, prices and times, with no agricultural advisory content or terminology at all."
+    },
+    "premise_still_open": {
+     "verdict": true,
+     "reason": "Dialectal normalisation for Bengali regional varieties remains poorly served by off-the-shelf tools and commercial assistants, so the gap is still live for a student today."
+    },
+    "title_names_the_thing": {
+     "verdict": true,
+     "reason": "The title tells the reader a normaliser that converts dialect writing into standard Bengali for downstream systems is what gets built."
+    },
+    "data_is_gettable": {
+     "verdict": false,
+     "reason": "The very first step depends on recruiting human volunteers from several regions to produce written dialect data, which at a UK university normally triggers ethics review even with consent and no personal details."
+    },
+    "needs_outside_expertise": {
+     "verdict": false,
+     "reason": "The work needs Bengali dialect familiarity, which volunteers supply, but no formal training from another degree such as medicine or agronomy is required to begin."
+    }
+   }
+  },
+  {
+   "id": "dad8af01300049ea83d74b3e376d5e9e",
+   "title": "Effort estimator for strategies teams cannot afford",
+   "field": "healthcare",
+   "owner": "keep",
+   "checklist": "reject",
+   "failed": [
+    "claims_supported",
+    "field_matches"
+   ],
+   "answers": {
+    "states_a_gap": {
+     "verdict": true,
+     "reason": "The sentence explicitly concedes a limitation \u2014 that the proposed strategies do not provide adequate answers and demand many additional resources and efforts \u2014 which is a stated shortcoming rather than a mere topic description."
+    },
+    "claims_supported": {
+     "verdict": false,
+     "reason": "The proposal asserts the paper never says how much the strategies cost or what to do when resources are missing, which is a claim about the whole paper's content that the single quoted sentence cannot establish."
+    },
+    "buildable_as_software": {
+     "verdict": true,
+     "reason": "A web app holding a step-by-step strategy breakdown, an effort-estimate database and budget-based filtering is a modest but genuine piece of demonstrable software, even though the data-gathering part is survey-like."
+    },
+    "field_matches": {
+     "verdict": false,
+     "reason": "The proposal is a generic cost/effort planning tool for adopting recommended practices in official statistics and has no healthcare content at all, so it does not fit the healthcare problem domain it is filed under."
+    },
+    "premise_still_open": {
+     "verdict": true,
+     "reason": "No widely available tool today costs out published methodological recommendations into steps with hours, people and spending, so the gap a student would target remains unaddressed."
+    },
+    "title_names_the_thing": {
+     "verdict": true,
+     "reason": "\"Effort estimator for strategies teams cannot afford\" tells a reader the deliverable is a tool that estimates the effort of adopting recommended strategies, even if the domain is left vague."
+    },
+    "data_is_gettable": {
+     "verdict": false,
+     "reason": "The first step beyond copying the paper requires recruiting fellow students to perform tasks and log their time and resources, which is human-participant data collection normally needing new ethics approval at a UK university."
+    },
+    "needs_outside_expertise": {
+     "verdict": false,
+     "reason": "Breaking strategies into steps and logging time and cost requires only ordinary project-management and web development skills, not knowledge from another degree such as medicine or agronomy."
+    }
+   }
+  },
+  {
+   "id": "622e1306600e4accb84cfc86d6bc08d3",
+   "title": "Testing whether small-graph findings hold on larger graphs",
+   "field": "agriculture",
+   "owner": "reject",
+   "checklist": "reject",
+   "failed": [
+    "buildable_as_software",
+    "field_matches"
+   ],
+   "answers": {
+    "states_a_gap": {
+     "verdict": true,
+     "reason": "The sentence explicitly flags a limitation \u2014 evaluation confined to synthetic graphs of 5\u201315 nodes with effects possibly differing at scale."
+    },
+    "claims_supported": {
+     "verdict": true,
+     "reason": "The proposal's only claim about the paper (that it stops at 5\u201315 node synthetic graphs and concedes effects may change at scale) is a direct restatement of the quoted sentence."
+    },
+    "buildable_as_software": {
+     "verdict": false,
+     "reason": "The deliverable is essentially a scaling measurement study producing size-sweep plots of runtime, memory and outcome curves, rather than a demonstrable piece of working software; it also presupposes reimplementing the paper's unspecified graph-grounded LM measurement."
+    },
+    "field_matches": {
+     "verdict": false,
+     "reason": "The work concerns graph serialisation and scaling in language models and has nothing to do with the agriculture problem domain it is filed under."
+    },
+    "premise_still_open": {
+     "verdict": true,
+     "reason": "Whether small-graph faithfulness findings generalise to hundreds or thousands of nodes is not something any off-the-shelf assistant or tool resolves today."
+    },
+    "title_names_the_thing": {
+     "verdict": false,
+     "reason": "The title describes an investigative question and never tells the reader that a graph-generation and benchmarking harness is the artefact produced."
+    },
+    "data_is_gettable": {
+     "verdict": true,
+     "reason": "All graphs are synthetically generated with NetworkX using fixed seeds, requiring no external data, permissions or ethics approval."
+    },
+    "needs_outside_expertise": {
+     "verdict": false,
+     "reason": "Graph generation, benchmarking and profiling are standard computer science skills needing no knowledge from another discipline."
+    }
+   }
+  },
+  {
+   "id": "9b86a48b2b514f318ebb569542b55b69",
+   "title": "A Permission Layer Governing When Recommenders May Recommend",
+   "field": "healthcare",
+   "owner": "reject",
+   "checklist": "reject",
+   "failed": [
+    "field_matches"
+   ],
+   "answers": {
+    "states_a_gap": {
+     "verdict": true,
+     "reason": "The sentence explicitly says existing approaches omit specification of when recommendations are permissible, how governance is defined, and how boundaries are operationalized, which is a stated limitation."
+    },
+    "claims_supported": {
+     "verdict": true,
+     "reason": "The proposal restricts its claims to the three omissions named in the sentence and explicitly disclaims broader assertions about the paper or other systems."
+    },
+    "buildable_as_software": {
+     "verdict": true,
+     "reason": "A baseline recommender plus a YAML/JSON permission checker, governance/edit log, boundary check and audit trail is a demonstrable year-long Python build with an optional OPA extension."
+    },
+    "field_matches": {
+     "verdict": false,
+     "reason": "The sentence comes from clinical antibiotic decision support and the proposal is filed under healthcare, but the project is a generic MovieLens film recommender governance layer with no clinical content."
+    },
+    "premise_still_open": {
+     "verdict": true,
+     "reason": "Off-the-shelf recommender libraries and assistants still do not ship an auditable, editable permission/escalation policy layer with change governance, so the gap remains open to a student today."
+    },
+    "title_names_the_thing": {
+     "verdict": true,
+     "reason": "\"A Permission Layer Governing When Recommenders May Recommend\" tells the reader the deliverable is a gatekeeping policy layer over a recommender."
+    },
+    "data_is_gettable": {
+     "verdict": true,
+     "reason": "MovieLens from GroupLens is openly downloadable and needs no ethics approval or institutional permission."
+    },
+    "needs_outside_expertise": {
+     "verdict": false,
+     "reason": "Because the implementation uses film ratings rather than clinical cases, no medical or other external domain knowledge is required to begin."
+    }
+   }
+  },
+  {
+   "id": "d73619d3e4a34584b938a1bb3262cc87",
+   "title": "Farm Advice Chatbot That Flags And Fills Knowledge Gaps",
+   "field": "agriculture",
+   "owner": "reject",
+   "checklist": "reject",
+   "failed": [
+    "claims_supported",
+    "premise_still_open"
+   ],
+   "answers": {
+    "states_a_gap": {
+     "verdict": true,
+     "reason": "The sentence explicitly states a limitation, that such systems remain fundamentally limited by the knowledge in their underlying corpora."
+    },
+    "claims_supported": {
+     "verdict": false,
+     "reason": "The proposal asserts that \"the paper stops at noting that such systems are boxed in by their training text\", a claim about the whole paper's scope that the single sentence cannot support (and the paper in fact proposes a simulation-grounded multi-agent remedy)."
+    },
+    "buildable_as_software": {
+     "verdict": true,
+     "reason": "A retrieval-augmented chatbot with a document store, weather API calls, citation of sources, abstention behaviour and an unanswered-question log is a demonstrable one-year software build."
+    },
+    "field_matches": {
+     "verdict": true,
+     "reason": "The system answers farming questions using agricultural extension material and weather data, which sits squarely in the agriculture domain with an AI research angle."
+    },
+    "premise_still_open": {
+     "verdict": false,
+     "reason": "Mainstream assistants already retrieve current web content and cite sources, so the core complaint about being limited to training text is largely addressed by tools a student can use today, leaving only the narrower localisation and abstention aspects open."
+    },
+    "title_names_the_thing": {
+     "verdict": true,
+     "reason": "\"Farm Advice Chatbot That Flags And Fills Knowledge Gaps\" tells the reader the deliverable is a farming advisory chatbot with gap detection and retrieval."
+    },
+    "data_is_gettable": {
+     "verdict": false,
+     "reason": "Ministry PDFs and public weather APIs are freely obtainable, but the first step depends on recruiting extension officers or an agriculture lecturer to collect and grade around 100 questions, which involves human participants and institutional permission."
+    },
+    "needs_outside_expertise": {
+     "verdict": true,
+     "reason": "The baseline step explicitly requires an agronomy expert to judge whether each answer is right, wrong or unverifiable before the student can proceed."
+    }
+   }
+  },
+  {
+   "id": "9f4a76236dca403b9ec01a2b7f818e78",
+   "title": "Does Fine-Tuning Beat Prompting on One Year of Data",
+   "field": "energy",
+   "owner": "reject",
+   "checklist": "reject",
+   "failed": [
+    "buildable_as_software",
+    "field_matches"
+   ],
+   "answers": {
+    "states_a_gap": {
+     "verdict": true,
+     "reason": "The sentence explicitly flags fine-tuning on the current year's dataset and its evaluation as not yet done, which is an acknowledged unfinished piece of work rather than a mere description of the field."
+    },
+    "claims_supported": {
+     "verdict": true,
+     "reason": "The proposal's core claim \u2014 that fine-tuning on the year's data remains to be carried out and evaluated, so the reported results are from an un-fine-tuned model \u2014 follows directly from the quoted sentence, and the 'no comparable study listed' remark is explicitly hedged."
+    },
+    "buildable_as_software": {
+     "verdict": false,
+     "reason": "The deliverable is a controlled comparison of prompting, fine-tuning and a classical baseline with accuracy, data-volume and timing measurements \u2014 a research experiment and measurement study rather than a demonstrable piece of working software."
+    },
+    "field_matches": {
+     "verdict": false,
+     "reason": "The proposal concerns generic prediction from tabular/time-ordered records with LLMs and has no connection to energy, the problem domain it is filed under."
+    },
+    "premise_still_open": {
+     "verdict": true,
+     "reason": "No off-the-shelf assistant tells a team whether LoRA fine-tuning on their own recent records beats a prompt for their specific data, so the question a student would answer empirically remains open."
+    },
+    "title_names_the_thing": {
+     "verdict": false,
+     "reason": "The title poses a comparative research question and names no artefact, so a reader cannot tell what software would be built."
+    },
+    "data_is_gettable": {
+     "verdict": true,
+     "reason": "The first step uses an openly downloadable time-ordered dataset from UCI or Kaggle plus an open-weight Hugging Face model, requiring no permissions or ethics approval."
+    },
+    "needs_outside_expertise": {
+     "verdict": false,
+     "reason": "Everything required \u2014 dataset preparation, prompting, LoRA fine-tuning and evaluation \u2014 sits within an ordinary computer science curriculum."
+    }
+   }
+  },
+  {
+   "id": "a0085c53abad4bec84370c66b2f292cd",
+   "title": "Better answer extraction for grading language model outputs",
+   "field": "agriculture",
+   "owner": "reject",
+   "checklist": "reject",
+   "failed": [
+    "states_a_gap",
+    "claims_supported",
+    "field_matches"
+   ],
+   "answers": {
+    "states_a_gap": {
+     "verdict": false,
+     "reason": "The sentence \"Third, we extract answers via pattern matching\" is a plain report of the authors' own method step and names no limitation, weakness or unsolved problem."
+    },
+    "claims_supported": {
+     "verdict": false,
+     "reason": "The proposal asserts the paper \"notes only that it pulls answers out with pattern matching and leaves it there\", and that pattern matching makes scores unfair and misleading \u2014 neither the paper-wide claim nor the harm claim can be derived from the single procedural sentence quoted."
+    },
+    "buildable_as_software": {
+     "verdict": true,
+     "reason": "A suite of extractors (regex, LLM-prompt, trained classifier) plus an evaluation harness is a concrete reusable component a student can code, run and demonstrate within one year, even though part of the output is measurement evidence."
+    },
+    "field_matches": {
+     "verdict": false,
+     "reason": "The work is entirely about benchmark answer extraction from language model outputs and has no connection whatsoever to the agriculture problem domain it is filed under."
+    },
+    "premise_still_open": {
+     "verdict": true,
+     "reason": "Brittle string-matching answer extraction remains a live source of score variance in current evaluation harnesses, and no commonly available tool gives a student a validated, drop-in extractor with measured sensitivity analysis."
+    },
+    "title_names_the_thing": {
+     "verdict": true,
+     "reason": "\"Better answer extraction for grading language model outputs\" tells a reader the deliverable is an improved extraction component for scoring model replies."
+    },
+    "data_is_gettable": {
+     "verdict": true,
+     "reason": "The first step uses an open-weight model or public API on public short-answer question sets, with the student generating and hand-labelling their own replies, requiring no institutional permission."
+    },
+    "needs_outside_expertise": {
+     "verdict": false,
+     "reason": "Regular expressions, prompting and text classification are all standard computer science skills with no need for knowledge from another discipline."
+    }
+   }
+  },
+  {
+   "id": "a889dfdcb8cd48ce93e4c61d3cd2934e",
+   "title": "Generating Many Different Question Answer Pairs Per Passage",
+   "field": "energy",
+   "owner": "keep",
+   "checklist": "reject",
+   "failed": [
+    "claims_supported",
+    "field_matches",
+    "premise_still_open"
+   ],
+   "answers": {
+    "states_a_gap": {
+     "verdict": true,
+     "reason": "The sentence explicitly frames multiple question\u2013answer pair generation per passage as something desirable but not yet available, which signals a limitation of current question generation algorithms rather than merely naming the field."
+    },
+    "claims_supported": {
+     "verdict": false,
+     "reason": "The proposal asserts the paper \"stops at saying it is desirable\", a claim about what the whole paper did or did not do that the single quoted sentence cannot support (the paper in fact proposes answer-candidate generation to this end)."
+    },
+    "buildable_as_software": {
+     "verdict": true,
+     "reason": "Fine-tuning an off-the-shelf Hugging Face seq2seq model on SQuAD, adding answer-span selection and a front end that returns a ranked set of QA pairs is a demonstrable system within one academic year, with the diversity/coverage metrics as an add-on rather than the whole deliverable."
+    },
+    "field_matches": {
+     "verdict": false,
+     "reason": "The proposal is about educational quiz/question generation from text and has nothing to do with the filed problem domain of energy."
+    },
+    "premise_still_open": {
+     "verdict": false,
+     "reason": "Widely available assistants today will readily return a set of varied question\u2013answer pairs from a pasted passage, so the headline need for multiple QA pairs per passage is largely met by tools a student can use now."
+    },
+    "title_names_the_thing": {
+     "verdict": true,
+     "reason": "\"Generating Many Different Question Answer Pairs Per Passage\" tells a reader exactly what the system takes in and produces."
+    },
+    "data_is_gettable": {
+     "verdict": true,
+     "reason": "SQuAD is a freely downloadable public dataset of Wikipedia paragraphs with questions and answer spans, needing no ethics approval or institutional permission."
+    },
+    "needs_outside_expertise": {
+     "verdict": false,
+     "reason": "The work requires only NLP and software engineering skills; no medical, agronomic or other external domain training is needed to begin."
+    }
+   }
+  },
+  {
+   "id": "a373b63d80c745f0b11a6ef9489a37ac",
+   "title": "Dependency Parsing to Improve Biomedical Question Answering",
+   "field": "energy",
+   "owner": "keep",
+   "checklist": "reject",
+   "failed": [
+    "field_matches"
+   ],
+   "answers": {
+    "states_a_gap": {
+     "verdict": true,
+     "reason": "The sentence explicitly asserts that dependency parsing is 'missing' from the biomedical question answering literature, which is a stated absence rather than a mere field label."
+    },
+    "claims_supported": {
+     "verdict": true,
+     "reason": "The proposal only claims that the paper says dependency parsing has not been used in biomedical QA and then proposes to test it, which is exactly what the quoted sentence asserts, without over-claiming about the rest of the paper."
+    },
+    "buildable_as_software": {
+     "verdict": true,
+     "reason": "Parsing questions and candidate sentences with spaCy/CoreNLP and building a structure-aware answer ranker over BioASQ data is a demonstrable running system, with the evaluation as a supporting component rather than the whole deliverable."
+    },
+    "field_matches": {
+     "verdict": false,
+     "reason": "The proposal is squarely about biomedical question answering and NLP, which has nothing to do with the stated problem domain of energy."
+    },
+    "premise_still_open": {
+     "verdict": true,
+     "reason": "No off-the-shelf tool a student can download performs syntactic-dependency-based matching for biomedical answer sentence ranking, so building and testing it remains a genuinely open piece of work even though neural retrievers exist."
+    },
+    "title_names_the_thing": {
+     "verdict": true,
+     "reason": "'Dependency Parsing to Improve Biomedical Question Answering' tells the reader both the technique built and the task it is applied to."
+    },
+    "data_is_gettable": {
+     "verdict": true,
+     "reason": "BioASQ question-abstract pairs and PubMed abstracts are publicly released for research use with no clinic, company or school permission and no new ethics approval."
+    },
+    "needs_outside_expertise": {
+     "verdict": false,
+     "reason": "The BioASQ data ships with gold answers, so the student needs no medical training to parse sentences and measure ranking quality against the provided labels."
+    }
+   }
+  },
+  {
+   "id": "d63ae4a87fca45509d879fc59050b807",
+   "title": "Turning Diagnostic Findings Into Measurable Fixes",
+   "field": "agriculture",
+   "owner": "reject",
+   "checklist": "reject",
+   "failed": [
+    "field_matches"
+   ],
+   "answers": {
+    "states_a_gap": {
+     "verdict": true,
+     "reason": "The sentence explicitly names a limitation of the work \u2014 it diagnoses a problem but offers no improvement methods \u2014 which is a stated gap rather than a mere description of the field."
+    },
+    "claims_supported": {
+     "verdict": true,
+     "reason": "The proposal's only claim about the source is that it diagnoses without proposing improvements, which is exactly what the sentence says, and the author explicitly hedges about other groups' work rather than asserting unsupported novelty."
+    },
+    "buildable_as_software": {
+     "verdict": true,
+     "reason": "The deliverable is a concrete, runnable artefact \u2014 a Python diagnostic scorer plus an intervention stage and re-measurement loop under version control \u2014 which a student can demonstrate running end to end, even though its outputs are experimental numbers."
+    },
+    "field_matches": {
+     "verdict": false,
+     "reason": "The proposal concerns diagnostic-to-repair loops for graph-grounded language models and contains nothing about crops, farming or any agricultural application, so the agriculture problem domain does not fit."
+    },
+    "premise_still_open": {
+     "verdict": true,
+     "reason": "No widely available tool automatically converts a published diagnostic metric into candidate repairs and re-verifies them with the same yardstick, so the gap remains open to a student today."
+    },
+    "title_names_the_thing": {
+     "verdict": false,
+     "reason": "\"Turning Diagnostic Findings Into Measurable Fixes\" is abstract and gives no clue about what system, domain or artefact is actually built."
+    },
+    "data_is_gettable": {
+     "verdict": true,
+     "reason": "The first step uses the paper's own public evaluation data or, failing that, any small public Hugging Face dataset of the same shape, requiring no ethics approval or institutional permission."
+    },
+    "needs_outside_expertise": {
+     "verdict": false,
+     "reason": "Reimplementing a scoring script and trying candidate fixes needs only ordinary NLP and software engineering skills, with no medical, agronomic or other external domain knowledge required."
+    }
+   }
+  }
+ ]
+}

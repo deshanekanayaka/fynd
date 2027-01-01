@@ -4,6 +4,72 @@ Newest first. Each entry records the question, the answer, and what it costs to 
 
 ---
 
+## 2026-12-31: No more grading sessions, and two of the owner's rules move into code
+
+The owner will not grade another set of proposals. Issue 16 asked for twenty fresh hand-graded
+ideas, and that is the end of that plan. The labels Fynd has are the eighteen graded on
+26 December and every click the review screen records from now on, so the exam reads whatever
+the `decisions` table holds rather than a set made on purpose.
+
+The eighteen notes were read again, and they are four repeated rules rather than eighteen
+opinions. A note often gives more than one reason, so these counts overlap. Five of the ten
+rejections say the idea is real research but not software a student can build and show. Two say
+the problem domain on the idea is wrong, and two of the kept ideas say the same thing without
+it changing the verdict. Two say the gap is closed already, because common assistants now search
+the web. One says the idea repeats an earlier one, which is issue 9.
+
+Those rules were written into a draft judge of eight yes or no questions, five of which block.
+It was run over the same eighteen on 31 December for £0.55. It agreed with the owner 12 times
+and approved nothing the owner rejected, against the live prompt's 8 agreements with ten wrong
+approvals. Five of the six losses tripped the question about claims, because the writer always
+wrote a phrase such as "the paper stops there", which one quoted sentence can never support.
+The rest tripped the field question on labels that are wrong, which is the owner's own complaint
+and not a reason to kill an idea. One of the six also failed the question about the gap being
+closed already, so the two causes do not account for every loss on their own.
+Dropping the claims question to advisory scores 14 of 18 with no wrong approvals, and that
+number is a fit and not a score, because the question was chosen by looking at the same
+eighteen.
+
+So two rules move out of the judge. The field label is already code, because the screen of
+issue 66 drops a paper that is not about the field before the writer runs, so those eighteen
+could not be produced today. The phrase is now code as well: the writer prompt forbids any
+claim about the paper as a whole, and `checks.claims_about_the_whole_paper` rejects a draft
+that still carries one, before the judge is paid to say the same thing. The pattern is narrow
+on purpose. It requires the paper, its authors or the study as the subject, so "this project
+stops at nothing" passes, and so does "the paper's sentence stops at naming them", which
+attributes the words to the one sentence the writer was shown. The first wording of the pattern
+also read "work" and "sentence" as subjects, and it rejected one of the eighteen the owner kept.
+A wider pattern throws away a proposal that is fine, and that proposal has already been paid
+for.
+
+What the narrowed pattern costs on the old drafts. Seven of the eighteen still trip it, and two
+of those seven are ideas the owner kept. Both of those two really do say what the whole paper
+states, and one of them says it of a paper that in fact presents a decision support system, so
+the check is right and the keep was about the idea rather than the sentence. The answer is a
+writer that stops producing the phrase, and not a check that allows it.
+
+One standing rule is bent here, and it is bent on purpose. docs/code-guide.md says no code
+reads English to find out what a model said, and the precedent it cites checks a sentence against
+the paper, which is a containment fact. This pattern reads the writer's own prose instead. The
+reason it is allowed is that it decides nothing about a paper and invents nothing: it catches one
+phrase Fynd itself asked for, and the real fix is the prompt that asked. If the check ever needs
+a second pattern to keep up with the writer, that is the signal to delete it and let the judge
+answer the question again.
+
+The check reads the "how it differs" field only. Every measured instance appeared there, because
+that is the field the old prompt told the writer to compare against the paper. A second field
+would cost nothing to add and is not added until a draft puts the phrase somewhere else.
+
+What is still open. The binary verdicts are not stored yet, because the column holds one score
+and the proposal table would need a migration. The partial-input check of issue 16 has not been
+run. The 18 stay development data, so no number here supports turning the review queue off,
+which is issue 22.
+
+Cost to change later: low for the prompt and the check, which are one sentence and one function.
+Storing per-criterion verdicts is a migration and is not decided here.
+
+---
+
 ## 2026-12-27 — The field word is not a requirement, and the site says only what was checked
 
 Three things were settled in the review of the same day, after Codex and Claude read the running
