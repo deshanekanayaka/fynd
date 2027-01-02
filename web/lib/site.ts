@@ -333,6 +333,23 @@ export function fieldsWithIdeas(): { name: string; slug: string; count: number }
 }
 
 /** The published ideas in one field, newest first. */
+/**
+ * The first quoted sentence inside a field, or nothing.
+ *
+ * The band on the home page and the list of every field both stand one
+ * sentence next to a field's name, and they have to be the same sentence,
+ * so the choice is made once here. (1 January)
+ */
+export function firstQuoteIn(domain: string): Quote | undefined {
+  for (const idea of ideasIn(domain)) {
+    const quote = idea.quotes[0];
+    if (quote !== undefined) {
+      return quote;
+    }
+  }
+  return undefined;
+}
+
 export function ideasIn(domain: string): Proposal[] {
   const found = [];
   for (const proposal of site().proposals) {

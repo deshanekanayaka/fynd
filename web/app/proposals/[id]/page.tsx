@@ -2,10 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import IdeaActions from "@/app/idea-actions";
+import Sentence from "@/app/sentence";
 
 import ReportProblem from "@/app/report-problem";
 
-import { fileNameFor, ideaWithId, site, type Quote } from "@/lib/site";
+import { fileNameFor, ideaWithId, site } from "@/lib/site";
 
 export function generateStaticParams() {
   return site().proposals.map((idea) => ({ id: idea.id }));
@@ -42,27 +43,6 @@ function dayOf(stamp: string): string {
   });
 }
 
-/**
- * The quoted sentence, with the part that names the gap marked.
- *
- * The phrase is only ever a slice of the sentence, checked when the file is
- * read, so the highlight can never cover words the authors did not write.
- * With no phrase stored, the sentence is shown plain.
- */
-function Sentence({ quote }: { quote: Quote }) {
-  if (quote.gap_phrase === undefined) {
-    return <>“{quote.sentence}”</>;
-  }
-  const at = quote.sentence.indexOf(quote.gap_phrase);
-  return (
-    <>
-      “{quote.sentence.slice(0, at)}
-      <mark>{quote.gap_phrase}</mark>
-      {quote.sentence.slice(at + quote.gap_phrase.length)}”
-    </>
-  );
-}
-
 export default async function IdeaPage({
   params,
 }: {
@@ -92,12 +72,9 @@ export default async function IdeaPage({
         {/* One reading column. The sections are a chain of reasoning, so the
             eye goes straight down rather than across. */}
         <div className="idea-col">
-          <h2 className="section">The problem</h2>
-          <p>{idea.problem}</p>
-
           {first !== undefined && (
             <>
-              <h2 className="section">The sentence behind it</h2>
+              <h2 className="section">The sentence this idea comes from</h2>
               <blockquote className="gap">
                 <Sentence quote={first} />
               </blockquote>
@@ -108,6 +85,9 @@ export default async function IdeaPage({
               <p className="plain">In plain words: {first.plain_summary}</p>
             </>
           )}
+
+          <h2 className="section">The problem</h2>
+          <p>{idea.problem}</p>
 
           <h2 className="section">What exists today</h2>
           {idea.solutions.length === 0 ? (

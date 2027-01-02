@@ -38,12 +38,17 @@
   box-sizing: border-box;
 }
 
+html {
+  overscroll-behavior-y: none;
+}
+
 body {
   margin: 0;
   padding: 0;
-  /* The page starts black, because the first band is. Each band below sets
-     its own ground. */
-  background: #0b0b0c;
+  /* Paper, because that is what is under a page that ends early. The hero
+     and the run band paint their own black over it, so the top of the home
+     page is unchanged. */
+  background: var(--paper);
   color: var(--ink);
   /* 1.6 is the line height a long paragraph reads at. The pages carry one
      paragraph of a problem statement and one quote, and both are prose. */
@@ -105,10 +110,8 @@ h2 {
    same look is wanted on a heading and on the label of the field links,
    which is not a heading and must not be read as one. */
 .section {
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.85rem;
+  font-weight: 500;
   color: var(--quiet);
   margin-block: 1.75rem 0.4rem;
 }
@@ -118,16 +121,18 @@ h2 {
   margin-block: 0 2rem;
 }
 
+/* Sentence case, not tracked capitals. A crumb in small caps reads as a
+   label rather than as the way back, and the one link in it has to look
+   like a link before the pointer reaches it. */
 .crumb {
-  font-size: 0.75rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 0.85rem;
   color: var(--quiet);
   margin-block: 0 1rem;
+  text-transform: capitalize;
 }
 
 .crumb a {
-  color: var(--quiet);
+  color: var(--link);
   text-decoration: none;
 }
 
@@ -216,6 +221,7 @@ main {
   background: var(--paper);
   color: var(--ink);
 }
+
 
 /* The white band between the black hero and the black run band. */
 .lightband {
@@ -417,13 +423,38 @@ main {
   .slip {
     align-self: start;
     font-size: 0.875rem;
-    box-shadow: var(--shadow-float);
+    box-shadow: none;
+    background: #151619;
+  }
+
+  /* The first quote is the one that leads. It sits upright and a step
+     larger, so the band has one example rather than four decorations of
+     equal weight. */
+  .slip:nth-child(1) {
+    font-size: 0.95rem;
+    background: #1a1c1f;
+    border-color: #35373b;
+  }
+
+  /* A long quote used to make the first row as tall as itself, which left
+     a dead band down the middle of the hero between the headline and the
+     promise. Four lines is enough to judge a sentence by. */
+  .slip blockquote {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    line-clamp: 4;
+    overflow: hidden;
+  }
+
+  .hero h1 {
+    align-self: center;
   }
 
   .slip:nth-child(1) {
     grid-column: 1;
     grid-row: 1;
-    transform: rotate(-4deg);
+    transform: none;
   }
 
   .slip:nth-child(2) {
@@ -550,9 +581,7 @@ main {
 
 .band-head .note {
   margin: 0;
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.85rem;
   color: var(--quiet);
 }
 
@@ -563,6 +592,7 @@ main {
   gap: 2.5rem;
   margin-top: 1.5rem;
 }
+
 
 /* A grid child is as wide as its widest content unless it is told otherwise.
    The filter rail scrolls sideways on a phone, and without this the rail's
@@ -592,22 +622,23 @@ main {
     padding-bottom: 0.5rem;
   }
 
-  /* The values sit in a row of their own on a phone, so a long list of
-     fields does not push the first idea off the screen. A fieldset is as
-     wide as its content by default, so the scroller needs the zero width
-     spelled out or the row stops scrolling and widens the page instead. */
+  /* The values wrap under their own legend on a phone. They used to
+     scroll sideways, but a floated legend is ignored inside a grid, so
+     the label sat in the first column and the last value ran off the
+     right edge with nothing to say it was there. */
   .rail .set {
-    grid-auto-flow: column;
-    grid-auto-columns: max-content;
-    gap: 0.9rem;
-    overflow-x: auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem 1rem;
     padding-bottom: 0.75rem;
     min-inline-size: 0;
   }
 
   .rail legend {
-    float: left;
+    float: none;
     width: 100%;
+    margin-bottom: 0.35rem;
   }
 
   .rail label .n {
@@ -632,9 +663,7 @@ main {
 }
 
 .rail legend {
-  font-size: 0.72rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 0.85rem;
   color: var(--quiet);
   padding: 0;
   margin-bottom: 0.5rem;
@@ -742,9 +771,7 @@ main {
 
 .count {
   margin: 0;
-  font-size: 0.78rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.85rem;
   color: var(--quiet);
 }
 
@@ -846,9 +873,7 @@ main {
 }
 
 .entry-meta span {
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.78rem;
   color: var(--quiet);
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -933,21 +958,27 @@ main {
 
 /* One idea assembled, seen from a corner. Six plates, the paper at the
    bottom and the published idea on top. */
+/* Six plates at one steep angle meant none of them could be read, and
+   three of them bled through each other at once. They are a deck now: the
+   layer the chosen step builds lies flat on top, and the rest sit behind
+   it, offset and blank, so the object still reads as layers without
+   putting three sets of words in the same place. The whole deck leans a
+   couple of degrees, which keeps the tilt the band had. */
 .stack {
   position: relative;
-  height: 34rem;
-  perspective: 1400px;
+  height: 26rem;
+  display: grid;
+  place-items: center;
+  transform: rotate(-1.5deg);
 }
 
 .plate {
   all: unset;
   box-sizing: border-box;
   cursor: pointer;
-  position: absolute;
-  inset-inline-start: 50%;
-  top: 50%;
-  width: 23rem;
-  margin-inline-start: -11.5rem;
+  grid-area: 1 / 1;
+  width: 24rem;
+  max-width: 100%;
   padding: 0.85rem 1.05rem;
   border: 1px solid var(--deep-line);
   border-radius: 12px;
@@ -959,9 +990,7 @@ main {
 }
 
 .plate .cap {
-  font-size: 0.7rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 0.78rem;
   color: var(--deep-quiet);
 }
 
@@ -985,9 +1014,7 @@ main {
   display: flex;
   gap: 0.35rem;
   margin-top: 0.3rem;
-  font-size: 0.65rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.72rem;
   color: var(--deep-quiet);
 }
 
@@ -997,10 +1024,45 @@ main {
   padding: 0.05rem 0.5rem;
 }
 
+/* Where a plate sits in the deck. Depth 0 is the one the chosen step
+   builds, flat and on top. Everything else steps back and up by its
+   distance from it. */
+.plate {
+  --depth: 0;
+  transform: translate(calc(var(--depth) * 0.85rem), calc(var(--depth) * -0.7rem))
+    scale(calc(1 - var(--depth) * 0.025));
+  z-index: calc(10 - var(--depth));
+}
+
 /* The step a reader is on lights its plate. */
 .plate.lit {
   border-color: #8a8e93;
   background: #1f2124;
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.65);
+}
+
+/* Only the front plate carries words. Behind it they are the edges of
+   the layers underneath, and nothing more. */
+.plate:not(.lit) > * {
+  opacity: 0;
+}
+
+.plate:not(.lit) {
+  background: #121315;
+}
+
+.plate {
+  transition:
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 260ms ease,
+    background-color 260ms ease,
+    border-color 260ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plate {
+    transition: none;
+  }
 }
 
 .plate:focus-visible {
@@ -1008,19 +1070,11 @@ main {
   outline-offset: 3px;
 }
 
-.plate.p1 { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, 7.5rem, 0); z-index: 1; }
-.plate.p2 { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, 4.5rem, 2.6rem); z-index: 2; }
-.plate.p3 { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, 1.5rem, 5.2rem); z-index: 3; }
-.plate.p4 { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, -1.5rem, 7.8rem); z-index: 4; }
-.plate.p5 { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, -4.5rem, 10.4rem); z-index: 5; }
-.plate.p6 { transform: rotateX(34deg) rotateZ(-22deg) translate3d(0, -7.5rem, 13rem); z-index: 6; }
 
 @media (prefers-reduced-motion: no-preference) {
   .plate {
-    opacity: 0;
     transition:
       transform 700ms cubic-bezier(0.16, 1, 0.3, 1),
-      opacity 450ms ease-out,
       border-color 200ms ease,
       background-color 200ms ease;
   }
@@ -1031,19 +1085,15 @@ main {
   .plate.p5 { transition-delay: 220ms; }
   .plate.p6 { transition-delay: 275ms; }
 
-  .plate.up {
-    opacity: 1;
-  }
-
   .plate:not(.up) {
-    transform: rotateX(34deg) rotateZ(-22deg) translate3d(3rem, 1.5rem, 0);
+    transform: translate(calc(var(--depth) * 0.85rem), calc(var(--depth) * -0.7rem + 1.25rem))
+      scale(calc(1 - var(--depth) * 0.025));
   }
 }
 
 @media (max-width: 64rem) {
   .stack {
-    height: 26rem;
-    transform: scale(0.74);
+    height: 22rem;
   }
 }
 
@@ -1056,9 +1106,7 @@ main {
 
 .kicker {
   margin: 0 0 0.75rem;
-  font-size: 0.75rem;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: 0.85rem;
   color: var(--deep-quiet);
 }
 
@@ -1264,12 +1312,17 @@ blockquote.gap {
 }
 
 /* The marked words, drawn the way a highlighter pen draws them: a thin band
-   under the clause at rest, filling the whole line when the reader puts the
-   pointer on the quote. At rest it still marks the words, because a reader
+   under the clause at rest, on every surface that shows a quote, so the
+   same sentence is never marked two ways in one visit. Only the idea page
+   fills the band on hover, because there the quote is the subject. At rest
+   it still marks the words, because a reader
    who never hovers must still see which part of the sentence states the
    limit. The colour is painted as a background image rather than a plain
    background so only its height has to change. */
-blockquote.gap mark {
+blockquote.gap mark,
+.ftile q mark,
+.drow .dquote mark,
+.field-index .fi-said q mark {
   background-color: transparent;
   background-image: linear-gradient(var(--mark), var(--mark));
   background-repeat: no-repeat;
@@ -1312,9 +1365,7 @@ table.exists td {
 
 table.exists td.quiet {
   text-align: end;
-  font-size: 0.78rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.82rem;
   white-space: nowrap;
 }
 
@@ -1820,70 +1871,849 @@ table.exists td.quiet {
 }
 
 /* ── What is coming ──────────────────────────────────────────────────── */
+/* ── A wrong address ──────────────────────────────────────────────────
+   The last of the four checks on every idea is that the paper still
+   opens. A dead link here is that same check failing on this site, so the
+   page is drawn in the check's own language rather than as a stock 404.
+   The cross is the only place on the site that mark appears. */
+.gone {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 5rem 1.5rem 6rem;
+}
+
+.gone h1 {
+  font-size: clamp(2.2rem, 6vw, 3rem);
+  letter-spacing: -0.04em;
+  line-height: 1.04;
+  margin: 0;
+}
+
+.gone-said {
+  color: var(--quiet);
+  margin: 0.9rem 0 0;
+  max-width: 58ch;
+}
+
+.gone-checks {
+  list-style: none;
+  margin: 2rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.gone-checks li {
+  display: grid;
+  grid-template-columns: 1.5rem 1fr;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.gone-checks .glyph {
+  font-family: var(--mono);
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+.gone-checks .pass .glyph {
+  color: var(--pass);
+}
+
+/* The one red on this site. It only ever means a check that did not
+   pass, which is the same rule the green carries in the other
+   direction. */
+.gone-checks .fail .glyph {
+  color: #a3261f;
+}
+
+.gone-checks .fail {
+  color: var(--quiet);
+}
+
+.gone-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 2rem;
+}
+
+.gone-ways .btn,
+.gone-ways .ghost {
+  border-radius: 999px;
+  padding: 0.7rem 1.4rem;
+  font-size: 0.95rem;
+  text-decoration: none;
+}
+
+.gone-ways .btn {
+  background: var(--ink);
+  color: var(--card);
+}
+
+.gone-ways .ghost {
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+/* ── The fields, in place of the catalog ──────────────────────────────
+   Six tiles, then a link. Each tile carries a count and one real sentence
+   from a paper inside that field, because those are the two things that
+   let a reader choose a field before entering it. The band's height is set
+   by the six, not by how many fields exist.
+
+   Nothing here is set in tracked capitals. The page already speaks in
+   small mono capitals in the run band, and repeating them for every label
+   turned the band into eight shouted words. Mono is kept for the figures
+   and the citation, which is data, and dropped everywhere else. */
+.fields-band {
+  background: var(--paper);
+  padding: 3.5rem 1.5rem 3.5rem;
+}
+
+.fields-wide {
+  max-width: 76rem;
+  margin: 0 auto;
+}
+
+.fields-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.9rem;
+}
+
+.fields-top h2 {
+  font-size: 1.75rem;
+  letter-spacing: -0.03em;
+  margin: 0;
+}
+
+.fields-top p {
+  color: var(--quiet);
+  max-width: 52ch;
+  margin: 0.3rem 0 0;
+  flex: 1 1 26rem;
+}
+
+.fields-all {
+  font-size: 0.95rem;
+  color: var(--link);
+  white-space: nowrap;
+  text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--link) 35%, transparent);
+  padding-bottom: 1px;
+}
+
+.fields-all:hover,
+.fields-all:focus-visible {
+  border-bottom-color: currentColor;
+}
+
+.fields-all::after {
+  content: " \2192";
+}
+
+.fields-tiles {
+  list-style: none;
+  display: grid;
+  /* Capped as well as fluid. Without the cap two fields stretch into two
+     600px slabs, which is not the tile this was drawn as. */
+  grid-template-columns: repeat(auto-fit, minmax(19rem, 24rem));
+  justify-content: start;
+  gap: 0.9rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+}
+
+/* A tile is a link, so it works with no script and its address is
+   something a student can paste to a supervisor. */
+.ftile {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  height: 100%;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1.1rem 1.15rem 1.15rem;
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  text-decoration: none;
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.ftile:hover,
+.ftile:focus-visible {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--problem) 45%, var(--line));
+  box-shadow: 0 16px 34px rgba(22, 24, 27, 0.1);
+}
+
+.ftile-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ftile .fname {
+  font-size: 1.125rem;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+  /* The field names are stored lower case, the way the papers tag them. */
+  text-transform: capitalize;
+}
+
+.ftile .ftally {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  color: var(--problem);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The sentence is the thing on this tile, so it is set in ink rather than
+   grey, and the highlighter is the only colour in the card. Three lines,
+   cut by the line box and not by the string, so the mark survives. */
+.ftile q {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--ink);
+  quotes: none;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+.ftile .fsrc {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  line-height: 1.5;
+  color: var(--quiet);
+  margin-top: auto;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Amber alone is about 1.7:1 on the card, which is below the floor for a
+   state, and a screen reader hears nothing at all. The word carries it. */
+.ftile.thin .ftally {
+  color: #8a5a0c;
+}
+
+.ftile .fthin {
+  font-size: 0.78rem;
+  color: #8a5a0c;
+}
+
+@media (max-width: 44rem) {
+  .fields-band {
+    padding: 2.5rem 1.5rem 2.75rem;
+  }
+
+  .fields-tiles {
+    grid-template-columns: 1fr;
+  }
+
+  .fields-top h2 {
+    font-size: 1.4rem;
+  }
+}
+
+/* ── One field, and the directory inside it ───────────────────────────
+   Wider than a reading column, because this page is scanned rather than
+   read. The research areas are links above the list and not a select: a
+   reader picks a subcategory they can see. */
+.fieldpage {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+}
+
+.fieldpage .directory {
+  margin-top: 1.5rem;
+}
+
+.field-title {
+  margin-top: 0.6rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 2px solid var(--ink);
+}
+
+.field-title h1 {
+  font-size: clamp(2.2rem, 6vw, 3rem);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin: 0;
+  text-transform: capitalize;
+}
+
+.field-foot {
+  margin-top: 2.5rem;
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+  font-size: 0.95rem;
+}
+
+.dir-showing {
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--quiet);
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.dir-empty {
+  color: var(--quiet);
+  margin-top: 0.8rem;
+}
+
+.dir-rows {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+}
+
+/* The row is the one-click target on this page, so it answers the pointer
+   rather than sitting still while the tiles above it lift. */
+.drow {
+  display: grid;
+  grid-template-columns: 2.25rem 1fr;
+  gap: 0 1rem;
+  padding: 1rem 0.6rem;
+  margin-inline: -0.6rem;
+  border-radius: 10px;
+  border-bottom: 1px solid var(--line);
+  align-items: start;
+  transition: background-color 160ms ease;
+}
+
+.drow:hover {
+  background: var(--tint);
+}
+
+.drow .dno {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--quiet);
+  padding-top: 0.3rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.drow h3 {
+  font-size: 1.15rem;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+
+.drow h3 a {
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.drow:hover h3 a,
+.drow h3 a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.drow .dquote {
+  display: block;
+  font-size: 0.98rem;
+  line-height: 1.5;
+  color: var(--ink);
+  margin-top: 0.45rem;
+  quotes: none;
+  max-width: 78ch;
+}
+
+.drow .dplain {
+  font-size: 0.95rem;
+  color: var(--quiet);
+  margin-top: 0.45rem;
+  max-width: 78ch;
+}
+
+.drow .dsrc {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--quiet);
+  margin: 0.5rem 0 0;
+}
+
+/* The two tags sit on one line under the words. As a column on the right
+   they wrapped "natural language processing" over two lines on every
+   single row, which was the loudest thing on the page. */
+.drow .dside {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  margin: 0.55rem 0 0;
+  font-size: 0.78rem;
+}
+
+.drow .dra {
+  background: var(--research-tint);
+  color: var(--research);
+  border-radius: 999px;
+  padding: 0.18rem 0.55rem;
+  text-transform: capitalize;
+}
+
+.drow .dok {
+  color: var(--pass);
+}
+
+.dir-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 1.5rem;
+}
+
+.dpage {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  padding: 0.35rem 0.7rem;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.dpage.on {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--card);
+}
+
+@media (max-width: 52rem) {
+  .drow {
+    grid-template-columns: 1.9rem 1fr;
+  }
+
+}
+
+/* ── Every field, on its own page ─────────────────────────────────────
+   The overflow the band sends people to, and the full version of it, so
+   it carries the same sentence per field rather than a bare name and a
+   number. It uses the directory's width, not the 38rem reading column the
+   document pages use: a list of fields is scanned across, and in a narrow
+   column two rows left two thirds of the screen empty. */
+.indexpage {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 4rem;
+}
+
+.index-head {
+  padding-bottom: 1rem;
+  border-bottom: 2px solid var(--ink);
+}
+
+.index-head h1 {
+  font-size: clamp(2.2rem, 6vw, 3rem);
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin: 0;
+}
+
+.index-head p {
+  color: var(--quiet);
+  margin: 0.6rem 0 0;
+  max-width: 62ch;
+}
+
+.field-index {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.field-index li {
+  border-bottom: 1px solid var(--line);
+}
+
+/* Three columns: the name, the sentence, the count. The count has its own
+   fixed column so two digits and one digit still end on the same edge. */
+.field-index a {
+  display: grid;
+  grid-template-columns: 14rem 1fr 6rem;
+  gap: 1.5rem;
+  align-items: start;
+  padding: 1.25rem 0.75rem;
+  margin-inline: -0.75rem;
+  border-radius: 10px;
+  text-decoration: none;
+  color: var(--ink);
+  transition: background-color 160ms ease;
+}
+
+.field-index a:hover,
+.field-index a:focus-visible {
+  background: var(--tint);
+}
+
+.field-index .fi-name {
+  font-size: 1.375rem;
+  letter-spacing: -0.025em;
+  text-transform: capitalize;
+}
+
+.field-index a:hover .fi-name,
+.field-index a:focus-visible .fi-name {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.field-index .fi-said {
+  display: block;
+  min-width: 0;
+}
+
+.field-index .fi-said q {
+  display: block;
+  font-size: 0.98rem;
+  line-height: 1.5;
+  quotes: none;
+  max-width: 72ch;
+}
+
+.field-index .fi-src {
+  display: block;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--quiet);
+  margin-top: 0.45rem;
+}
+
+/* The count is the figure, and thin is a quiet word under it rather than
+   a bordered pill in tracked capitals on every single row. */
+.field-index .fi-count {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.field-index .fi-count b {
+  display: block;
+  font-family: var(--mono);
+  font-size: 1.25rem;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.field-index .fi-count em {
+  display: block;
+  font-style: normal;
+  font-size: 0.78rem;
+  color: #8a5a0c;
+  margin-top: 0.15rem;
+}
+
+.index-foot {
+  margin-top: 1.75rem;
+  color: var(--quiet);
+  font-size: 0.95rem;
+  max-width: 62ch;
+}
+
+/* The sentence moves under the name on a narrow screen, and the count
+   sits beside the name so the row stays two lines rather than three. */
+@media (max-width: 58rem) {
+  .field-index a {
+    grid-template-columns: 1fr 4.5rem;
+    gap: 0.5rem 1rem;
+  }
+
+  /* The rows are placed rather than flowed, so the count stays beside the
+     name. Left to the source order it drops under the citation and reads
+     as part of it. */
+  .field-index .fi-name {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .field-index .fi-count {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .field-index .fi-said {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .field-index .fi-count {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+  .field-index .fi-count b {
+    font-size: 1.1rem;
+  }
+}
+
+/* ── What is not built: the spine, continued ──────────────────────────
+   The run band above ends with a leaning ladder of stops, green where the
+   work is built and amber where it is planned. This band picks that same
+   line up and keeps it going on paper, dashed, through two stops that do
+   not run. Amber is already this site's word for designed and not built,
+   so the band needs no label saying so.
+
+   Two things make the continuation real rather than claimed. The band
+   shares the run band's 82rem container, so one offset lines the thread up
+   with the ladder's last marker at every width. And the thread starts
+   above the band, over the black, so the line crosses the edge instead of
+   restarting under it.
+
+   Every class here is prefixed, because the run band already owns the bare
+   names `.stop` and `.joint` and would style this markup too. */
 .soon-band {
+  position: relative;
   background: var(--paper);
   color: var(--ink);
 }
 
 .soon {
-  max-width: 76rem;
+  /* Where the run band's last marker sits, measured from this container's
+     own edge: 1.5rem of padding, 1.2rem of list padding, the ladder's ten
+     leans of 1.15rem, the marker's own -0.55rem, and half of its rendered
+     width. That marker is a pseudo-element, and the `*` rule at the top of
+     this file does not reach pseudo-elements, so it is content-box: its
+     0.95rem carries 2px of border on each side and renders 19.2px wide.
+     The content column and the pins are all derived from this number, so
+     the three can never drift apart. */
+  --thread-x: 14.25rem;
+  --col-x: 15.5rem;
+  --idx-gap: 4rem;
+  position: relative;
+  max-width: 82rem;
   margin: 0 auto;
-  padding: 4rem 1.5rem;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.5rem;
+  padding: 4.5rem 1.5rem 5.5rem 1.5rem;
 }
 
-@media (max-width: 60rem) {
-  .soon {
-    grid-template-columns: 1fr;
-  }
+/* A painted dashed line rather than a border, because a border cannot be
+   drawn on over time and this one is. It rests fully drawn, so a reader
+   who never scrolls, or who asked for less motion, still sees the whole
+   thread. */
+.soon .thread {
+  position: absolute;
+  left: calc(var(--thread-x) - 1px);
+  top: 0;
+  width: 2px;
+  height: calc(100% - 8.5rem);
+  background-image: linear-gradient(
+    to bottom,
+    var(--plan-amber) 0 9px,
+    transparent 9px 18px
+  );
+  background-size: 2px 18px;
 }
 
-.soon article {
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--card);
-  padding: 1.5rem 1.6rem 1.75rem;
-  box-shadow: var(--shadow-card);
-  transition:
-    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 220ms ease,
-    border-color 220ms ease;
+/* The part that crosses the black band's bottom padding, so the ladder
+   above and the thread below are one line. Ninety pixels is five whole
+   dashes, which keeps the rhythm unbroken across the edge. */
+.soon .thread::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: -90px;
+  width: 2px;
+  height: 90px;
+  background-image: inherit;
+  background-size: 2px 18px;
 }
 
-.soon article:hover {
-  transform: translateY(-3px);
-  border-color: color-mix(in srgb, var(--ink) 28%, var(--line));
-  box-shadow: 0 16px 34px rgba(22, 24, 27, 0.1);
+.soon-band.drawing .thread {
+  animation: thread-down 1100ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.soon article:hover .tag {
-  border-color: color-mix(in srgb, var(--ink) 35%, var(--line));
-  color: var(--ink);
+@keyframes thread-down {
+  from { height: 0; }
 }
 
-.soon .tag {
-  font-size: 0.7rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--quiet);
-  border: 1px solid var(--line);
+/* The open circle that closes the line. It is the only part of the thread
+   that is a shape, so it reads as a stop rather than a dash. */
+.soon .thread::after {
+  content: "";
+  position: absolute;
+  /* This circle is a pseudo-element too, so it is content-box like the
+     ladder's markers: 0.85rem plus 2px of border each side renders 17.6px
+     wide, and half of that is 8.8px. The thread's own left edge is one
+     pixel left of the centre line, so the circle steps back 7.8px. */
+  left: -0.4875rem;
+  bottom: -0.7rem;
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 2px dashed var(--plan-amber);
   border-radius: 999px;
-  padding: 0.2rem 0.7rem;
-  width: fit-content;
-  margin: 0 0 0.9rem;
+  background: var(--paper);
 }
 
-.soon h3 {
-  font-size: 1.4rem;
-  letter-spacing: -0.025em;
-  margin-bottom: 0.5rem;
+.soon-band.drawing .thread::after {
+  animation: pin-in 400ms ease 900ms backwards;
 }
 
-.soon p {
+@keyframes pin-in {
+  from { opacity: 0; }
+}
+
+.soon .opening {
+  margin: 0 0 1rem calc(var(--col-x) + var(--idx-gap));
+  font-size: 1.375rem;
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+  max-width: 34ch;
+}
+
+.soon .unbuilt {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.soon .unbuilt-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+  gap: 1.5rem;
+  margin-left: var(--col-x);
+  margin-top: 3.25rem;
+}
+
+/* The pin sits on the thread, not beside it. Its offset is the distance
+   from the content column back to the thread, so the two move together
+   whenever either number changes. The pin is a real element, so the `*`
+   rule does reach it and its 1rem is the whole width, borders included.
+   Half of it is 0.5rem, and the step back is the band's 1.5rem of padding
+   plus that half. */
+.soon .pin {
+  position: absolute;
+  left: calc(var(--thread-x) - var(--col-x) - 2rem);
+  top: 1.4rem;
+  width: 1rem;
+  height: 1rem;
+  border: 2px dashed var(--plan-amber);
+  border-radius: 999px;
+  background: var(--paper);
+}
+
+.soon-band.drawing .pin {
+  animation: pin-in 500ms ease var(--wait) backwards;
+}
+
+.soon .idx {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  /* Darker than the thread's amber, because this one is text and has to
+     clear 4.5:1 on paper. The line and the pins are not text and keep the
+     lighter amber. */
+  color: #8a5a0c;
+  padding-top: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.soon .words h3 {
+  font-size: 2.625rem;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  margin: 0 0 0.6rem;
+  max-width: 16ch;
+  text-wrap: balance;
+}
+
+.soon .words p {
   color: var(--quiet);
-  max-width: 48ch;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  max-width: 62ch;
+  margin: 0;
+}
+
+.soon .unwritten {
+  display: inline-block;
+  margin-top: 1.1rem;
+  font-size: 0.82rem;
+  color: #8a5a0c;
+  border: 1px solid color-mix(in srgb, var(--plan-amber) 55%, var(--line));
+  border-radius: 999px;
+  padding: 0.25rem 0.75rem;
+}
+
+/* The line ends on a shape, and then says what the shape meant. */
+.soon .tail {
+  margin: 3.25rem 0 0 calc(var(--col-x) + var(--idx-gap));
+  font-size: 1rem;
+  color: var(--quiet);
+}
+
+/* The run band's ladder straightens at this width, so the thread follows
+   it into the gutter and the number sits above its heading. A 42px line is
+   never squeezed into half a column. */
+@media (max-width: 64rem) {
+  .soon {
+    --thread-x: 2.75rem;
+    --col-x: 3rem;
+    --idx-gap: 0rem;
+    padding: 3rem 1.5rem 4rem 1.5rem;
+  }
+
+  /* The tail wraps to two lines at this width, so the thread stops
+     higher and the terminal circle clears the first of them instead of
+     sitting beside it like a bullet. */
+  .soon .thread {
+    height: calc(100% - 8.75rem);
+  }
+
+  .soon .opening {
+    font-size: 1.1875rem;
+  }
+
+  .soon .unbuilt-item {
+    grid-template-columns: 1fr;
+    gap: 0.4rem;
+    margin-top: 2.5rem;
+  }
+
+  .soon .pin {
+    top: 0.85rem;
+  }
+
+  .soon .idx {
+    padding-top: 0;
+  }
+
+  .soon .words h3 {
+    font-size: 1.875rem;
+    max-width: none;
+  }
+
+  .soon .words p {
+    font-size: 1rem;
+  }
+
+  .soon .tail {
+    margin-top: 2.75rem;
+  }
 }
 
 /* ── Hover, the small kind ───────────────────────────────────────────── */
@@ -2100,10 +2930,14 @@ table.exists td.quiet {
 .stop {
   /* Each stop steps a little further in than the one above, so the list
      reads as a ladder leaning to the right rather than a straight column. */
-  --indent: calc(var(--step, 0) * 1.15rem);
+  /* The lean stops after four steps. Eleven steps of it ate the whole
+     term column, which is why the descriptions had no edge to sit on. */
+  --indent: calc(min(var(--step, 0), 4) * 1.15rem);
   position: relative;
   display: grid;
-  grid-template-columns: 14rem 1fr;
+  /* The term column gives back exactly what the lean takes, so the
+     description starts at the same x on every row. */
+  grid-template-columns: calc(14rem - var(--indent)) 1fr;
   gap: 1.1rem;
   align-items: baseline;
   padding: 0.75rem 1rem 0.75rem 1.6rem;
@@ -2178,6 +3012,10 @@ table.exists td.quiet {
   letter-spacing: 0.01em;
 }
 
+/* The lean is on the term, not on the sentence. Shifting the whole row
+   left the description column with no edge at all, and nine rows of text
+   with no edge is a wall. The negative indent undoes the lean for this
+   cell only. */
 .stop .said {
   font-size: 0.95rem;
   color: var(--deep-quiet);

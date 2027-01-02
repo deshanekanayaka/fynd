@@ -1,8 +1,9 @@
 import Link from "next/link";
 
-import IdeasFeed from "@/app/ideas-feed";
+import FieldsBand from "@/app/fields-band";
 import LayerStack from "@/app/layer-stack";
 import Practices from "@/app/practices";
+import SoonSpine from "@/app/soon-spine";
 import { allIdeas } from "@/lib/site";
 
 // The most quoted sentences the hero will hold, one in each corner.
@@ -34,8 +35,7 @@ function heroSlips(ideas: ReturnType<typeof allIdeas>) {
 }
 
 export default function Homepage() {
-  const ideas = allIdeas();
-  const slips = heroSlips(ideas);
+  const slips = heroSlips(allIdeas());
 
   return (
     <>
@@ -74,20 +74,7 @@ export default function Homepage() {
           </div>
       </section>
 
-      <div className="lightband">
-        <div className="wide">
-        <section className="band" id="ideas">
-          <div className="band-head">
-            <h2>The ideas</h2>
-          </div>
-          {ideas.length === 0 ? (
-            <p>No idea has been published yet.</p>
-          ) : (
-            <IdeasFeed ideas={ideas} />
-          )}
-        </section>
-        </div>
-      </div>
+      <FieldsBand />
 
       {/* The run, on its own ground, because it is the half of the product a
           visitor never sees otherwise. */}
@@ -96,29 +83,7 @@ export default function Homepage() {
         <Practices />
       </section>
 
-      {/* What is not built yet, said plainly rather than hinted at. */}
-      <section className="soon-band">
-        <div className="soon">
-          <article>
-            <p className="tag">Coming soon</p>
-            <h3>Run a search on your own topic</h3>
-            <p>
-              Bring your own model key, type a topic, and watch the run happen. Fynd holds
-              no key after launch, so the run is paid for by you, at your provider, and the
-              key is never stored.
-            </p>
-          </article>
-          <article>
-            <p className="tag">Coming soon</p>
-            <h3>Fynd as a tool server</h3>
-            <p>
-              The three tools behind the paper search, exposed over the Model Context
-              Protocol, so your own assistant can search, read and check papers the same
-              way Fynd does.
-            </p>
-          </article>
-        </div>
-      </section>
+      <SoonSpine />
 
       <footer className="sitefoot">
         <div className="sitefoot-inner">
@@ -128,9 +93,8 @@ export default function Homepage() {
             </div>
             <div>
               <p className="kicker">Ideas</p>
-              <Link href="/#ideas">All ideas</Link>
-              <Link href="/#ideas">By problem domain</Link>
-              <Link href="/#ideas">By research domain</Link>
+              <Link href="/domains">Every field</Link>
+              <Link href="/#ideas">The six on the home page</Link>
             </div>
             <div>
               <p className="kicker">How it works</p>
@@ -140,9 +104,6 @@ export default function Homepage() {
             <div>
               <p className="kicker">Project</p>
               <a href="https://github.com/deshanekanayaka/fynd">GitHub</a>
-            </div>
-            <div>
-              <p className="kicker">Legal</p>
               <Link href="/privacy">Privacy</Link>
               <Link href="/terms">Terms</Link>
             </div>

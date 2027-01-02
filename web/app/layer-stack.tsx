@@ -104,6 +104,17 @@ export default function LayerStack() {
     }`;
   }
 
+  /**
+   * How far back in the deck a plate sits.
+   *
+   * Zero is the one the chosen step builds, and it lies flat on top. The
+   * rest fan behind it by their distance from it, which is what turns six
+   * plates at one angle into a deck with a front.
+   */
+  function plateDepth(position: number) {
+    return { ["--depth" as string]: String(Math.abs(position - litPlate)) };
+  }
+
   // Clicking a plate picks the first step that builds it.
   function pickPlate(position: number) {
     const at = STEPS.findIndex((step) => step.plate === position);
@@ -141,33 +152,33 @@ export default function LayerStack() {
       {/* One idea, assembled: the paper at the bottom, the published idea on
           top. The words are the recorded example run. */}
       <div className="stack">
-        <button type="button" className={plateClass(0)} onClick={() => pickPlate(0)}>
+        <button type="button" style={plateDepth(0)} className={plateClass(0)} onClick={() => pickPlate(0)}>
           <span className="cap">The paper</span>
           <span className="big">Field detection of leaf disease</span>
           <span className="small">2024 · open access · full text available</span>
         </button>
-        <button type="button" className={plateClass(1)} onClick={() => pickPlate(1)}>
+        <button type="button" style={plateDepth(1)} className={plateClass(1)} onClick={() => pickPlate(1)}>
           <span className="cap">The full text</span>
           <span className="big">9,400 words read</span>
           <span className="small">Introduction to conclusion, not the abstract.</span>
         </button>
-        <button type="button" className={plateClass(2)} onClick={() => pickPlate(2)}>
+        <button type="button" style={plateDepth(2)} className={plateClass(2)} onClick={() => pickPlate(2)}>
           <span className="cap">The sentence</span>
           <span className="big">
             “…and <mark>no public dataset covers the first forty-eight hours</mark>.”
           </span>
         </button>
-        <button type="button" className={plateClass(3)} onClick={() => pickPlate(3)}>
+        <button type="button" style={plateDepth(3)} className={plateClass(3)} onClick={() => pickPlate(3)}>
           <span className="cap">The checks</span>
           <span className="big">Four of four passed</span>
           <span className="small">Recent · in the text · right paper · link opens</span>
         </button>
-        <button type="button" className={plateClass(4)} onClick={() => pickPlate(4)}>
+        <button type="button" style={plateDepth(4)} className={plateClass(4)} onClick={() => pickPlate(4)}>
           <span className="cap">What exists today</span>
           <span className="big">One app, one dataset</span>
           <span className="small">Neither covers the first two days.</span>
         </button>
-        <button type="button" className={plateClass(5)} onClick={() => pickPlate(5)}>
+        <button type="button" style={plateDepth(5)} className={plateClass(5)} onClick={() => pickPlate(5)}>
           <span className="cap">The idea, marked 8 out of 10</span>
           <span className="big">Spotting crop blight in the first two days, on a phone</span>
           <span className="tagrow">

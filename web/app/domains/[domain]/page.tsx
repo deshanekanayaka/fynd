@@ -8,6 +8,15 @@ export function generateStaticParams() {
   return fieldsWithIdeas().map((field) => ({ domain: field.slug }));
 }
 
+/**
+ * One field, and every idea inside it.
+ *
+ * The page opens with the field's name at display size and its two real
+ * numbers, and then hands the rest to the directory. The list of other
+ * fields used to sit here as a row of tags. It moved to /domains, because
+ * a row that names every field is the thing that grows when the catalog
+ * does, and this page should not. (1 January)
+ */
 export default async function FieldPage({
   params,
 }: {
@@ -18,35 +27,23 @@ export default async function FieldPage({
   if (name === undefined) {
     notFound();
   }
-  const fields = fieldsWithIdeas();
+  const ideas = ideasIn(name);
+
   return (
-    <div className="page">
+    <div className="fieldpage">
       <p className="crumb">
-        <Link href="/">All fields</Link>
+        <Link href="/#ideas">Ideas</Link> / {name}
       </p>
-      <h1>{name}</h1>
-      {/* The problem domain filter is a list of links and not a box. A link
-          works with no JavaScript, and it keeps the address of a field
-          something a student can share. */}
-      <p className="section" id="fields-heading">
-        Field
+
+      <div className="field-title">
+        <h1>{name}</h1>
+      </div>
+
+      <IdeaList ideas={ideas} />
+
+      <p className="field-foot">
+        <Link href="/domains">Every field</Link>
       </p>
-      <nav aria-labelledby="fields-heading">
-        <p className="tags">
-          {fields.map((field) =>
-            field.name === name ? (
-              <span className="tag" key={field.slug} aria-current="page">
-                {field.name}
-              </span>
-            ) : (
-              <Link className="tag" href={`/domains/${field.slug}`} key={field.slug}>
-                {field.name}
-              </Link>
-            ),
-          )}
-        </p>
-      </nav>
-      <IdeaList ideas={ideasIn(name)} />
     </div>
   );
 }
