@@ -1,0 +1,691 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2027-01-01T17:56:10Z",
+  "title": "Design System: Fynd",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "#101521",
+        "tonalRamp": [
+          "#05070b",
+          "#0a0e17",
+          "#101521",
+          "#232a3a",
+          "#3c4557",
+          "#5a6472",
+          "#8a92a0",
+          "#dfe3e9"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#f3f5f7",
+        "tonalRamp": [
+          "#14171b",
+          "#23272d",
+          "#3a3f47",
+          "#565c66",
+          "#7b828c",
+          "#a7adb6",
+          "#d2d7dd",
+          "#f3f5f7"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Card",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#17191c",
+          "#262a2e",
+          "#3f444a",
+          "#5c6168",
+          "#838990",
+          "#b0b6bc",
+          "#dcdfe3",
+          "#ffffff"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "#dfe3e9",
+        "tonalRamp": [
+          "#15181c",
+          "#23282f",
+          "#3a404a",
+          "#565d69",
+          "#7c8490",
+          "#a6adb8",
+          "#c6cdd5",
+          "#eef1f4"
+        ]
+      },
+      "quiet": {
+        "role": "neutral",
+        "displayName": "Quiet",
+        "canonical": "#5a6472",
+        "tonalRamp": [
+          "#0f1216",
+          "#1b2026",
+          "#2b323b",
+          "#414a56",
+          "#5a6472",
+          "#838c99",
+          "#aeb5bf",
+          "#dde1e6"
+        ]
+      },
+      "tint": {
+        "role": "neutral",
+        "displayName": "Tint",
+        "canonical": "#e8edf3",
+        "tonalRamp": [
+          "#14171b",
+          "#222830",
+          "#363e48",
+          "#4e5763",
+          "#737d89",
+          "#a0a9b4",
+          "#c8d0d9",
+          "#e8edf3"
+        ]
+      },
+      "link": {
+        "role": "secondary",
+        "displayName": "Link Blue",
+        "canonical": "#1f45b8",
+        "tonalRamp": [
+          "#080e22",
+          "#0e1a41",
+          "#152763",
+          "#1b3489",
+          "#1f45b8",
+          "#5571d2",
+          "#93a6e6",
+          "#d7dffa"
+        ]
+      },
+      "deep": {
+        "role": "secondary",
+        "displayName": "Deep",
+        "canonical": "#0b0b0c",
+        "tonalRamp": [
+          "#000000",
+          "#0b0b0c",
+          "#141416",
+          "#1f2124",
+          "#2a2b2d",
+          "#55585c",
+          "#8a8e93",
+          "#d8dadd"
+        ]
+      },
+      "deep-line": {
+        "role": "secondary",
+        "displayName": "Deep Line",
+        "canonical": "#2a2b2d",
+        "tonalRamp": [
+          "#09090a",
+          "#131315",
+          "#1f2022",
+          "#2a2b2d",
+          "#414345",
+          "#676a6d",
+          "#9ca0a4",
+          "#dcdee0"
+        ]
+      },
+      "deep-ink": {
+        "role": "secondary",
+        "displayName": "Deep Ink",
+        "canonical": "#f2f3f3",
+        "tonalRamp": [
+          "#131414",
+          "#212323",
+          "#343636",
+          "#4c4f4f",
+          "#737676",
+          "#a3a6a9",
+          "#cdcfd0",
+          "#f2f3f3"
+        ]
+      },
+      "deep-quiet": {
+        "role": "secondary",
+        "displayName": "Deep Quiet",
+        "canonical": "#a3a6a9",
+        "tonalRamp": [
+          "#131415",
+          "#202224",
+          "#323537",
+          "#474b4e",
+          "#666a6e",
+          "#878b8f",
+          "#a3a6a9",
+          "#e0e2e3"
+        ]
+      },
+      "mark": {
+        "role": "tertiary",
+        "displayName": "Mark Yellow",
+        "canonical": "#ffd964",
+        "tonalRamp": [
+          "#241b00",
+          "#3d2f00",
+          "#5c4700",
+          "#7d6100",
+          "#a37d00",
+          "#cb9e12",
+          "#ffd964",
+          "#fff2c7"
+        ]
+      },
+      "pass": {
+        "role": "tertiary",
+        "displayName": "Pass Green",
+        "canonical": "#1a7a43",
+        "tonalRamp": [
+          "#04180d",
+          "#082c18",
+          "#0e4526",
+          "#135e33",
+          "#1a7a43",
+          "#34a565",
+          "#63c98c",
+          "#cdecd9"
+        ]
+      },
+      "plan-amber": {
+        "role": "tertiary",
+        "displayName": "Plan Amber",
+        "canonical": "#e2a33c",
+        "tonalRamp": [
+          "#231703",
+          "#3c2808",
+          "#5c3d0a",
+          "#8a5a0c",
+          "#b2781c",
+          "#e2a33c",
+          "#efc37c",
+          "#fbeacd"
+        ]
+      },
+      "plan-amber-text": {
+        "role": "tertiary",
+        "displayName": "Plan Amber Text",
+        "canonical": "#8a5a0c",
+        "tonalRamp": [
+          "#1e1302",
+          "#331f04",
+          "#4f3007",
+          "#6b400a",
+          "#8a5a0c",
+          "#b2781c",
+          "#e2a33c",
+          "#f7e3bf"
+        ]
+      },
+      "problem": {
+        "role": "tertiary",
+        "displayName": "Problem Blue",
+        "canonical": "#1f45b8",
+        "tonalRamp": [
+          "#080e22",
+          "#0e1a41",
+          "#152763",
+          "#1b3489",
+          "#1f45b8",
+          "#5571d2",
+          "#93a6e6",
+          "#eaf0fd"
+        ]
+      },
+      "problem-tint": {
+        "role": "tertiary",
+        "displayName": "Problem Tint",
+        "canonical": "#eaf0fd",
+        "tonalRamp": [
+          "#0a1021",
+          "#131d3c",
+          "#1f2d58",
+          "#32447a",
+          "#5b6ea3",
+          "#8b9bc8",
+          "#bdc8e6",
+          "#eaf0fd"
+        ]
+      },
+      "research": {
+        "role": "tertiary",
+        "displayName": "Research Violet",
+        "canonical": "#7a3a9e",
+        "tonalRamp": [
+          "#16061e",
+          "#270c35",
+          "#3d1453",
+          "#551d72",
+          "#7a3a9e",
+          "#9c62bd",
+          "#c098d8",
+          "#f5ecfa"
+        ]
+      },
+      "research-tint": {
+        "role": "tertiary",
+        "displayName": "Research Tint",
+        "canonical": "#f5ecfa",
+        "tonalRamp": [
+          "#170d1d",
+          "#261631",
+          "#3a234a",
+          "#523266",
+          "#79588c",
+          "#a489b4",
+          "#ccbad8",
+          "#f5ecfa"
+        ]
+      },
+      "statement": {
+        "role": "neutral",
+        "displayName": "Statement Grey",
+        "canonical": "#30343a",
+        "tonalRamp": [
+          "#0b0c0e",
+          "#16181b",
+          "#22252a",
+          "#30343a",
+          "#474c54",
+          "#6a7079",
+          "#9ba1a9",
+          "#dde0e4"
+        ]
+      },
+      "send-failed": {
+        "role": "tertiary",
+        "displayName": "Send Failed",
+        "canonical": "#a3261f",
+        "tonalRamp": [
+          "#1d0604",
+          "#330b08",
+          "#4f110d",
+          "#701a14",
+          "#a3261f",
+          "#c85047",
+          "#e08d86",
+          "#f7d8d5"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "hero": {
+        "displayName": "Hero",
+        "purpose": "The one headline on the home page, capped at 17ch."
+      },
+      "statement": {
+        "displayName": "Statement",
+        "purpose": "The oversized name at the foot of the page."
+      },
+      "band-display": {
+        "displayName": "Band Display",
+        "purpose": "The heading of the run band and of an idea page."
+      },
+      "soon-heading": {
+        "displayName": "Soon Heading",
+        "purpose": "One unbuilt stop in the coming soon band."
+      },
+      "row-title": {
+        "displayName": "Row Title",
+        "purpose": "An idea in the feed, and the standing page h1."
+      },
+      "opening": {
+        "displayName": "Opening",
+        "purpose": "The sentence that opens the coming soon band."
+      },
+      "quote": {
+        "displayName": "Quote",
+        "purpose": "The quoted sentence on an idea page, set upright."
+      },
+      "subhead": {
+        "displayName": "Subhead",
+        "purpose": "A card title or a sub-band heading."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Running prose at 1.6 leading."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "The small uppercase label over a part of a page."
+      },
+      "mono-number": {
+        "displayName": "Mono Number",
+        "purpose": "Row numbers, counts and stop numbers, always tabular."
+      },
+      "mono-pill": {
+        "displayName": "Mono Pill",
+        "purpose": "The Not written status pill. The only pill that is not a control."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-card",
+        "value": "0 8px 20px rgba(22, 24, 27, 0.05)",
+        "purpose": "A resting card, slip or facts panel on paper."
+      },
+      {
+        "name": "shadow-float",
+        "value": "0 16px 34px rgba(22, 24, 27, 0.12)",
+        "purpose": "A slip that floats beside the hero words."
+      },
+      {
+        "name": "shadow-card-deep",
+        "value": "0 8px 20px rgba(0, 0, 0, 0.5)",
+        "purpose": "The same card token, redefined inside the hero band."
+      },
+      {
+        "name": "shadow-float-deep",
+        "value": "0 18px 40px rgba(0, 0, 0, 0.6)",
+        "purpose": "The same float token, redefined inside the hero band."
+      },
+      {
+        "name": "shadow-bar",
+        "value": "0 8px 22px rgba(20, 24, 28, 0.07)",
+        "purpose": "Under the floating navigation pill."
+      },
+      {
+        "name": "shadow-plate",
+        "value": "0 24px 50px rgba(0, 0, 0, 0.55)",
+        "purpose": "Under a plate in the assembled stack."
+      },
+      {
+        "name": "shadow-lift",
+        "value": "0 26px 60px rgba(0, 0, 0, 0.7)",
+        "purpose": "Under a slip picked up by the pointer."
+      },
+      {
+        "name": "shadow-hairline",
+        "value": "0 6px 16px rgba(0, 0, 0, 0.04)",
+        "purpose": "Under the secondary button."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-paper",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The signature curve. Every arrival, lift and draw uses it."
+      },
+      {
+        "name": "ease-state",
+        "value": "ease",
+        "purpose": "Color, border and background state changes at 140ms to 220ms."
+      },
+      {
+        "name": "arrive",
+        "value": "620ms cubic-bezier(0.16, 1, 0.3, 1) both, from opacity 0 and translateY(0.9rem)",
+        "purpose": "One short rise on load, staggered 80ms per element."
+      },
+      {
+        "name": "slip-lift",
+        "value": "260ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "A quote slip straightens and rises under a pointer."
+      },
+      {
+        "name": "plate-rise",
+        "value": "700ms cubic-bezier(0.16, 1, 0.3, 1), staggered 55ms per plate",
+        "purpose": "The six plates assemble once on scroll."
+      },
+      {
+        "name": "thread-down",
+        "value": "1100ms cubic-bezier(0.16, 1, 0.3, 1), height from 0",
+        "purpose": "The dashed rail draws itself down the coming soon band, once."
+      },
+      {
+        "name": "pin-in",
+        "value": "400ms to 500ms ease, backwards, waits 400ms plus 260ms per stop",
+        "purpose": "An open pin fades in after the rail reaches it."
+      },
+      {
+        "name": "highlighter-grow",
+        "value": "background-size 420ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "The mark fills the line under a quoted clause on hover."
+      },
+      {
+        "name": "lightstop",
+        "value": "7.7s linear infinite",
+        "purpose": "The walk down the practice spine, one stop lit at a time."
+      },
+      {
+        "name": "tick-draw",
+        "value": "stroke-dashoffset 520ms ease-out, then 320ms ease-out at plus 260ms",
+        "purpose": "A check tick draws its ring and then its mark."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "* { animation: none !important; transition: none !important }",
+        "purpose": "Every motion is off under prefers-reduced-motion: reduce."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stack-small",
+        "value": "max-width 40rem"
+      },
+      {
+        "name": "phone",
+        "value": "max-width 48rem"
+      },
+      {
+        "name": "directory",
+        "value": "max-width 60rem"
+      },
+      {
+        "name": "hero-tall",
+        "value": "min-width 60rem"
+      },
+      {
+        "name": "ladder-straight",
+        "value": "max-width 64rem"
+      },
+      {
+        "name": "idea-page",
+        "value": "max-width 68rem"
+      },
+      {
+        "name": "run-band",
+        "value": "max-width 72rem"
+      },
+      {
+        "name": "hero-grid",
+        "value": "min-width 75rem"
+      }
+    ],
+    "containers": [
+      {
+        "name": "measure",
+        "value": "38rem",
+        "purpose": "A document page, one column of prose."
+      },
+      {
+        "name": "idea",
+        "value": "68rem",
+        "purpose": "An idea page: its reading column plus its facts card."
+      },
+      {
+        "name": "wide",
+        "value": "76rem",
+        "purpose": "The home page feed and the footer."
+      },
+      {
+        "name": "deck",
+        "value": "82rem",
+        "purpose": "The run band, the practices list and the coming soon band. The shared width is what lines the dashed thread up with the ladder above it."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Navigation Bar",
+      "kind": "nav",
+      "refersTo": "nav-bar",
+      "description": "The floating pill that follows the reader down every page.",
+      "html": "<nav class=\"ds-bar\"><a class=\"ds-wordmark\" href=\"#\">Fynd</a><a href=\"#\">Ideas</a><a href=\"#\">How it works</a><a class=\"ds-gh\" href=\"#\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.42 7.42 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z\"/></svg>GitHub</a></nav>",
+      "css": ".ds-bar { width: fit-content; display: flex; align-items: center; gap: 1.6rem; padding: 0.5rem 0.5rem 0.5rem 1.4rem; border: 1px solid #dfe3e9; border-radius: 999px; background: #ffffff; box-shadow: 0 8px 22px rgba(20, 24, 28, 0.07); font-family: 'Schibsted Grotesk', sans-serif; } .ds-bar a { color: #101521; text-decoration: none; font-size: 0.95rem; } .ds-bar .ds-wordmark { font-weight: 700; font-size: 1.1rem; letter-spacing: -0.03em; } .ds-bar a:hover { text-decoration: underline; text-underline-offset: 0.25em; } .ds-bar a:focus-visible { outline: 3px solid #101521; outline-offset: 2px; } .ds-gh { display: inline-flex; align-items: center; gap: 0.4rem; } .ds-gh svg { width: 1rem; height: 1rem; fill: currentColor; }"
+    },
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one dark pill. Browse the ideas, or open the paper.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">Browse the ideas</a>",
+      "css": ".ds-btn-primary { display: inline-block; background: #101521; color: #f3f5f7; border-radius: 999px; padding: 0.85rem 1.5rem; font-family: 'Schibsted Grotesk', sans-serif; font-size: 1rem; font-weight: 500; text-decoration: none; transition: opacity 160ms ease, transform 160ms ease; } .ds-btn-primary:hover { opacity: 0.88; transform: translateY(-1px); } .ds-btn-primary:active { transform: translateY(0); } .ds-btn-primary:focus-visible { outline: 3px solid #101521; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "The white pill beside the dark one. There is no third style.",
+      "html": "<a class=\"ds-btn-secondary\" href=\"#\">See a run, step by step</a>",
+      "css": ".ds-btn-secondary { display: inline-block; background: #ffffff; color: #101521; border: 1px solid #dfe3e9; border-radius: 999px; padding: 0.85rem 1.5rem; font-family: 'Schibsted Grotesk', sans-serif; font-size: 1rem; font-weight: 500; text-decoration: none; box-shadow: 0 6px 16px rgba(0, 0, 0, 0.04); transition: opacity 160ms ease, transform 160ms ease, border-color 160ms ease, background-color 160ms ease; } .ds-btn-secondary:hover { opacity: 0.88; transform: translateY(-1px); border-color: #101521; background: #e8edf3; } .ds-btn-secondary:active { transform: translateY(0); } .ds-btn-secondary:focus-visible { outline: 3px solid #101521; outline-offset: 2px; }"
+    },
+    {
+      "name": "Quote Slip",
+      "kind": "card",
+      "refersTo": "quote-slip",
+      "description": "The signature component. One sentence a researcher published, with its paper under it.",
+      "html": "<figure class=\"ds-slip\"><blockquote>“Field trials remain limited to the first two days after infection.”</blockquote><figcaption class=\"ds-from\"><a href=\"#\">Field detection of leaf disease under natural light</a> (2024) · <span class=\"ds-pass\">verified</span></figcaption></figure>",
+      "css": ".ds-slip { box-sizing: border-box; max-width: 22rem; padding: 1rem 1.1rem; border: 1px solid #dfe3e9; border-radius: 12px; background: #ffffff; box-shadow: 0 8px 20px rgba(22, 24, 27, 0.05); font-family: 'Schibsted Grotesk', sans-serif; font-size: 0.95rem; line-height: 1.55; color: #101521; transform: rotate(-4deg); transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 260ms ease, border-color 220ms ease; } .ds-slip blockquote { margin: 0; padding: 0; border: 0; font-style: normal; } .ds-slip:hover { transform: rotate(0deg) translateY(-0.4rem) scale(1.02); box-shadow: 0 16px 34px rgba(22, 24, 27, 0.12); border-color: #b4bbc5; } .ds-from { margin: 0.55rem 0 0; padding-top: 0.55rem; border-top: 1px solid #dfe3e9; font-size: 0.8rem; line-height: 1.45; color: #5a6472; } .ds-from a { color: inherit; text-decoration-color: rgba(90, 100, 114, 0.45); text-underline-offset: 0.2em; } .ds-from a:hover { color: #101521; text-decoration-color: currentColor; } .ds-from a:focus-visible { outline: 3px solid #101521; outline-offset: 2px; } .ds-pass { color: #1a7a43; font-weight: 500; white-space: nowrap; }"
+    },
+    {
+      "name": "Idea Row",
+      "kind": "custom",
+      "refersTo": "idea-row",
+      "description": "One idea in the feed. The whole row opens it, not the title alone.",
+      "html": "<li class=\"ds-entry\"><span class=\"ds-no\">01</span><div class=\"ds-entry-body\"><h3><a href=\"#\">Spotting crop blight in the first two days, on a phone</a></h3><p>Field apps read a leaf once the spots are visible, which is already too late to treat.</p><p class=\"ds-meta\"><span class=\"ds-chip-problem\">agriculture</span><span class=\"ds-chip-research\">computer vision</span><span class=\"ds-chip-checked\">quote verified</span></p></div></li>",
+      "css": ".ds-entry { box-sizing: border-box; list-style: none; position: relative; display: grid; grid-template-columns: 3rem 1fr; gap: 1.5rem; align-items: start; padding: 1.6rem 0.75rem; border-radius: 12px; border-bottom: 1px solid #dfe3e9; font-family: 'Schibsted Grotesk', sans-serif; transition: background-color 160ms ease; } .ds-entry:hover { background: #e8edf3; } .ds-entry:has(a:focus-visible) { background: #e8edf3; } .ds-no { font-size: 0.8rem; font-variant-numeric: tabular-nums; color: #5a6472; padding-top: 0.35rem; } .ds-entry h3 { font-size: 1.6rem; line-height: 1.15; letter-spacing: -0.03em; margin: 0; } .ds-entry h3 a { color: #101521; text-decoration: none; } .ds-entry h3 a::after { content: \"\"; position: absolute; inset: 0; border-radius: inherit; } .ds-entry:hover h3 a { color: #1f45b8; } .ds-entry h3 a:focus-visible { outline: 3px solid #101521; outline-offset: 2px; } .ds-entry-body p { margin: 0.45rem 0 0; color: #5a6472; max-width: 62ch; line-height: 1.6; } .ds-meta { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0 0; }"
+    },
+    {
+      "name": "Domain Chips",
+      "kind": "chip",
+      "refersTo": "chip-problem",
+      "description": "The two domain tags and the passed check. Never interactive.",
+      "html": "<p class=\"ds-chips\"><span class=\"ds-chip-problem\">healthcare</span><span class=\"ds-chip-research\">machine learning</span><span class=\"ds-chip-checked\">quote verified</span></p>",
+      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; font-family: 'Schibsted Grotesk', sans-serif; } .ds-chips span { font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; border: 1px solid #dfe3e9; border-radius: 999px; padding: 0.15rem 0.6rem; white-space: nowrap; } .ds-chip-problem { color: #1f45b8; background: #eaf0fd; border-color: rgba(31, 69, 184, 0.22); } .ds-chip-research { color: #7a3a9e; background: #f5ecfa; border-color: rgba(122, 58, 158, 0.22); } .ds-chip-checked { color: #1a7a43; border-color: rgba(26, 122, 67, 0.35); }"
+    },
+    {
+      "name": "Page Button",
+      "kind": "button",
+      "refersTo": "page-button",
+      "description": "One page of the feed. The current page fills with ink.",
+      "html": "<nav class=\"ds-pages\"><button type=\"button\" class=\"ds-pagebtn ds-on\">1</button><button type=\"button\" class=\"ds-pagebtn\">2</button><button type=\"button\" class=\"ds-pagebtn\">3</button></nav>",
+      "css": ".ds-pages { display: flex; gap: 0.4rem; flex-wrap: wrap; } .ds-pagebtn { font-family: 'Schibsted Grotesk', sans-serif; font-size: 0.9rem; font-variant-numeric: tabular-nums; color: #101521; background: #ffffff; border: 1px solid #dfe3e9; border-radius: 8px; padding: 0.45rem 0.8rem; cursor: pointer; transition: border-color 160ms ease; } .ds-pagebtn:hover { border-color: #101521; } .ds-pagebtn:active { transform: translateY(0); } .ds-pagebtn.ds-on { background: #101521; color: #f3f5f7; border-color: #101521; } .ds-pagebtn:focus-visible { outline: 3px solid #101521; outline-offset: 2px; }"
+    },
+    {
+      "name": "Plate",
+      "kind": "card",
+      "refersTo": "plate",
+      "description": "One layer of the assembled idea, on the deep ground. Six of them make the stack.",
+      "html": "<button type=\"button\" class=\"ds-plate ds-lit\"><span class=\"ds-cap\">The sentence</span><span class=\"ds-big\">Field trials remain <mark>limited to the first two days</mark> after infection.</span><span class=\"ds-small\">Introduction, page 2.</span></button>",
+      "css": ".ds-plate { box-sizing: border-box; width: 23rem; max-width: 100%; text-align: left; cursor: pointer; padding: 0.85rem 1.05rem; border: 1px solid #2a2b2d; border-radius: 12px; background: #141416; color: #f2f3f3; box-shadow: 0 24px 50px rgba(0, 0, 0, 0.55); display: grid; gap: 0.25rem; align-content: start; font-family: 'Schibsted Grotesk', sans-serif; transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms ease, background-color 200ms ease; } .ds-plate .ds-cap { font-size: 0.7rem; letter-spacing: 0.12em; text-transform: uppercase; color: #a3a6a9; } .ds-plate .ds-big { font-size: 1.05rem; line-height: 1.35; } .ds-plate .ds-small { font-size: 0.9rem; color: #b9bcc0; } .ds-plate mark { background: #ffd964; color: #0b0b0c; padding: 0 0.2rem; } .ds-plate:hover { border-color: #8a8e93; } .ds-plate.ds-lit { border-color: #8a8e93; background: #1f2124; } .ds-plate:focus-visible { outline: 2px solid #f2f3f3; outline-offset: 3px; }"
+    },
+    {
+      "name": "Coming Soon Stop",
+      "kind": "custom",
+      "refersTo": "unwritten-pill",
+      "description": "One unbuilt stop on the dashed amber rail. No control, because there is nothing honest to press.",
+      "html": "<div class=\"ds-soon\"><span class=\"ds-thread\" aria-hidden=\"true\"></span><ol class=\"ds-unbuilt\"><li class=\"ds-unbuilt-item\"><span class=\"ds-pin\" aria-hidden=\"true\"></span><span class=\"ds-idx\">08</span><div class=\"ds-words\"><h3>Fynd as a tool server</h3><p>The three tools behind the paper search, exposed over the Model Context Protocol.</p><span class=\"ds-unwritten\">Not written</span></div></li></ol></div>",
+      "css": ".ds-soon { box-sizing: border-box; position: relative; background: #f3f5f7; color: #101521; padding: 2.5rem 1.5rem 3rem; font-family: 'Schibsted Grotesk', sans-serif; } .ds-thread { position: absolute; left: 2.75rem; top: 0; width: 2px; height: calc(100% - 2rem); background-image: linear-gradient(to bottom, #e2a33c 0 9px, transparent 9px 18px); background-size: 2px 18px; } .ds-unbuilt { list-style: none; margin: 0; padding: 0; } .ds-unbuilt-item { box-sizing: border-box; position: relative; display: grid; gap: 0.4rem; margin-left: 3rem; } .ds-pin { box-sizing: border-box; position: absolute; left: calc(2.75rem - 3rem - 2rem); top: 0.85rem; width: 1rem; height: 1rem; border: 2px dashed #e2a33c; border-radius: 999px; background: #f3f5f7; } .ds-idx { font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: 0.8rem; color: #8a5a0c; font-variant-numeric: tabular-nums; } .ds-words h3 { font-size: 1.875rem; line-height: 1.05; letter-spacing: -0.035em; margin: 0 0 0.6rem; text-wrap: balance; } .ds-words p { color: #5a6472; font-size: 1rem; line-height: 1.55; max-width: 62ch; margin: 0; } .ds-unwritten { display: inline-block; margin-top: 1.1rem; font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: 0.66rem; letter-spacing: 0.18em; text-transform: uppercase; color: #8a5a0c; border: 1px solid #e7bd7c; border-radius: 999px; padding: 0.25rem 0.75rem; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Marked-Up Paper",
+    "overview": "Fynd looks like a printed research paper that somebody read with a highlighter. The page is paper and ink first. Three colors are allowed to carry meaning. One yellow pen mark, one green tick, and one amber pencil line. Each one says exactly one thing. Everything else is black type, grey type, a hairline border and white card stock.\n\nThe site runs in bands, and each band paints its own ground. The home page opens on near black. It drops to paper for the ideas, and back to near black for the machinery. It returns to paper for the work that is not built. A band that owns its ground can change the mood without the rest of the page changing with it. The hero does this by swapping the custom properties inside itself rather than for the whole document, so the feed below it stays on white.\n\nThe page is light only, by decision. The comment in `globals.css` says why: a dark scheme was never designed, and a page of quoted text reads heavier on black. The two dark bands are grounds inside a light page, not a dark theme. Rejected on sight: gradient text, glass, chat boxes, and any fake live counter, because the product publishes only what it can check.",
+    "keyCharacteristics": [
+      "Paper ground, white cards, hairline borders, no color for decoration.",
+      "Three meaning colors. Yellow marks a quote, green marks a passed check, amber marks unbuilt work.",
+      "Schibsted Grotesk everywhere, set tight and large, with JetBrains Mono for numbers and stop labels.",
+      "Bands, not sections. Each band sets its own background and its own token values.",
+      "One signature easing curve, short distances, and every motion off under reduced motion."
+    ],
+    "rules": [
+      {
+        "name": "The Highlighter Rule",
+        "body": "Mark yellow only ever marks a sentence quoted from a paper. It appears as a `mark` background on a plate. It is also the growing band under a quoted clause, the selection color, and the bar beside a pull quote. It never backs a button, a badge or a heading. Audit test: if a yellow thing on screen is not a researcher's own words, it is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Passed Check Rule",
+        "body": "Pass green only ever means a check passed. It colors the word verified, the drawn tick, the checked chip border, and the saved state of the facts button. A green thing that does not stand for a check that ran is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The Amber Rule",
+        "body": "Plan amber only ever means designed and not built. It is the dashed spine in the practices list. It is also the dashed rail and the open pins in the coming soon band, and the planned dot in the legend. Because the meaning is already established, the coming soon band needs no label explaining it. Amber never marks a warning, a highlight or a brand accent.",
+        "section": "colors"
+      },
+      {
+        "name": "The Band Ground Rule",
+        "body": "A band paints its own background and, where the ground flips, redefines the tokens inside itself. The hero sets its own `--ink`, `--paper`, `--card`, `--line`, `--link`, `--pass` and `--mark` locally. The components inside it then invert, and the page does not. Never change a `:root` token to solve one band.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tight Display Rule",
+        "body": "Tracking tightens as size grows and never the other way. 1rem body sits at 0em, 1.6rem at -0.03em, 3rem at -0.035em, 4rem at -0.042em and the footer statement at -0.06em. Small type goes the other way and opens up, to 0.08em and beyond, only when it is uppercase.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hero Grid Rule",
+        "body": "The quoted slips take the two side columns and the words take the middle column, as real grid items. They are placed by grid and never by absolute offsets, so a quote can never land on the headline. On a phone the slips stack under the buttons as ordinary content. They are the proof the page rests on, so a narrow screen never drops them.",
+        "section": "layout"
+      },
+      {
+        "name": "The Derived Offset Rule",
+        "body": "In the coming soon band, `--thread-x`, `--col-x` and `--idx-gap` are declared once and everything else is calculated from them. The pin offset is `calc(var(--thread-x) - var(--col-x) - 2rem)`, so the rail, the pins and the content column cannot drift apart when one number changes.",
+        "section": "layout"
+      },
+      {
+        "name": "The Content-Box Pseudo Rule",
+        "body": "`globals.css` sets `* { box-sizing: border-box }`, and the universal selector does not reach pseudo-elements. So `.stop::before` renders 19.2px wide from a declared 0.95rem plus 2px of border on each side, and `.soon .thread::after` renders 17.6px wide from a declared 0.85rem. Anything that aligns to a pseudo-element adds the borders back. This cost three review rounds. A real element such as `.soon .pin` is reached by the rule and its 1rem is the whole width.",
+        "section": "layout"
+      },
+      {
+        "name": "The Picked-Up Paper Rule",
+        "body": "The only thing elevation is allowed to say is that a sheet was lifted. A slip rests rotated a few degrees and, under a pointer only, straightens, rises 0.4rem, scales 1.02 and takes a deeper shadow. A tap has no hover to read, so the whole behavior sits behind `@media (hover: hover)` or a wide min-width.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do let each band paint its own ground and redefine tokens inside itself, the way `.hero` sets its own `--ink` and `--paper`.",
+      "Do keep mark yellow for quoted sentences, pass green for checks that ran, and plan amber for work that is designed and not built.",
+      "Do use the darker #8a5a0c when amber has to be read as text, and keep #e2a33c for lines, pins and dots.",
+      "Do set tabular numerals on any number that sits in a column, including row numbers, counts and stop numbers.",
+      "Do cap every measure. A document page is 38rem and an idea column is 54ch. A feed row and an unbuilt stop are 62ch. An opening sentence is 34ch, and a large heading is 16ch to 22ch.",
+      "Do place overlapping things with grid, as the hero does with its slips, so two items can never land on each other.",
+      "Do derive related offsets from one declared custom property, as `--thread-x` and `--col-x` do.",
+      "Do add 2px of border back on each side when aligning to a pseudo-element, since `* { box-sizing: border-box }` does not reach them.",
+      "Do put every hover behavior behind `@media (hover: hover)` or a wide min-width, and keep the resting state complete without it.",
+      "Do leave the finished picture drawn in CSS and let a class add only the animation. A screenshot, a reader with JavaScript off, and a reader who asked for less motion then all see the whole thing.",
+      "Do show a focus ring on everything interactive, at 2px or 3px with an offset."
+    ],
+    "donts": [
+      "Don't add a dark scheme. The page declares `color-scheme: light` on purpose, because a page of quoted text reads heavier on black.",
+      "Don't use color for decoration. Blue, violet, yellow, green, amber and the one red each carry a single fixed meaning.",
+      "Don't use dashed strokes for anything but unbuilt work, and don't use solid for anything but built work.",
+      "Don't introduce a third button style. The site has one ink pill and one white pill.",
+      "Don't set a quoted sentence in italic. It is evidence, and it stays upright.",
+      "Don't hide navigation links on a phone. Shrink the gap and the type instead.",
+      "Don't drop the quoted slips on a narrow screen. They are the proof the page rests on, so they stack as ordinary content.",
+      "Don't put a control in the coming soon band, or anywhere else it promises something the product cannot do.",
+      "Don't ship a live counter, a fake run, or any animated number that implies work is happening now. The run band says it is a recording.",
+      "Don't let a motion run more than once per arrival. The thread draws itself one time and then disconnects its observer."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "638668ce6d68862efbfe0a2b0ad77241002a148ade80c3ef43501d9ca55186d3"
+  }
+}

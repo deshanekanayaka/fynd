@@ -115,6 +115,17 @@ export default function ReportProblem({
   // Separate from cheered, because the thank you stays and the box does not.
   const [cheering, setCheering] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null);
+  // Whether reporting is configured, read after mounting rather than
+  // during the render. Sentry is not initialised while the page is built,
+  // so asking mid-render answered no on the server and yes in the
+  // browser, React found two different trees and threw the whole box
+  // away and rebuilt it. Reading it in an effect makes both first
+  // renders agree. (2 January)
+  const [canReport, setCanReport] = useState(false);
+
+  useEffect(() => {
+    setCanReport(Sentry.isInitialized());
+  }, []);
 
   useEffect(() => {
     if (cheering && canvas.current !== null) {
@@ -124,7 +135,7 @@ export default function ReportProblem({
 
   // A fork of this repository builds with no reporting configured, and a
   // button that silently does nothing is worse than no button.
-  if (!Sentry.isInitialized()) {
+  if (!canReport) {
     return null;
   }
 

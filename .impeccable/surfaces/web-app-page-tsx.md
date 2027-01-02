@@ -5,6 +5,20 @@ primary_target: "web/app/page.tsx"
 related_targets: ["web/app/globals.css","web/app/layout.tsx"]
 ---
 
+---
+version: 1
+slug: "web-app-page-tsx"
+primary_target: "web/app/page.tsx"
+related_targets: ["web/app/globals.css","web/app/layout.tsx"]
+---
+
+---
+version: 1
+slug: "web-app-page-tsx"
+primary_target: "web/app/page.tsx"
+related_targets: ["web/app/globals.css","web/app/layout.tsx"]
+---
+
 # Fynd home page
 
 **Scope:** `web/app/page.tsx`, `web/app/globals.css`, `web/app/layout.tsx`. The field page and the
@@ -56,6 +70,60 @@ a dealt one. seed:130a536161248339.
 
 **FINISH:** unreviewed and undocumented is unfinished; this build ends with the finish review, the
 verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+### Coming soon band (region, added 1 Jan 2027)
+
+**THESIS:** The unbuilt work is the next two stops on the run, not a marketing block. The band
+refuses the "coming soon" card pair the category ships, and refuses any control, because there is
+nothing honest to press.
+
+**OWN-WORLD:** Paper #f3f5f7 under the black run band. A dashed amber #e2a33c rail down the left,
+open dashed joints, mono stop numbers, Schibsted Grotesk headings at 42px with -0.035em. Amber only
+ever means designed and not built, which is already true everywhere else on this page.
+
+**STORY:** The visitor has just read seven steps that run. They see the same spine keep going onto
+paper, dashed instead of solid, carrying two stops that do not run. They believe the site is telling
+them the truth about its own limits, and they go back to the ideas.
+
+**FIRST VIEWPORT:** The band opens directly under the run band's black edge. The rail starts at the
+top edge and runs down the left at 208px. One opening sentence at 22px. Stop 08, Fynd as a tool
+server, then stop 09, Run a search on your own topic, each with a mono number, a 42px heading, a
+62ch sentence and an amber "Not written" pill. The rail ends in an open dashed circle. No button.
+
+**FORM:** The spine continued, the lead of three dealt structures, ordered first by resonance.
+seed:94af1c3f0c189aeb.
+
+**FINISH:** unreviewed and undocumented is unfinished; this build ends with the finish review, the
+verdict, DESIGN.md, and every shipping raster carrying its provenance
+
+### Fields band, in place of the ideas feed (region, added 1 Jan 2027)
+
+**THESIS:** The home page advertises the catalog, it does not contain it. One band of the
+fields and their counts replaces the whole feed, so the page stays the same height whether
+the catalog holds two fields or thirty. It refuses the category habit of putting the product
+itself on the landing page and letting the landing page grow with the product.
+
+**OWN-WORLD:** One white card on paper, 16px radius, hairline border, the card shadow already
+used by the idea cards. Field names as pill links with a mono count beside each. A thin field
+carries the amber border, because amber already means not enough yet on this page. No new
+colour.
+
+**STORY:** The visitor reads the hero's four quoted sentences, then one line saying how many
+ideas sit in how many fields. They pick a field and land on that field's proposals. If no
+field fits, the same band tells them a run of their own is coming, and points at the band
+that explains it.
+
+**FIRST VIEWPORT:** The band sits where the feed used to, under the hero. Heading at 26px on
+the left with the count, the fields as pill links beneath it wrapping to as many rows as they
+need up to eight, then a dark pill link to every field and one grey sentence about the run.
+The band's height does not change when a field is added past the eighth.
+
+**FORM:** One catalog page, the home page points at it. The second of three dealt
+arrangements, chosen by the user in their own words rather than on the page.
+seed:8f1597cc852f2168.
+
+**FINISH:** unreviewed and undocumented is unfinished; this build ends with the finish review,
+the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
 ## Open decisions
 

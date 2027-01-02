@@ -31,16 +31,19 @@ export default function IdeaActions({
     window.print();
   }
 
+  // The PDF leads. The requirements call it the thing a student takes into
+  // the supervisor meeting, and the primary journey ends with it. The paper
+  // is the proof, and a reader opens it once.
   return (
     <div className="actions">
+      <button type="button" className="btn" onClick={saveAsPdf}>
+        Save as PDF
+      </button>
       {paperUrl !== undefined && (
-        <a className="btn" href={paperUrl}>
+        <a className="ghost" href={paperUrl}>
           Open the paper
         </a>
       )}
-      <button type="button" className="ghost" onClick={saveAsPdf}>
-        Save as PDF
-      </button>
     </div>
   );
 }
